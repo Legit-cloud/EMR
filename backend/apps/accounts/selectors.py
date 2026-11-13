@@ -65,7 +65,11 @@ def confirmed_device(user) -> EmailDevice | None:
 
 
 def mfa_required(user) -> bool:
-    """MFA applies once a device is confirmed, and always for roles that must use it."""
+    """MFA applies once a device is confirmed, and always for roles that must use it.
+
+    It does not apply while sign-in codes are switched off (``SIGNIN_CODE_REQUIRED``)."""
+    if not settings.SIGNIN_CODE_REQUIRED:
+        return False
     if confirmed_device(user) is not None:
         return True
     return bool(roles_of(user.pk) & set(settings.MFA_REQUIRED_ROLES))

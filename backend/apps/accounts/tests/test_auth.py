@@ -221,3 +221,29 @@ def test_password_reset_with_a_bad_token_fails(api_client, doctor):
         format="json",
     )
     assert response.status_code == 400
+
+
+# -- sign-in with the code switched off -------------------------------------------------
+
+
+def test_with_codes_off_the_password_alone_signs_in(api_client, doctor, settings):
+    settings.SIGNIN_CODE_REQUIRED = False
+    response = api_client.post(LOGIN, CREDENTIALS, format="json")
+    assert response.status_code == 200
+    assert mail.outbox == []
+    assert api_client.get(RECORDS).status_code == 200
+    entry = AuditEntry.objects.get(action="login")
+    assert entry.details["mfa"] is False
+
+
+def test_with_codes_off_a_wrong_password_is_still_refused(api_client, doctor, settings):
+    settings.SIGNIN_CODE_REQUIRED = False
+    response = api_client.post(LOGIN, {"username": "doc", "password": "wrong"}, format="json")
+    assert response.status_code == 401
+
+
+def test_with_codes_off_token_sign_in_returns_a_token(api_client, doctor, settings):
+    settings.SIGNIN_CODE_REQUIRED = False
+    response = api_client.post(LOGIN, {**CREDENTIALS, "mode": "token"}, format="json")
+    assert response.status_code == 200
+    assert response.json()["token"]

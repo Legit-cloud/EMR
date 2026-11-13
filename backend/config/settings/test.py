@@ -28,6 +28,9 @@ STORAGES = {
 INSTALLED_APPS = [*INSTALLED_APPS, "tests.tenancy_app"]  # noqa: F405
 ROOT_URLCONF = "tests.tenancy_app.urls"
 
+# The tests cover the emailed code; tests of the password-only mode switch it off themselves.
+SIGNIN_CODE_REQUIRED = True
+
 # django-otp delays retries after a wrong code and spaces out new codes. Tests submit
 # codes back to back.
 OTP_EMAIL_THROTTLE_FACTOR = 0
