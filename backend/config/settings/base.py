@@ -241,6 +241,9 @@ ICS_UID_DOMAIN = env("ICS_UID_DOMAIN", default="emr.local")
 
 # Accounts and access control (CLAUDE.md Section 7)
 API_TOKEN_TTL_MINUTES = env.int("API_TOKEN_TTL_MINUTES", default=12 * 60)
+# Set SIGNIN_CODE_REQUIRED=false to sign in with the password alone (no emailed code). Meant
+# as a temporary setting while the sign-in flow is being worked on; leave it on for real data.
+SIGNIN_CODE_REQUIRED = env.bool("SIGNIN_CODE_REQUIRED", default=True)
 # Sign-in codes are emailed after the password. How long a code works, and the minimum wait
 # before another one is sent to the same account.
 OTP_EMAIL_TOKEN_VALIDITY = env.int("OTP_EMAIL_TOKEN_VALIDITY", default=300)
