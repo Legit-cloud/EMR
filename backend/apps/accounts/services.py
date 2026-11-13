@@ -19,6 +19,7 @@ from apps.core.errors import DomainError
 from apps.core.roles import Role
 from apps.core.tenancy import get_current_tenant_id, tenant_context
 from apps.notifications import services as notifications
+from apps.tenants import services as tenants
 
 from . import selectors
 from .models import ApiToken, BreakGlassGrant, BreakGlassReview, RoleAssignment, User
@@ -85,13 +86,75 @@ def _send_sign_in_code(user: User, device: EmailDevice) -> None:
     )
 
 
+def _username_for(entered: str) -> str:
+    """Sign-in accepts a username or the account's email address.
+
+    An email is used only when exactly one active account has it; otherwise it is left as typed
+    and fails like any unknown name."""
+    entered = entered.strip()
+    if "@" not in entered:
+        return entered
+    names = list(
+        User.objects.filter(email__iexact=entered, is_active=True).values_list(
+            "username", flat=True
+        )[:2]
+    )
+    return names[0] if len(names) == 1 else entered
+
+
+class SignUpClosed(DomainError):
+    code = "signup_closed"
+    status_code = 403
+
+
+class EmailTaken(DomainError):
+    code = "email_taken"
+    status_code = 409
+
+
+def sign_up(request, *, clinic_name: str, email: str, password: str, mode: str = "session"):
+    """Open a new clinic with the sender as its administrator. Returns (user, signed_in).
+
+    Signs the user in at once when sign-in needs no emailed code; otherwise they sign in
+    normally afterwards. The email address becomes the username."""
+    if not settings.SIGNUP_ENABLED:
+        raise SignUpClosed("Signing up is not open.")
+    email = email.strip().lower()
+    if (
+        User.objects.filter(email__iexact=email).exists()
+        or User.objects.filter(username__iexact=email).exists()
+    ):
+        raise EmailTaken("An account with that email address already exists.")
+    probe = User(username=email, email=email)
+    validate_password(password, user=probe)  # DjangoValidationError, shown as a field error
+    with transaction.atomic():
+        tenant = tenants.open_clinic(clinic_name)
+        user = User.objects.create_user(
+            username=email, email=email, password=password, tenant=tenant
+        )
+        with tenant_context(tenant.id, user.pk):
+            RoleAssignment.objects.create(user=user, role=Role.TENANT_ADMIN)
+            audit.record(
+                action=audit.AuditAction.CREATE,
+                request=request,
+                actor=user,
+                resource="tenants.tenant",
+                object_id=str(tenant.pk),
+                details={"event": "sign_up"},
+            )
+    if settings.SIGNIN_CODE_REQUIRED:
+        return user, False
+    _finish_sign_in(request, user, mode=mode, device=None)
+    return user, True
+
+
 def sign_in(request, *, username: str, password: str, otp_token: str = "", mode: str):
     """Check the password, then the emailed code. Returns (user, raw_token or None).
 
     Without a code, one is emailed and ``MFARequiredError`` is raised; the client then
     sends the password again together with the code.
     """
-    user = authenticate(request, username=username, password=password)
+    user = authenticate(request, username=_username_for(username), password=password)
     if user is None:
         audit.record(
             action=audit.AuditAction.LOGIN_FAILED,

@@ -165,6 +165,19 @@ export const authHandlers = [
     return HttpResponse.json({ user_id: user.id });
   }),
 
+  http.post("*/api/accounts/auth/signup/", async ({ request }) => {
+    const body = (await request.json()) as Schemas["SignUpRequest"];
+    if (body.email === "taken@example.test") {
+      return error(409, "email_taken", "An account with that email address already exists.");
+    }
+    if (body.password.length < 12) {
+      return error(400, "validation_error", "Invalid input.", {
+        password: ["This password is too short. It must contain at least 12 characters."],
+      });
+    }
+    return HttpResponse.json({ user_id: "u-new", signed_in: true }, { status: 201 });
+  }),
+
   http.post("*/api/accounts/auth/logout/", () => {
     state.user = null;
     return new HttpResponse(null, { status: 204 });

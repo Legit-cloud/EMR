@@ -9,9 +9,10 @@ from django.utils import timezone
 from django_otp.plugins.otp_email.models import EmailDevice
 from rest_framework.test import APIClient
 
-from apps.accounts.models import ApiToken
+from apps.accounts.models import ApiToken, RoleAssignment, User
 from apps.audit.models import AuditEntry
 from apps.core.roles import Role
+from apps.tenants.models import Facility, Tenant
 
 pytestmark = pytest.mark.django_db
 
@@ -247,3 +248,67 @@ def test_with_codes_off_token_sign_in_returns_a_token(api_client, doctor, settin
     response = api_client.post(LOGIN, {**CREDENTIALS, "mode": "token"}, format="json")
     assert response.status_code == 200
     assert response.json()["token"]
+
+
+# -- sign-up and email sign-in ----------------------------------------------------------
+
+SIGNUP = "/api/accounts/auth/signup/"
+NEW_CLINIC = {
+    "clinic_name": "Sunrise Clinic",
+    "email": "Ada@Sunrise.test",
+    "password": "Quiet-River-4471",
+}
+
+
+def test_sign_up_is_closed_unless_switched_on(api_client, settings):
+    settings.SIGNUP_ENABLED = False
+    response = api_client.post(SIGNUP, NEW_CLINIC, format="json")
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "signup_closed"
+
+
+def test_sign_up_opens_a_clinic_and_signs_the_admin_in(api_client, settings):
+    settings.SIGNUP_ENABLED = True
+    settings.SIGNIN_CODE_REQUIRED = False
+    response = api_client.post(SIGNUP, NEW_CLINIC, format="json")
+    assert response.status_code == 201
+    assert response.json()["signed_in"] is True
+    user = User.objects.get(email="ada@sunrise.test")
+    assert user.username == "ada@sunrise.test"
+    assert user.tenant.name == "Sunrise Clinic"
+    assert Facility.all_tenants.filter(tenant=user.tenant, code="main").exists()
+    assert RoleAssignment.all_tenants.filter(user=user, role=Role.TENANT_ADMIN).exists()
+    assert api_client.get("/api/accounts/auth/me/").status_code == 200
+
+
+def test_sign_up_with_codes_on_does_not_sign_in(api_client, settings):
+    settings.SIGNUP_ENABLED = True
+    response = api_client.post(SIGNUP, NEW_CLINIC, format="json")
+    assert response.status_code == 201
+    assert response.json()["signed_in"] is False
+    assert api_client.get("/api/accounts/auth/me/").status_code in (401, 403)
+
+
+def test_sign_up_refuses_a_used_email_and_a_weak_password(api_client, doctor, settings):
+    settings.SIGNUP_ENABLED = True
+    taken = api_client.post(SIGNUP, {**NEW_CLINIC, "email": "doc@example.test"}, format="json")
+    assert taken.status_code == 409
+    weak = api_client.post(SIGNUP, {**NEW_CLINIC, "password": "12345678"}, format="json")
+    assert weak.status_code == 400
+    assert "password" in weak.json()["error"]["details"]
+
+
+def test_two_clinics_with_the_same_name_get_their_own_tenants(api_client, settings):
+    settings.SIGNUP_ENABLED = True
+    api_client.post(SIGNUP, NEW_CLINIC, format="json")
+    api_client.post(SIGNUP, {**NEW_CLINIC, "email": "bola@sunrise.test"}, format="json")
+    slugs = list(Tenant.objects.filter(name="Sunrise Clinic").values_list("slug", flat=True))
+    assert sorted(slugs) == ["sunrise-clinic", "sunrise-clinic-2"]
+
+
+def test_sign_in_accepts_the_email_address(api_client, doctor, settings):
+    settings.SIGNIN_CODE_REQUIRED = False
+    response = api_client.post(
+        LOGIN, {"username": "DOC@example.test", "password": PASSWORD}, format="json"
+    )
+    assert response.status_code == 200

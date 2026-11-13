@@ -107,6 +107,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/auth/signup/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Open a new clinic: the sender becomes its administrator and, when sign-in needs no
+         *     emailed code, is signed in straight away. Closed unless ``SIGNUP_ENABLED`` is on.
+         */
+        post: operations["accounts_auth_signup_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/break-glass/": {
         parameters: {
             query?: never;
@@ -6480,6 +6500,19 @@ export interface components {
             /** Format: date-time */
             readonly ended_at: string | null;
         };
+        SignUpRequest: {
+            clinic_name: string;
+            /** Format: email */
+            email: string;
+            password: string;
+            /** @default session */
+            mode: components["schemas"]["ModeEnum"];
+        };
+        SignUpResult: {
+            /** Format: uuid */
+            user_id: string;
+            signed_in: boolean;
+        };
         SignatureCheck: {
             signed: boolean;
             valid: boolean;
@@ -6911,6 +6944,31 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    accounts_auth_signup_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignUpRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SignUpRequest"];
+                "multipart/form-data": components["schemas"]["SignUpRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignUpResult"];
+                };
             };
         };
     };

@@ -51,6 +51,26 @@ class LoginView(AuthThrottleMixin, APIView):
         return Response(body)
 
 
+class SignUpView(AuthThrottleMixin, APIView):
+    """Open a new clinic: the sender becomes its administrator and, when sign-in needs no
+    emailed code, is signed in straight away. Closed unless ``SIGNUP_ENABLED`` is on."""
+
+    authentication_classes = []
+    permission_classes = [permissions.AllowAny]
+
+    @extend_schema(request=s.SignUpSerializer, responses={201: s.SignUpResultSerializer})
+    def post(self, request):
+        data = s.SignUpSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        # Like sign-in, this may set a session cookie, so it carries the CSRF token.
+        SessionAuthentication().enforce_csrf(request._request)
+        try:
+            user, signed_in = services.sign_up(request, **data.validated_data)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({"password": exc.messages}) from exc
+        return Response({"user_id": str(user.pk), "signed_in": signed_in}, status=201)
+
+
 class CsrfTokenSerializer(serializers.Serializer):
     csrf_token = serializers.CharField()
 

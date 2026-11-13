@@ -123,9 +123,14 @@ function LoginForm() {
             </button>
           </span>
         ) : (
-          <Link href="/forgot-password" className={AUTH_LINK}>
-            Forgot your password?
-          </Link>
+          <span className="flex flex-col items-center gap-2">
+            <Link href="/forgot-password" className={AUTH_LINK}>
+              Forgot your password?
+            </Link>
+            <Link href="/signup" className={AUTH_LINK}>
+              Create a clinic account
+            </Link>
+          </span>
         )
       }
     >
@@ -139,6 +144,7 @@ function LoginForm() {
               label="Username"
               name="username"
               autoComplete="username"
+              hint="Your username or email address."
               required
               value={username}
               onChange={(e) => setUsername(e.target.value)}

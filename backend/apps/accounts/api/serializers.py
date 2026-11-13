@@ -18,6 +18,18 @@ class LoginSerializer(serializers.Serializer):
     mode = serializers.ChoiceField(choices=["session", "token"], default="session")
 
 
+class SignUpSerializer(serializers.Serializer):
+    clinic_name = serializers.CharField(max_length=200)
+    email = serializers.EmailField(max_length=150)
+    password = serializers.CharField(max_length=128, trim_whitespace=False)
+    mode = serializers.ChoiceField(choices=["session", "token"], default="session")
+
+
+class SignUpResultSerializer(serializers.Serializer):
+    user_id = serializers.UUIDField()
+    signed_in = serializers.BooleanField()
+
+
 class PasswordResetRequestSerializer(serializers.Serializer):
     email = serializers.EmailField()
 

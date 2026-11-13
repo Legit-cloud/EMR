@@ -21,6 +21,7 @@ x-app: &app
     # Password-only sign-in for now. Set SIGNIN_CODE_REQUIRED=true to ask for the emailed code
     # (`make e2e` does, because the browser tests sign in with it).
     SIGNIN_CODE_REQUIRED: ${SIGNIN_CODE_REQUIRED:-false}
+    SIGNUP_ENABLED: ${SIGNUP_ENABLED:-true}
   volumes:
     - ./backend:/app
     - ./frontend:/frontend

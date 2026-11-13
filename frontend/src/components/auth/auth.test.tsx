@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import ForgotPasswordPage from "@/app/forgot-password/page";
 import LoginPage from "@/app/login/page";
 import ResetPasswordPage from "@/app/reset-password/page";
+import SignUpPage from "@/app/signup/page";
 import { ToastProvider } from "@/components/ui/toast";
 import { ApiRequestError } from "@/lib/api";
 import { createQueryClient } from "@/lib/query";
@@ -107,6 +108,36 @@ describe("sign-in (mock layer)", () => {
     expect(safeNext("/\\evil.example")).toBe("/dashboard");
     expect(safeNext("https://evil.example")).toBe("/dashboard");
     expect(safeNext(null)).toBe("/dashboard");
+  });
+});
+
+describe("sign-up", () => {
+  async function fill(email: string, password: string) {
+    await userEvent.type(screen.getByLabelText("Clinic name"), "Sunrise Clinic");
+    await userEvent.type(screen.getByLabelText("Email"), email);
+    await userEvent.type(screen.getByLabelText("Password"), password);
+    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+  }
+
+  it("opens the dashboard after creating the account", async () => {
+    renderWithApp(<SignUpPage />);
+    await fill("ada@sunrise.test", "Quiet-River-4471");
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/dashboard"));
+  });
+
+  it("shows why a password was refused", async () => {
+    renderWithApp(<SignUpPage />);
+    await fill("ada@sunrise.test", "short");
+    expect(
+      await screen.findByText(/at least 12 characters/i, { selector: "p, span" }),
+    ).toBeVisible();
+    expect(navigation.replace).not.toHaveBeenCalled();
+  });
+
+  it("says when the email is already used", async () => {
+    renderWithApp(<SignUpPage />);
+    await fill("taken@example.test", "Quiet-River-4471");
+    expect(await screen.findByText("An account with this email already exists.")).toBeVisible();
   });
 });
 

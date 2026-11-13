@@ -11,6 +11,7 @@ from apps.core.api.permissions import PolicyPermission, TenantUserPermission
 PORTAL = "PortalPermission: the patient is the one the signed-in user's portal account names"
 NOT_POLICY_CHECKED = {
     "auth-login": "anonymous sign-in, throttled, CSRF-checked for sessions",
+    "auth-signup": "anonymous clinic sign-up, off unless SIGNUP_ENABLED, throttled",
     "auth-csrf": "sets the CSRF cookie only, no data",
     "auth-password-reset": "anonymous, throttled, never reveals accounts",
     "auth-password-reset-confirm": "anonymous, needs a signed one-time token",

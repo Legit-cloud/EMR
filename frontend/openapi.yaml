@@ -119,6 +119,35 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/accounts/auth/signup/:
+    post:
+      operationId: accounts_auth_signup_create
+      description: |-
+        Open a new clinic: the sender becomes its administrator and, when sign-in needs no
+        emailed code, is signed in straight away. Closed unless ``SIGNUP_ENABLED`` is on.
+      tags:
+      - accounts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignUpRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SignUpRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SignUpRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignUpResult'
+          description: ''
   /api/accounts/break-glass/:
     post:
       operationId: accounts_break_glass_create
@@ -13191,6 +13220,41 @@ components:
       - id
       - staff
       - started_at
+    SignUpRequest:
+      type: object
+      properties:
+        clinic_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 150
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+        mode:
+          allOf:
+          - $ref: '#/components/schemas/ModeEnum'
+          default: session
+      required:
+      - clinic_name
+      - email
+      - password
+    SignUpResult:
+      type: object
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        signed_in:
+          type: boolean
+      required:
+      - signed_in
+      - user_id
     SignatureCheck:
       type: object
       properties:
