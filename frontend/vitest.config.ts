@@ -17,5 +17,7 @@ export default defineConfig({
     // parallel, a file's first test (which also loads jsdom and the icon set) can pass 5 s.
     // Multi-step sign-in tests took 17 s in a full parallel run on this 7.8 GB host.
     testTimeout: 30_000,
+    // More workers than this starve each other on a small host and push tests past the timeout.
+    maxWorkers: 2,
   },
 });
