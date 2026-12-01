@@ -35,7 +35,8 @@ class ItemViewSet(TenantModelViewSet):
     @extend_schema(responses=s.SummarySerializer)
     @action(detail=False, methods=["get"])
     def summary(self, request):
-        return Response(selectors.summary(request.query_params.get("currency", "NGN")))
+        totals = selectors.summary(request.query_params.get("currency", "NGN"))
+        return Response(s.SummarySerializer(totals, context=self.get_serializer_context()).data)
 
 
 @list_filters("item")

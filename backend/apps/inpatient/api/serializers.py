@@ -2,7 +2,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.core.api.fields import TenantPrimaryKeyRelatedField
-from apps.core.api.serializers import CleanModelSerializer
+from apps.core.api.serializers import CleanModelSerializer, HideBillingFieldsMixin
 
 from ..models import Admission, Bed, BedStatus, DischargeStatus, Ward
 
@@ -36,7 +36,9 @@ class BoardWardSerializer(serializers.Serializer):
     beds = BoardBedSerializer(many=True, source="board_beds")
 
 
-class WardSerializer(CleanModelSerializer):
+class WardSerializer(HideBillingFieldsMixin, CleanModelSerializer):
+    billing_fields = ("daily_charge_minor", "currency")
+
     class Meta:
         model = Ward
         fields = [

@@ -74,6 +74,7 @@ export function BillingScreen() {
   const canSeeInsurers = permissions.hasRole(
     "billing_officer",
     "tenant_admin",
+    "clinical_director",
     "front_desk",
     "finance",
   );

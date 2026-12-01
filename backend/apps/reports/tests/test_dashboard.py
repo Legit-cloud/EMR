@@ -103,7 +103,16 @@ def test_sec_02_cards_follow_tenant_wide_view_by_role(make_user, tenant_a, signe
 
     assert shown(Role.FINANCE) == {"finance", "popular_services", "claims"}
     assert shown(Role.BILLING_OFFICER) == {"finance", "popular_services", "claims"}
+    # Results are confidential to the lab and doctors, so the administrator has no test counts.
     assert shown(Role.TENANT_ADMIN) == {
+        "finance",
+        "patients",
+        "popular_services",
+        "stock",
+        "wards",
+        "claims",
+    }
+    assert shown(Role.CLINICAL_DIRECTOR) == {
         "finance",
         "patients",
         "popular_services",
@@ -114,10 +123,10 @@ def test_sec_02_cards_follow_tenant_wide_view_by_role(make_user, tenant_a, signe
     }
     assert shown(Role.FRONT_DESK) == {"patients", "popular_services"}
     assert shown(Role.PHARMACIST) == {"stock"}
-    # Clinicians also get their own day. Ward and test counts are open to the care team, which
-    # can already list every ward and order.
+    # Clinicians also get their own day. Ward counts are open to the care team; test counts only to
+    # doctors, who can already list every order.
     assert shown(Role.DOCTOR) == {"my_day", "wards", "diagnostics"}
-    assert shown(Role.NURSE) == {"my_day", "wards", "diagnostics"}
+    assert shown(Role.NURSE) == {"my_day", "wards"}
     assert shown(Role.LAB_TECHNICIAN) == {"diagnostics"}
 
 

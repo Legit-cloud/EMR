@@ -1,6 +1,8 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
+from apps.core.roles import billing_hidden
+
 
 class CleanModelSerializer(serializers.ModelSerializer):
     """ModelSerializer that runs the model's ``full_clean`` before every save.
@@ -46,3 +48,26 @@ class EnteredInErrorSerializer(serializers.Serializer):
     """Request body of every Entered-in-Error action."""
 
     reason = serializers.CharField(max_length=1000)
+
+
+class HideBillingFieldsMixin:
+    """Drops money fields (``billing_fields``) from the output for users who may not see
+    them, so doctors never receive a price, charge or fee."""
+
+    billing_fields: tuple[str, ...] = ()
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get("request")
+        if request is None or not request.user.is_authenticated:
+            return data
+        from apps.core import policy
+
+        subject = getattr(request, "_policy_subject", None)
+        if subject is None:
+            subject = policy.subject_for(request.user, getattr(request, "tenant_id", None))
+            request._policy_subject = subject
+        if billing_hidden(subject.roles):
+            for name in self.billing_fields:
+                data.pop(name, None)
+        return data

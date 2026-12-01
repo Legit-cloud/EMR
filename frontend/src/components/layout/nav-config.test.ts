@@ -44,7 +44,6 @@ describe("visibleNav", () => {
       "Messages",
       "Leave",
       "Wards and beds",
-      "Tests and scans",
       "Test catalogue",
       "Invoices",
       "Insurer claims",
@@ -59,6 +58,29 @@ describe("visibleNav", () => {
       "Audit log",
       "Data requests",
     ]);
+  });
+
+  it("keeps tests and scans to the lab, doctors and the clinical director", () => {
+    expect(labels(["tenant_admin"])).not.toContain("Tests and scans");
+    expect(labels(["nurse"])).not.toContain("Tests and scans");
+    expect(labels(["doctor"])).toContain("Tests and scans");
+    expect(labels(["lab_technician"])).toContain("Tests and scans");
+    expect(labels(["clinical_director"])).toContain("Tests and scans");
+  });
+
+  it("gives the clinical director the oversight screens but not user management", () => {
+    const seen = labels(["clinical_director"]);
+    expect(seen).toEqual(
+      expect.arrayContaining(["Patients", "Staff list", "Invoices", "Audit log"]),
+    );
+    expect(seen).not.toContain("Users and roles");
+  });
+
+  it("gives every member of staff messages and leave, and nobody else", () => {
+    for (const role of ["doctor", "nurse", "hr", "finance", "clinical_director"]) {
+      expect(labels([role])).toEqual(expect.arrayContaining(["Messages", "Leave"]));
+    }
+    expect(labels(["patient"])).not.toContain("Messages");
   });
 
   it("combines the screens of every role a user holds", () => {

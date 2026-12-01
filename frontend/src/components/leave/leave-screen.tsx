@@ -51,8 +51,8 @@ const FILTERS = [
  */
 export function LeaveScreen() {
   const permissions = usePermissions();
-  const isHr = permissions.hasRole("hr");
-  const seesAll = permissions.hasRole("hr", "tenant_admin");
+  const isHr = permissions.hasRole("hr", "tenant_admin", "clinical_director");
+  const seesAll = permissions.hasRole("hr", "tenant_admin", "clinical_director");
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
   const list = useLeave({ status, page });

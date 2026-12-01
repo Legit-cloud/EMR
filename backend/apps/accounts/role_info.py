@@ -17,6 +17,11 @@ ROLE_INFO: dict[str, tuple[str, str]] = {
         "Runs the organisation: manages users and roles, facilities and departments, and can "
         "view everything for oversight. Cannot change clinical records.",
     ),
+    Role.CLINICAL_DIRECTOR: (
+        "Clinical director",
+        "Oversees the organisation and its configuration. Cannot manage users and roles, "
+        "do compliance reviews or read consultation notes.",
+    ),
     Role.DOCTOR: (
         "Doctor",
         "Sees patients, records vitals, diagnoses and notes, and prescribes.",

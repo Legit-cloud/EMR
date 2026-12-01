@@ -6758,8 +6758,8 @@ paths:
     get:
       operationId: staff_leave_list
       description: |-
-        Leave requests. Everyone sees and manages their own; HR and the tenant admin see all
-        and HR decides.
+        Leave requests. Everyone sees and manages their own; HR, the tenant admin and the
+        clinical director see all and decide.
       parameters:
       - name: page
         required: false
@@ -6787,8 +6787,8 @@ paths:
     post:
       operationId: staff_leave_create
       description: |-
-        Leave requests. Everyone sees and manages their own; HR and the tenant admin see all
-        and HR decides.
+        Leave requests. Everyone sees and manages their own; HR, the tenant admin and the
+        clinical director see all and decide.
       tags:
       - staff
       requestBody:
@@ -6817,8 +6817,8 @@ paths:
     get:
       operationId: staff_leave_retrieve
       description: |-
-        Leave requests. Everyone sees and manages their own; HR and the tenant admin see all
-        and HR decides.
+        Leave requests. Everyone sees and manages their own; HR, the tenant admin and the
+        clinical director see all and decide.
       parameters:
       - in: path
         name: id
@@ -6842,8 +6842,8 @@ paths:
     post:
       operationId: staff_leave_cancel_create
       description: |-
-        Leave requests. Everyone sees and manages their own; HR and the tenant admin see all
-        and HR decides.
+        Leave requests. Everyone sees and manages their own; HR, the tenant admin and the
+        clinical director see all and decide.
       parameters:
       - in: path
         name: id
@@ -6867,8 +6867,8 @@ paths:
     post:
       operationId: staff_leave_decide_create
       description: |-
-        Leave requests. Everyone sees and manages their own; HR and the tenant admin see all
-        and HR decides.
+        Leave requests. Everyone sees and manages their own; HR, the tenant admin and the
+        clinical director see all and decide.
       parameters:
       - in: path
         name: id
@@ -9097,6 +9097,9 @@ components:
         * `imaging` - Imaging
     DiagnosticOrder:
       type: object
+      description: |-
+        Drops money fields (``billing_fields``) from the output for users who may not see
+        them, so doctors never receive a price, charge or fee.
       properties:
         id:
           type: string
@@ -9272,10 +9275,8 @@ components:
     Drug:
       type: object
       description: |-
-        ModelSerializer that runs the model's ``full_clean`` before every save.
-
-        Business rules that live on the model (status transitions, cross-field checks,
-        constraints) then apply to API writes exactly as they do in services.
+        Drops money fields (``billing_fields``) from the output for users who may not see
+        them, so doctors never receive a price, charge or fee.
       properties:
         id:
           type: string
@@ -9327,10 +9328,8 @@ components:
     DrugRequest:
       type: object
       description: |-
-        ModelSerializer that runs the model's ``full_clean`` before every save.
-
-        Business rules that live on the model (status transitions, cross-field checks,
-        constraints) then apply to API writes exactly as they do in services.
+        Drops money fields (``billing_fields``) from the output for users who may not see
+        them, so doctors never receive a price, charge or fee.
       properties:
         name:
           type: string
@@ -9903,10 +9902,8 @@ components:
     Investigation:
       type: object
       description: |-
-        ModelSerializer that runs the model's ``full_clean`` before every save.
-
-        Business rules that live on the model (status transitions, cross-field checks,
-        constraints) then apply to API writes exactly as they do in services.
+        Drops money fields (``billing_fields``) from the output for users who may not see
+        them, so doctors never receive a price, charge or fee.
       properties:
         id:
           type: string
@@ -9944,10 +9941,8 @@ components:
     InvestigationRequest:
       type: object
       description: |-
-        ModelSerializer that runs the model's ``full_clean`` before every save.
-
-        Business rules that live on the model (status transitions, cross-field checks,
-        constraints) then apply to API writes exactly as they do in services.
+        Drops money fields (``billing_fields``) from the output for users who may not see
+        them, so doctors never receive a price, charge or fee.
       properties:
         kind:
           $ref: '#/components/schemas/DiagnosticKindEnum'
@@ -9982,6 +9977,7 @@ components:
     InvitableRoleEnum:
       enum:
       - tenant_admin
+      - clinical_director
       - doctor
       - nurse
       - pharmacist
@@ -9994,6 +9990,7 @@ components:
       type: string
       description: |-
         * `tenant_admin` - Tenant admin
+        * `clinical_director` - Clinical director
         * `doctor` - Doctor
         * `nurse` - Nurse
         * `pharmacist` - Pharmacist
@@ -10291,10 +10288,8 @@ components:
     Item:
       type: object
       description: |-
-        ModelSerializer that runs the model's ``full_clean`` before every save.
-
-        Business rules that live on the model (status transitions, cross-field checks,
-        constraints) then apply to API writes exactly as they do in services.
+        Drops money fields (``billing_fields``) from the output for users who may not see
+        them, so doctors never receive a price, charge or fee.
       properties:
         id:
           type: string
@@ -10341,10 +10336,8 @@ components:
     ItemRequest:
       type: object
       description: |-
-        ModelSerializer that runs the model's ``full_clean`` before every save.
-
-        Business rules that live on the model (status transitions, cross-field checks,
-        constraints) then apply to API writes exactly as they do in services.
+        Drops money fields (``billing_fields``) from the output for users who may not see
+        them, so doctors never receive a price, charge or fee.
       properties:
         sku:
           type: string
@@ -12473,10 +12466,8 @@ components:
     PatchedDrugRequest:
       type: object
       description: |-
-        ModelSerializer that runs the model's ``full_clean`` before every save.
-
-        Business rules that live on the model (status transitions, cross-field checks,
-        constraints) then apply to API writes exactly as they do in services.
+        Drops money fields (``billing_fields``) from the output for users who may not see
+        them, so doctors never receive a price, charge or fee.
       properties:
         name:
           type: string
@@ -12591,10 +12582,8 @@ components:
     PatchedInvestigationRequest:
       type: object
       description: |-
-        ModelSerializer that runs the model's ``full_clean`` before every save.
-
-        Business rules that live on the model (status transitions, cross-field checks,
-        constraints) then apply to API writes exactly as they do in services.
+        Drops money fields (``billing_fields``) from the output for users who may not see
+        them, so doctors never receive a price, charge or fee.
       properties:
         kind:
           $ref: '#/components/schemas/DiagnosticKindEnum'
@@ -12626,10 +12615,8 @@ components:
     PatchedItemRequest:
       type: object
       description: |-
-        ModelSerializer that runs the model's ``full_clean`` before every save.
-
-        Business rules that live on the model (status transitions, cross-field checks,
-        constraints) then apply to API writes exactly as they do in services.
+        Drops money fields (``billing_fields``) from the output for users who may not see
+        them, so doctors never receive a price, charge or fee.
       properties:
         sku:
           type: string
@@ -12738,10 +12725,8 @@ components:
     PatchedStaffProfileRequest:
       type: object
       description: |-
-        ModelSerializer that runs the model's ``full_clean`` before every save.
-
-        Business rules that live on the model (status transitions, cross-field checks,
-        constraints) then apply to API writes exactly as they do in services.
+        Drops money fields (``billing_fields``) from the output for users who may not see
+        them, so doctors never receive a price, charge or fee.
       properties:
         user:
           type: string
@@ -12846,10 +12831,8 @@ components:
     PatchedWardRequest:
       type: object
       description: |-
-        ModelSerializer that runs the model's ``full_clean`` before every save.
-
-        Business rules that live on the model (status transitions, cross-field checks,
-        constraints) then apply to API writes exactly as they do in services.
+        Drops money fields (``billing_fields``) from the output for users who may not see
+        them, so doctors never receive a price, charge or fee.
       properties:
         facility:
           type: string
@@ -14762,6 +14745,7 @@ components:
     RoleEnum:
       enum:
       - tenant_admin
+      - clinical_director
       - doctor
       - nurse
       - pharmacist
@@ -14775,6 +14759,7 @@ components:
       type: string
       description: |-
         * `tenant_admin` - Tenant admin
+        * `clinical_director` - Clinical director
         * `doctor` - Doctor
         * `nurse` - Nurse
         * `pharmacist` - Pharmacist
@@ -14943,10 +14928,8 @@ components:
     StaffProfile:
       type: object
       description: |-
-        ModelSerializer that runs the model's ``full_clean`` before every save.
-
-        Business rules that live on the model (status transitions, cross-field checks,
-        constraints) then apply to API writes exactly as they do in services.
+        Drops money fields (``billing_fields``) from the output for users who may not see
+        them, so doctors never receive a price, charge or fee.
       properties:
         id:
           type: string
@@ -15018,10 +15001,8 @@ components:
     StaffProfileRequest:
       type: object
       description: |-
-        ModelSerializer that runs the model's ``full_clean`` before every save.
-
-        Business rules that live on the model (status transitions, cross-field checks,
-        constraints) then apply to API writes exactly as they do in services.
+        Drops money fields (``billing_fields``) from the output for users who may not see
+        them, so doctors never receive a price, charge or fee.
       properties:
         user:
           type: string
@@ -15312,6 +15293,9 @@ components:
           maxLength: 64
     Summary:
       type: object
+      description: |-
+        Drops money fields (``billing_fields``) from the output for users who may not see
+        them, so doctors never receive a price, charge or fee.
       properties:
         items:
           type: integer
@@ -15635,10 +15619,8 @@ components:
     Ward:
       type: object
       description: |-
-        ModelSerializer that runs the model's ``full_clean`` before every save.
-
-        Business rules that live on the model (status transitions, cross-field checks,
-        constraints) then apply to API writes exactly as they do in services.
+        Drops money fields (``billing_fields``) from the output for users who may not see
+        them, so doctors never receive a price, charge or fee.
       properties:
         id:
           type: string
@@ -15671,10 +15653,8 @@ components:
     WardRequest:
       type: object
       description: |-
-        ModelSerializer that runs the model's ``full_clean`` before every save.
-
-        Business rules that live on the model (status transitions, cross-field checks,
-        constraints) then apply to API writes exactly as they do in services.
+        Drops money fields (``billing_fields``) from the output for users who may not see
+        them, so doctors never receive a price, charge or fee.
       properties:
         facility:
           type: string

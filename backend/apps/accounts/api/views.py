@@ -17,6 +17,7 @@ from apps.core.api.mixins import TenantModelViewSet, TenantReadOnlyViewSet
 from apps.core.api.permissions import TenantUserPermission
 from apps.core.policy import Action
 from apps.core.tenancy import get_current_tenant_id
+from apps.staff import services as staff_services
 
 from .. import selectors, services
 from ..models import BreakGlassGrant, RoleAssignment, User
@@ -208,6 +209,7 @@ class UserViewSet(TenantModelViewSet):
                 user,
                 sorted([*serializer.validated_data, *(["role"] if role else [])]),
             )
+            staff_services.ensure_profile(user, role)  # anyone invited is staff
             services.invite_user(user)  # queued: delivered after commit by a worker
 
     @extend_schema(responses=s.RoleInfoSerializer(many=True))
@@ -233,6 +235,9 @@ class RoleAssignmentViewSet(TenantModelViewSet):
 
     def perform_create(self, serializer):
         try:
-            super().perform_create(serializer)
+            with transaction.atomic():
+                super().perform_create(serializer)
+                assignment = serializer.instance
+                staff_services.ensure_profile(assignment.user, assignment.role)
         except DjangoValidationError as exc:
             raise serializers.ValidationError(exc.message_dict) from exc

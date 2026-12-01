@@ -18,6 +18,9 @@ x-app: &app
     # Sign-in is two requests (password, then the emailed code). `make e2e` raises this so the
     # test run can sign in every role in one minute; normal use keeps the default of 10/min.
     AUTH_THROTTLE_RATE: ${AUTH_THROTTLE_RATE:-10/min}
+    # Password-only sign-in for now. Set SIGNIN_CODE_REQUIRED=true to ask for the emailed code
+    # (`make e2e` does, because the browser tests sign in with it).
+    SIGNIN_CODE_REQUIRED: ${SIGNIN_CODE_REQUIRED:-false}
   volumes:
     - ./backend:/app
     - ./frontend:/frontend

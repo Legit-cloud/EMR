@@ -99,6 +99,9 @@ def sign_in(request, *, username: str, password: str, otp_token: str = "", mode:
         )
         raise AuthError("Invalid username or password.")
 
+    if not settings.SIGNIN_CODE_REQUIRED:
+        return _finish_sign_in(request, user, mode=mode, device=None)
+
     device = _sign_in_device(user)
     if not otp_token:
         _send_sign_in_code(user, device)
@@ -112,7 +115,11 @@ def sign_in(request, *, username: str, password: str, otp_token: str = "", mode:
             reason="invalid_otp",
         )
         raise InvalidOTP()
+    return _finish_sign_in(request, user, mode=mode, device=device)
 
+
+def _finish_sign_in(request, user, *, mode: str, device):
+    """Start the session or issue the token. ``device`` is None when no code was asked for."""
     raw_token = None
     if mode == "token":
         _, raw_token = ApiToken.issue(
@@ -120,12 +127,13 @@ def sign_in(request, *, username: str, password: str, otp_token: str = "", mode:
         )
     else:
         login(request, user)
-        django_otp.login(request, device)
+        if device is not None:
+            django_otp.login(request, device)
     audit.record(
         action=audit.AuditAction.LOGIN,
         request=request,
         actor=user,
-        details={"mode": mode, "mfa": True},
+        details={"mode": mode, "mfa": device is not None},
     )
     return user, raw_token
 
@@ -161,6 +169,9 @@ def create_tenant_admin(
     user.save()
     with tenant_context(tenant_id, user.pk):
         RoleAssignment.objects.create(user=user, role=Role.TENANT_ADMIN)
+        from apps.staff import services as staff_services  # staff imports accounts
+
+        staff_services.ensure_profile(user, Role.TENANT_ADMIN)
     return user
 
 

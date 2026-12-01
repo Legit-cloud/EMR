@@ -19,6 +19,7 @@ from .models import (
     LicenceVerification,
     Shift,
     StaffProfile,
+    StaffType,
 )
 
 messages = notifications.messages  # the words of each email, kept in the notifications module
@@ -27,6 +28,35 @@ messages = notifications.messages  # the words of each email, kept in the notifi
 class ShiftError(DomainError):
     code = "shift_error"
     status_code = 409
+
+
+_STAFF_TYPE_OF_ROLE = {
+    Role.DOCTOR: StaffType.PHYSICIAN,
+    Role.NURSE: StaffType.NURSE,
+    Role.PHARMACIST: StaffType.PHARMACIST,
+    Role.LAB_TECHNICIAN: StaffType.LAB_SCIENTIST,
+}
+
+
+def ensure_profile(user, role: str | None = None) -> StaffProfile | None:
+    """Make sure a user of the organisation is on the staff list.
+
+    Everyone who is invited, and everyone given a role, is staff, except patients. The
+    profile starts with what the role tells us (a doctor is a physician); HR completes the
+    licence details later. A clinical role upgrades a profile that was only non-clinical.
+    Safe to call repeatedly. Returns None for patients.
+    """
+    if role == Role.PATIENT:
+        return None
+    wanted = _STAFF_TYPE_OF_ROLE.get(role, StaffType.NON_CLINICAL)
+    profile, created = StaffProfile.objects.get_or_create(
+        user=user, defaults={"staff_type": wanted, "tenant_id": user.tenant_id}
+    )
+    upgrade = profile.staff_type == StaffType.NON_CLINICAL and wanted != StaffType.NON_CLINICAL
+    if not created and upgrade:
+        profile.staff_type = wanted
+        profile.save(update_fields=["staff_type", "updated_at", "updated_by"])
+    return profile
 
 
 def _profile_of(user) -> StaffProfile:

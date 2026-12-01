@@ -1,12 +1,14 @@
 from rest_framework import serializers
 
 from apps.core.api.fields import TenantPrimaryKeyRelatedField
-from apps.core.api.serializers import CleanModelSerializer
+from apps.core.api.serializers import CleanModelSerializer, HideBillingFieldsMixin
 
 from ..models import Item, MovementKind, StockMovement
 
 
-class ItemSerializer(CleanModelSerializer):
+class ItemSerializer(HideBillingFieldsMixin, CleanModelSerializer):
+    billing_fields = ("unit_cost_minor", "currency")
+
     is_low = serializers.BooleanField(read_only=True)
 
     class Meta:
@@ -28,7 +30,9 @@ class ItemSerializer(CleanModelSerializer):
         read_only_fields = ["id", "on_hand"]
 
 
-class SummarySerializer(serializers.Serializer):
+class SummarySerializer(HideBillingFieldsMixin, serializers.Serializer):
+    billing_fields = ("value_minor", "currency")
+
     items = serializers.IntegerField()
     out = serializers.IntegerField()
     low = serializers.IntegerField()

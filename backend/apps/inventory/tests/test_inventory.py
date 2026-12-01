@@ -164,3 +164,10 @@ def test_simultaneous_issues_never_take_more_than_is_in_stock(gloves, tenant_a):
     assert results.count("ok") == 5 and results.count("refused") == 3
     with tenant_context(tenant_a.id):
         assert Item.objects.get(pk=gloves.pk).on_hand == 0
+
+
+def test_sec_02_doctors_receive_no_supply_costs(make_user, signed_in, tenant_a, gloves):
+    doctor = signed_in(make_user("doctor-inv", tenant_a, [Role.DOCTOR]))
+    row = doctor.get(ITEMS).json()["results"][0]
+    assert "unit_cost_minor" not in row and "currency" not in row
+    assert "value_minor" not in doctor.get(f"{ITEMS}summary/").json()

@@ -57,3 +57,20 @@ def make_encounter(tenant_a, as_tenant, org, doctor_user, patient):
 @pytest.fixture
 def encounter(make_encounter):
     return make_encounter()
+
+
+@pytest.fixture
+def on_duty(tenant_a, as_tenant):
+    """``on_duty(user)``: open a shift for the user, so grants that need a shift apply."""
+    from django.utils import timezone
+
+    from apps.staff.models import Shift, StaffProfile
+
+    def put(user):
+        with as_tenant(tenant_a):
+            profile, _ = StaffProfile.objects.get_or_create(
+                user=user, defaults={"staff_type": "physician"}
+            )
+            return Shift.objects.create(staff=profile, started_at=timezone.now())
+
+    return put
