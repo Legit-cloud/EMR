@@ -169,6 +169,9 @@ def create_tenant_admin(
     user.save()
     with tenant_context(tenant_id, user.pk):
         RoleAssignment.objects.create(user=user, role=Role.TENANT_ADMIN)
+        from apps.staff import services as staff_services  # staff imports accounts
+
+        staff_services.ensure_profile(user, Role.TENANT_ADMIN)
     return user
 
 

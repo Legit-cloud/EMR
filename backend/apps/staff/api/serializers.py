@@ -1,11 +1,13 @@
 from rest_framework import serializers
 
-from apps.core.api.serializers import CleanModelSerializer
+from apps.core.api.serializers import CleanModelSerializer, HideBillingFieldsMixin
 
 from ..models import LeaveRequest, LeaveType, LicenceVerification, Shift, StaffProfile
 
 
-class StaffProfileSerializer(CleanModelSerializer):
+class StaffProfileSerializer(HideBillingFieldsMixin, CleanModelSerializer):
+    billing_fields = ("consultation_fee_minor", "consultation_fee_currency")
+
     display_name = serializers.CharField(source="__str__", read_only=True)
     on_duty = serializers.SerializerMethodField()
 

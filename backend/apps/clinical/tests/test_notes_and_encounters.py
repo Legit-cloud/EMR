@@ -13,6 +13,12 @@ NOTES = "/api/clinical/notes/"
 ENCOUNTERS = "/api/clinical/encounters/"
 
 
+@pytest.fixture(autouse=True)
+def _doctor_on_shift(doctor_user, on_duty):
+    """Consultation notes are open only to a doctor on shift (SEC-02)."""
+    on_duty(doctor_user)
+
+
 @pytest.fixture
 def note(doctor, encounter):
     response = doctor.post(
@@ -44,10 +50,10 @@ def test_closed_note_is_locked(doctor, note):
     assert doctor.post(f"{url}close/").status_code == 409
 
 
-def test_only_the_author_edits_an_open_note(note, make_user, tenant_a, org, signed_in):
-    colleague = signed_in(
-        make_user("colleague", tenant_a, [Role.DOCTOR], department=org["medicine"])
-    )
+def test_only_the_author_edits_an_open_note(note, make_user, tenant_a, org, signed_in, on_duty):
+    colleague_user = make_user("colleague", tenant_a, [Role.DOCTOR], department=org["medicine"])
+    on_duty(colleague_user)
+    colleague = signed_in(colleague_user)
     response = colleague.patch(f"{NOTES}{note['id']}/", {"plan": "mine now"}, format="json")
     assert response.status_code == 409
 
@@ -202,11 +208,12 @@ def test_sec_02_non_clinical_roles_see_no_clinical_data(
         assert client.get(url).status_code == 403, url
 
 
-def test_sec_02_tenant_admin_reads_clinical_data_but_cannot_change_it(
-    make_user, tenant_a, signed_in, encounter
+@pytest.mark.parametrize("role", [Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR])
+def test_sec_02_oversight_roles_read_clinical_data_but_cannot_change_it(
+    role, make_user, tenant_a, signed_in, encounter
 ):
-    client = signed_in(make_user("someone", tenant_a, [Role.TENANT_ADMIN]))
-    for url in (ENCOUNTERS, "/api/clinical/vitals/", "/api/clinical/diagnoses/", NOTES):
+    client = signed_in(make_user("someone", tenant_a, [role]))
+    for url in (ENCOUNTERS, "/api/clinical/vitals/", "/api/clinical/diagnoses/"):
         assert client.get(url).status_code == 200, url
     for url, body in (
         ("/api/clinical/diagnoses/", {"encounter": str(encounter.pk), "code": "I10"}),
@@ -214,6 +221,27 @@ def test_sec_02_tenant_admin_reads_clinical_data_but_cannot_change_it(
         (NOTES, {"encounter": str(encounter.pk)}),
     ):
         assert client.post(url, body, format="json").status_code == 403, url
+
+
+@pytest.mark.parametrize("role", [Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR, Role.NURSE])
+def test_sec_02_doctors_notes_are_hidden_from_everyone_but_the_doctor(
+    role, make_user, tenant_a, signed_in, note, org
+):
+    client = signed_in(make_user("someone", tenant_a, [role], department=org["medicine"]))
+    assert client.get(NOTES).status_code == 403
+    assert client.get(f"{NOTES}{note['id']}/").status_code == 403
+
+
+def test_sec_02_a_doctor_sees_notes_only_while_on_shift(
+    doctor, note, doctor_user, tenant_a, as_tenant
+):
+    from apps.staff.models import Shift
+
+    assert len(doctor.get(NOTES).json()["results"]) == 1
+    with as_tenant(tenant_a):
+        Shift.objects.filter(staff__user=doctor_user).update(ended_at="2020-01-01T00:00:00Z")
+    assert doctor.get(NOTES).status_code == 403
+    assert doctor.get(f"{NOTES}{note['id']}/").status_code == 403
 
 
 def test_sec_07_another_tenants_encounter_is_invisible(doctor, tenant_b, as_tenant, make_user):

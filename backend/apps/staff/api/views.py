@@ -114,13 +114,13 @@ class ClockOutView(APIView):
         return Response(s.ShiftSerializer(services.clock_out(request.user)).data)
 
 
-HR_ROLES = {Role.HR, Role.TENANT_ADMIN}
+HR_ROLES = {Role.HR, Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR}
 
 
 @list_filters("status")
 class LeaveViewSet(TenantReadOnlyViewSet):
-    """Leave requests. Everyone sees and manages their own; HR and the tenant admin see all
-    and HR decides."""
+    """Leave requests. Everyone sees and manages their own; HR, the tenant admin and the
+    clinical director see all and decide."""
 
     model = LeaveRequest
     policy_resource = "staff.leave"

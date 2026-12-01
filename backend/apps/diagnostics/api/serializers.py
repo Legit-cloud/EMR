@@ -2,12 +2,14 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.core.api.fields import TenantPrimaryKeyRelatedField
-from apps.core.api.serializers import CleanModelSerializer
+from apps.core.api.serializers import CleanModelSerializer, HideBillingFieldsMixin
 
 from ..models import DiagnosticOrder, DiagnosticResult, Flag, Investigation, Priority
 
 
-class InvestigationSerializer(CleanModelSerializer):
+class InvestigationSerializer(HideBillingFieldsMixin, CleanModelSerializer):
+    billing_fields = ("price_minor", "currency")
+
     class Meta:
         model = Investigation
         fields = [
@@ -53,7 +55,9 @@ class ResultSerializer(serializers.ModelSerializer):
         return user.get_full_name() or user.get_username()
 
 
-class DiagnosticOrderSerializer(serializers.ModelSerializer):
+class DiagnosticOrderSerializer(HideBillingFieldsMixin, serializers.ModelSerializer):
+    billing_fields = ("unit_price_minor", "currency")
+
     investigation_name = serializers.CharField(source="investigation.name", read_only=True)
     kind = serializers.CharField(source="investigation.kind", read_only=True)
     patient_name = serializers.CharField(read_only=True, default="")

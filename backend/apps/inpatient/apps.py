@@ -24,8 +24,8 @@ class InpatientConfig(AppConfig):
             "inpatient.ward",
             model=Ward,
             grants=[
-                policy.grant(care | {Role.TENANT_ADMIN}, {view}),
-                policy.grant({Role.TENANT_ADMIN}, {create, update}),
+                policy.grant(care | {Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR}, {view}),
+                policy.grant({Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR}, {create, update}),
             ],
             phi=False,
         )
@@ -33,8 +33,8 @@ class InpatientConfig(AppConfig):
             "inpatient.bed",
             model=Bed,
             grants=[
-                policy.grant(care | {Role.TENANT_ADMIN}, {view}),
-                policy.grant({Role.TENANT_ADMIN}, {create}),
+                policy.grant(care | {Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR}, {view}),
+                policy.grant({Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR}, {create}),
                 policy.grant(care, {update}),
             ],
             phi=False,
@@ -45,7 +45,7 @@ class InpatientConfig(AppConfig):
             "inpatient.admission",
             model=Admission,
             grants=[
-                policy.grant(care | {Role.TENANT_ADMIN}, {view}),
+                policy.grant(care | {Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR}, {view}),
                 policy.grant(care, {create, update}),
             ],
         )

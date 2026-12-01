@@ -32,14 +32,14 @@ class StaffConfig(AppConfig):
             grants=[policy.grant(managers, {Action.VIEW})],
             phi=False,
         )
-        # Everyone asks for their own leave (the view narrows to their own rows); HR decides;
-        # the tenant admin looks.
+        # Everyone asks for their own leave (the view narrows to their own rows). HR, the tenant
+        # admin and the clinical director see everyone's and decide.
         policy.register(
             "staff.leave",
             model=LeaveRequest,
             grants=[
                 policy.grant(STAFF_ROLES, {Action.VIEW, Action.CREATE}),
-                policy.grant({Role.HR}, {Action.UPDATE}),
+                policy.grant({Role.HR, Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR}, {Action.UPDATE}),
             ],
             phi=False,
         )

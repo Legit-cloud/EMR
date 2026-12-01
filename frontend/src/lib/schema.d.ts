@@ -3587,14 +3587,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description Leave requests. Everyone sees and manages their own; HR and the tenant admin see all
-         *     and HR decides.
+         * @description Leave requests. Everyone sees and manages their own; HR, the tenant admin and the
+         *     clinical director see all and decide.
          */
         get: operations["staff_leave_list"];
         put?: never;
         /**
-         * @description Leave requests. Everyone sees and manages their own; HR and the tenant admin see all
-         *     and HR decides.
+         * @description Leave requests. Everyone sees and manages their own; HR, the tenant admin and the
+         *     clinical director see all and decide.
          */
         post: operations["staff_leave_create"];
         delete?: never;
@@ -3611,8 +3611,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description Leave requests. Everyone sees and manages their own; HR and the tenant admin see all
-         *     and HR decides.
+         * @description Leave requests. Everyone sees and manages their own; HR, the tenant admin and the
+         *     clinical director see all and decide.
          */
         get: operations["staff_leave_retrieve"];
         put?: never;
@@ -3633,8 +3633,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * @description Leave requests. Everyone sees and manages their own; HR and the tenant admin see all
-         *     and HR decides.
+         * @description Leave requests. Everyone sees and manages their own; HR, the tenant admin and the
+         *     clinical director see all and decide.
          */
         post: operations["staff_leave_cancel_create"];
         delete?: never;
@@ -3653,8 +3653,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * @description Leave requests. Everyone sees and manages their own; HR and the tenant admin see all
-         *     and HR decides.
+         * @description Leave requests. Everyone sees and manages their own; HR, the tenant admin and the
+         *     clinical director see all and decide.
          */
         post: operations["staff_leave_decide_create"];
         delete?: never;
@@ -4685,6 +4685,10 @@ export interface components {
          * @enum {string}
          */
         DiagnosticKindEnum: "lab" | "imaging";
+        /**
+         * @description Drops money fields (``billing_fields``) from the output for users who may not see
+         *     them, so doctors never receive a price, charge or fee.
+         */
         DiagnosticOrder: {
             /** Format: uuid */
             readonly id: string;
@@ -4761,10 +4765,8 @@ export interface components {
          */
         DosageFormEnum: "tablet" | "capsule" | "syrup" | "injection" | "cream" | "inhaler" | "drops" | "other";
         /**
-         * @description ModelSerializer that runs the model's ``full_clean`` before every save.
-         *
-         *     Business rules that live on the model (status transitions, cross-field checks,
-         *     constraints) then apply to API writes exactly as they do in services.
+         * @description Drops money fields (``billing_fields``) from the output for users who may not see
+         *     them, so doctors never receive a price, charge or fee.
          */
         Drug: {
             /** Format: uuid */
@@ -4783,10 +4785,8 @@ export interface components {
             reorder_level?: number;
         };
         /**
-         * @description ModelSerializer that runs the model's ``full_clean`` before every save.
-         *
-         *     Business rules that live on the model (status transitions, cross-field checks,
-         *     constraints) then apply to API writes exactly as they do in services.
+         * @description Drops money fields (``billing_fields``) from the output for users who may not see
+         *     them, so doctors never receive a price, charge or fee.
          */
         DrugRequest: {
             /** @description Generic name with strength */
@@ -5049,10 +5049,8 @@ export interface components {
             stock_status: components["schemas"]["StockStatusEnum"];
         };
         /**
-         * @description ModelSerializer that runs the model's ``full_clean`` before every save.
-         *
-         *     Business rules that live on the model (status transitions, cross-field checks,
-         *     constraints) then apply to API writes exactly as they do in services.
+         * @description Drops money fields (``billing_fields``) from the output for users who may not see
+         *     them, so doctors never receive a price, charge or fee.
          */
         Investigation: {
             /** Format: uuid */
@@ -5069,10 +5067,8 @@ export interface components {
             active?: boolean;
         };
         /**
-         * @description ModelSerializer that runs the model's ``full_clean`` before every save.
-         *
-         *     Business rules that live on the model (status transitions, cross-field checks,
-         *     constraints) then apply to API writes exactly as they do in services.
+         * @description Drops money fields (``billing_fields``) from the output for users who may not see
+         *     them, so doctors never receive a price, charge or fee.
          */
         InvestigationRequest: {
             kind: components["schemas"]["DiagnosticKindEnum"];
@@ -5088,6 +5084,7 @@ export interface components {
         };
         /**
          * @description * `tenant_admin` - Tenant admin
+         *     * `clinical_director` - Clinical director
          *     * `doctor` - Doctor
          *     * `nurse` - Nurse
          *     * `pharmacist` - Pharmacist
@@ -5099,7 +5096,7 @@ export interface components {
          *     * `compliance_officer` - Compliance officer
          * @enum {string}
          */
-        InvitableRoleEnum: "tenant_admin" | "doctor" | "nurse" | "pharmacist" | "lab_technician" | "front_desk" | "billing_officer" | "finance" | "hr" | "compliance_officer";
+        InvitableRoleEnum: "tenant_admin" | "clinical_director" | "doctor" | "nurse" | "pharmacist" | "lab_technician" | "front_desk" | "billing_officer" | "finance" | "hr" | "compliance_officer";
         InviteRequest: {
             /** Format: uuid */
             patient: string;
@@ -5200,10 +5197,8 @@ export interface components {
             outstanding_minor: number;
         };
         /**
-         * @description ModelSerializer that runs the model's ``full_clean`` before every save.
-         *
-         *     Business rules that live on the model (status transitions, cross-field checks,
-         *     constraints) then apply to API writes exactly as they do in services.
+         * @description Drops money fields (``billing_fields``) from the output for users who may not see
+         *     them, so doctors never receive a price, charge or fee.
          */
         Item: {
             /** Format: uuid */
@@ -5221,10 +5216,8 @@ export interface components {
             readonly is_low: boolean;
         };
         /**
-         * @description ModelSerializer that runs the model's ``full_clean`` before every save.
-         *
-         *     Business rules that live on the model (status transitions, cross-field checks,
-         *     constraints) then apply to API writes exactly as they do in services.
+         * @description Drops money fields (``billing_fields``) from the output for users who may not see
+         *     them, so doctors never receive a price, charge or fee.
          */
         ItemRequest: {
             sku: string;
@@ -6348,10 +6341,8 @@ export interface components {
             note?: string;
         };
         /**
-         * @description ModelSerializer that runs the model's ``full_clean`` before every save.
-         *
-         *     Business rules that live on the model (status transitions, cross-field checks,
-         *     constraints) then apply to API writes exactly as they do in services.
+         * @description Drops money fields (``billing_fields``) from the output for users who may not see
+         *     them, so doctors never receive a price, charge or fee.
          */
         PatchedDrugRequest: {
             /** @description Generic name with strength */
@@ -6411,10 +6402,8 @@ export interface components {
             is_active?: boolean;
         };
         /**
-         * @description ModelSerializer that runs the model's ``full_clean`` before every save.
-         *
-         *     Business rules that live on the model (status transitions, cross-field checks,
-         *     constraints) then apply to API writes exactly as they do in services.
+         * @description Drops money fields (``billing_fields``) from the output for users who may not see
+         *     them, so doctors never receive a price, charge or fee.
          */
         PatchedInvestigationRequest: {
             kind?: components["schemas"]["DiagnosticKindEnum"];
@@ -6429,10 +6418,8 @@ export interface components {
             active?: boolean;
         };
         /**
-         * @description ModelSerializer that runs the model's ``full_clean`` before every save.
-         *
-         *     Business rules that live on the model (status transitions, cross-field checks,
-         *     constraints) then apply to API writes exactly as they do in services.
+         * @description Drops money fields (``billing_fields``) from the output for users who may not see
+         *     them, so doctors never receive a price, charge or fee.
          */
         PatchedItemRequest: {
             sku?: string;
@@ -6473,10 +6460,8 @@ export interface components {
             email_reminders?: boolean;
         };
         /**
-         * @description ModelSerializer that runs the model's ``full_clean`` before every save.
-         *
-         *     Business rules that live on the model (status transitions, cross-field checks,
-         *     constraints) then apply to API writes exactly as they do in services.
+         * @description Drops money fields (``billing_fields``) from the output for users who may not see
+         *     them, so doctors never receive a price, charge or fee.
          */
         PatchedStaffProfileRequest: {
             /** Format: uuid */
@@ -6528,10 +6513,8 @@ export interface components {
             active?: boolean;
         };
         /**
-         * @description ModelSerializer that runs the model's ``full_clean`` before every save.
-         *
-         *     Business rules that live on the model (status transitions, cross-field checks,
-         *     constraints) then apply to API writes exactly as they do in services.
+         * @description Drops money fields (``billing_fields``) from the output for users who may not see
+         *     them, so doctors never receive a price, charge or fee.
          */
         PatchedWardRequest: {
             /** Format: uuid */
@@ -7293,6 +7276,7 @@ export interface components {
         };
         /**
          * @description * `tenant_admin` - Tenant admin
+         *     * `clinical_director` - Clinical director
          *     * `doctor` - Doctor
          *     * `nurse` - Nurse
          *     * `pharmacist` - Pharmacist
@@ -7305,7 +7289,7 @@ export interface components {
          *     * `patient` - Patient
          * @enum {string}
          */
-        RoleEnum: "tenant_admin" | "doctor" | "nurse" | "pharmacist" | "lab_technician" | "front_desk" | "billing_officer" | "finance" | "hr" | "compliance_officer" | "patient";
+        RoleEnum: "tenant_admin" | "clinical_director" | "doctor" | "nurse" | "pharmacist" | "lab_technician" | "front_desk" | "billing_officer" | "finance" | "hr" | "compliance_officer" | "patient";
         RoleInfo: {
             role: components["schemas"]["RoleEnum"];
             label: string;
@@ -7368,10 +7352,8 @@ export interface components {
          */
         StaffBandEnum: "1-10" | "11-50" | "51-200" | "200+";
         /**
-         * @description ModelSerializer that runs the model's ``full_clean`` before every save.
-         *
-         *     Business rules that live on the model (status transitions, cross-field checks,
-         *     constraints) then apply to API writes exactly as they do in services.
+         * @description Drops money fields (``billing_fields``) from the output for users who may not see
+         *     them, so doctors never receive a price, charge or fee.
          */
         StaffProfile: {
             /** Format: uuid */
@@ -7398,10 +7380,8 @@ export interface components {
             readonly on_duty: boolean;
         };
         /**
-         * @description ModelSerializer that runs the model's ``full_clean`` before every save.
-         *
-         *     Business rules that live on the model (status transitions, cross-field checks,
-         *     constraints) then apply to API writes exactly as they do in services.
+         * @description Drops money fields (``billing_fields``) from the output for users who may not see
+         *     them, so doctors never receive a price, charge or fee.
          */
         StaffProfileRequest: {
             /** Format: uuid */
@@ -7524,6 +7504,10 @@ export interface components {
             /** @default  */
             insurer_reference: string;
         };
+        /**
+         * @description Drops money fields (``billing_fields``) from the output for users who may not see
+         *     them, so doctors never receive a price, charge or fee.
+         */
         Summary: {
             items: number;
             out: number;
@@ -7657,10 +7641,8 @@ export interface components {
             readings: components["schemas"]["ReadingRequest"][];
         };
         /**
-         * @description ModelSerializer that runs the model's ``full_clean`` before every save.
-         *
-         *     Business rules that live on the model (status transitions, cross-field checks,
-         *     constraints) then apply to API writes exactly as they do in services.
+         * @description Drops money fields (``billing_fields``) from the output for users who may not see
+         *     them, so doctors never receive a price, charge or fee.
          */
         Ward: {
             /** Format: uuid */
@@ -7676,10 +7658,8 @@ export interface components {
             active?: boolean;
         };
         /**
-         * @description ModelSerializer that runs the model's ``full_clean`` before every save.
-         *
-         *     Business rules that live on the model (status transitions, cross-field checks,
-         *     constraints) then apply to API writes exactly as they do in services.
+         * @description Drops money fields (``billing_fields``) from the output for users who may not see
+         *     them, so doctors never receive a price, charge or fee.
          */
         WardRequest: {
             /** Format: uuid */

@@ -8,7 +8,7 @@ class OnboardingConfig(AppConfig):
     def ready(self):
         from apps.core import policy
         from apps.core.policy import Action
-        from apps.core.roles import Role
+        from apps.core.roles import OVERSIGHT_ROLES
 
         from .models import OnboardingProfile
 
@@ -17,6 +17,6 @@ class OnboardingConfig(AppConfig):
         policy.register(
             "onboarding.profile",
             model=OnboardingProfile,
-            grants=[policy.grant({Role.TENANT_ADMIN}, {Action.VIEW, Action.UPDATE})],
+            grants=[policy.grant(OVERSIGHT_ROLES, {Action.VIEW, Action.UPDATE})],
             phi=False,
         )

@@ -139,3 +139,14 @@ def test_leave_rows_say_whether_they_belong_to_the_viewer(staff):
     ask(staff["nurse"][1])
     assert staff["nurse"][1].get(LEAVE).json()["results"][0]["is_mine"] is True
     assert staff["hr"][1].get(LEAVE).json()["results"][0]["is_mine"] is False
+
+
+@pytest.mark.parametrize("role", [Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR])
+def test_sec_02_the_admin_and_clinical_director_see_all_leave_and_decide(
+    staff, make_user, signed_in, tenant_a, role
+):
+    leave = ask(staff["nurse"][1]).json()["id"]
+    decider = signed_in(make_user("decider-lv", tenant_a, [role]))
+    assert [row["id"] for row in decider.get(LEAVE).json()["results"]] == [leave]
+    decided = decider.post(f"{LEAVE}{leave}/decide/", {"approve": True}, format="json")
+    assert decided.json()["status"] == "approved"

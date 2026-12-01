@@ -56,7 +56,9 @@ const COLUMNS: Column<SupplyItem>[] = [
     className: "hidden md:table-cell",
     cell: (row) => (
       <span className="tnum text-ink-600">
-        {formatMoney(row.on_hand * (row.unit_cost_minor ?? 0), row.currency ?? "NGN")}
+        {row.unit_cost_minor === undefined
+          ? "—"
+          : formatMoney(row.on_hand * row.unit_cost_minor, row.currency ?? "NGN")}
       </span>
     ),
   },
@@ -88,7 +90,7 @@ export function InventoryScreen() {
   ) {
     return <NoAccess what="supplies" asPage />;
   }
-  const canManage = permissions.hasRole("pharmacist", "tenant_admin");
+  const canManage = permissions.hasRole("pharmacist", "tenant_admin", "clinical_director");
   const canReceive = permissions.hasRole("pharmacist");
   const canIssue = permissions.hasRole("pharmacist", "nurse");
   const data = summary.data;
@@ -110,7 +112,9 @@ export function InventoryScreen() {
         <KpiBlock label="Supplies" value={data ? String(data.items) : "—"} />
         <KpiBlock
           label="Stock value"
-          value={data ? formatMoney(data.value_minor, data.currency) : "—"}
+          value={
+            data?.value_minor === undefined ? "—" : formatMoney(data.value_minor, data.currency)
+          }
         />
         <KpiBlock label="Low" value={data ? String(data.low) : "—"} />
         <KpiBlock label="Out of stock" value={data ? String(data.out) : "—"} />

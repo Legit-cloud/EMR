@@ -3,7 +3,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.core.api.fields import TenantPrimaryKeyRelatedField
-from apps.core.api.serializers import CleanModelSerializer
+from apps.core.api.serializers import CleanModelSerializer, HideBillingFieldsMixin
 from apps.core.money import CURRENCY_EXPONENTS
 
 from ..models import (
@@ -20,7 +20,9 @@ from ..models import (
 )
 
 
-class DrugSerializer(CleanModelSerializer):
+class DrugSerializer(HideBillingFieldsMixin, CleanModelSerializer):
+    billing_fields = ("unit_price_minor", "currency")
+
     class Meta:
         model = Drug
         fields = [

@@ -23,19 +23,30 @@ class BillingConfig(AppConfig):
             model=Invoice,
             grants=[
                 policy.grant({Role.BILLING_OFFICER}, {view, update}),
-                policy.grant({Role.FINANCE, Role.FRONT_DESK, Role.TENANT_ADMIN}, {view}),
+                policy.grant(
+                    {Role.FINANCE, Role.FRONT_DESK, Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR},
+                    {view},
+                ),
             ],
         )
         policy.register(
             "billing.payment",
             model=Payment,
-            grants=[policy.grant({Role.BILLING_OFFICER, Role.FINANCE, Role.TENANT_ADMIN}, {view})],
+            grants=[
+                policy.grant(
+                    {Role.BILLING_OFFICER, Role.FINANCE, Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR},
+                    {view},
+                )
+            ],
         )
         policy.register(
             "billing.insurer",
             model=Insurer,
             grants=[
-                policy.grant({Role.BILLING_OFFICER, Role.TENANT_ADMIN}, {view, create, update}),
+                policy.grant(
+                    {Role.BILLING_OFFICER, Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR},
+                    {view, create, update},
+                ),
                 policy.grant({Role.FRONT_DESK, Role.FINANCE}, {view}),
             ],
             phi=False,
@@ -43,14 +54,16 @@ class BillingConfig(AppConfig):
         policy.register(
             "billing.ledger",
             model=Account,
-            grants=[policy.grant({Role.FINANCE, Role.TENANT_ADMIN}, {view})],
+            grants=[
+                policy.grant({Role.FINANCE, Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR}, {view})
+            ],
             phi=False,
         )
         policy.register(
             "billing.journalentry",
             model=JournalEntry,
             grants=[
-                policy.grant({Role.FINANCE, Role.TENANT_ADMIN}, {view}),
+                policy.grant({Role.FINANCE, Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR}, {view}),
                 policy.grant({Role.FINANCE}, {create}),
             ],
             phi=False,
@@ -61,12 +74,17 @@ class BillingConfig(AppConfig):
             model=Claim,
             grants=[
                 policy.grant({Role.BILLING_OFFICER}, {view, create, update}),
-                policy.grant({Role.FINANCE, Role.TENANT_ADMIN}, {view}),
+                policy.grant({Role.FINANCE, Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR}, {view}),
             ],
         )
         # Online payments the gateway took, including any that need finance review.
         policy.register(
             "billing.paymentintent",
             model=PaymentIntent,
-            grants=[policy.grant({Role.BILLING_OFFICER, Role.FINANCE, Role.TENANT_ADMIN}, {view})],
+            grants=[
+                policy.grant(
+                    {Role.BILLING_OFFICER, Role.FINANCE, Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR},
+                    {view},
+                )
+            ],
         )

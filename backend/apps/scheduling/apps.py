@@ -27,7 +27,7 @@ class SchedulingConfig(AppConfig):
                 policy.grant({Role.NURSE}, {view, update}, Scope.DEPARTMENT),
                 policy.grant({Role.DOCTOR}, {view, update}, Scope.CARE_TEAM),
                 policy.grant({Role.DOCTOR}, {view}, Scope.DEPARTMENT),
-                policy.grant({Role.TENANT_ADMIN}, {view}),
+                policy.grant({Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR}, {view}),
             ],
             facility_field="facility",
             department_field="department",
@@ -36,7 +36,10 @@ class SchedulingConfig(AppConfig):
             "scheduling.availabilitywindow",
             model=AvailabilityWindow,
             grants=[
-                policy.grant({Role.FRONT_DESK, Role.TENANT_ADMIN}, {view, create, update, remove}),
+                policy.grant(
+                    {Role.FRONT_DESK, Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR},
+                    {view, create, update, remove},
+                ),
                 policy.grant({Role.DOCTOR, Role.NURSE}, {view}),
             ],
             phi=False,
