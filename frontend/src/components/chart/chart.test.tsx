@@ -101,9 +101,20 @@ describe("the banner and overview", () => {
       "Notes",
       "Prescriptions",
       "Tests and scans",
-      "Billing",
       "Documents",
     ]);
+    // A doctor sees no billing information at all.
+    expect(screen.queryByRole("tab", { name: "Billing" })).not.toBeInTheDocument();
+  });
+
+  it("keeps doctors' notes and test results from the administrator", async () => {
+    renderChart("admin");
+    await heading();
+    const tabs = within(screen.getByRole("tablist", { name: "Patient chart" })).getAllByRole("tab");
+    const names = tabs.map((t) => t.textContent);
+    expect(names).toContain("Billing");
+    expect(names).not.toContain("Notes");
+    expect(names).not.toContain("Tests and scans");
   });
 
   it("shows the patient's tests and scans with their results on their own tab", async () => {

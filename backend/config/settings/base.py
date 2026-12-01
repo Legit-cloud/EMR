@@ -45,6 +45,7 @@ LOCAL_APPS = [
     "apps.portal",
     "apps.notifications",
     "apps.reports",
+    "apps.messaging",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
@@ -256,6 +257,7 @@ MFA_REQUIRED_ROLES = env.list(
     "MFA_REQUIRED_ROLES",
     default=[
         "tenant_admin",
+        "clinical_director",
         "doctor",
         "nurse",
         "pharmacist",

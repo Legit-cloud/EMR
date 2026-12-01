@@ -98,3 +98,57 @@ def test_invitation_survives_a_mail_outage(admin, django_capture_on_commit_callb
     assert User.objects.filter(username="mailless").exists()
     note = Notification.all_tenants.get(purpose="password_link")
     assert note.recipient_masked == "m***@example.test"
+
+
+# -- everyone invited is staff ---------------------------------------------------------
+
+
+def test_an_invited_user_is_on_the_staff_list(admin, tenant_a, as_tenant):
+    from apps.staff.models import StaffProfile, StaffType
+
+    response = admin.post(
+        USERS, {"username": "newhire", "email": "newhire@example.test"}, format="json"
+    )
+    assert response.status_code == 201
+    with as_tenant(tenant_a):
+        profile = StaffProfile.objects.get(user__username="newhire")
+    assert profile.staff_type == StaffType.NON_CLINICAL
+    listed = [p["user"] for p in admin.get("/api/staff/profiles/").json()["results"]]
+    assert str(profile.user_id) in listed
+
+
+def test_giving_a_clinical_role_sets_the_staff_type(admin, user_a, tenant_a, as_tenant):
+    from apps.staff.models import StaffProfile, StaffType
+
+    admin.post(ASSIGNMENTS, {"user": str(user_a.id), "role": "nurse"}, format="json")
+    admin.post(ASSIGNMENTS, {"user": str(user_a.id), "role": "pharmacist"}, format="json")
+    with as_tenant(tenant_a):
+        profiles = StaffProfile.objects.filter(user=user_a)
+        assert profiles.count() == 1
+        assert profiles.get().staff_type == StaffType.NURSE  # the first clinical role stays
+
+
+def test_a_patient_is_not_staff(admin, user_a, tenant_a, as_tenant):
+    from apps.staff.models import StaffProfile
+
+    admin.post(ASSIGNMENTS, {"user": str(user_a.id), "role": "patient"}, format="json")
+    with as_tenant(tenant_a):
+        assert not StaffProfile.objects.filter(user=user_a).exists()
+
+
+def test_the_clinical_director_role_can_be_assigned(admin, user_a, tenant_a, as_tenant):
+    response = admin.post(
+        ASSIGNMENTS, {"user": str(user_a.id), "role": "clinical_director"}, format="json"
+    )
+    assert response.status_code == 201
+    with as_tenant(tenant_a):
+        assert RoleAssignment.objects.filter(user=user_a, role=Role.CLINICAL_DIRECTOR).exists()
+
+
+def test_a_doctor_sees_no_consultation_fee_but_hr_does(admin, make_user, tenant_a, signed_in):
+    doctor_user = make_user("doc-fee", tenant_a)
+    admin.post(ASSIGNMENTS, {"user": str(doctor_user.id), "role": "doctor"}, format="json")
+    doctor = signed_in(doctor_user)
+    hr = signed_in(make_user("hr-fee", tenant_a, [Role.HR]))
+    assert "consultation_fee_minor" not in doctor.get("/api/staff/profiles/").json()["results"][0]
+    assert "consultation_fee_minor" in hr.get("/api/staff/profiles/").json()["results"][0]

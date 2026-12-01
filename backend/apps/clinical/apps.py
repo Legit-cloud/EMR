@@ -32,7 +32,7 @@ class ClinicalConfig(AppConfig):
             [
                 policy.grant({Role.DOCTOR}, {view, create, update, remove}, dept),
                 policy.grant({Role.NURSE}, {view, create, update}, dept),
-                policy.grant({Role.TENANT_ADMIN}, {view}),
+                policy.grant({Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR}, {view}),
             ],
             via_encounter=False,
         )
@@ -41,7 +41,7 @@ class ClinicalConfig(AppConfig):
             VitalSigns,
             [
                 policy.grant({Role.DOCTOR, Role.NURSE}, {view, create, remove}, dept),
-                policy.grant({Role.PHARMACIST, Role.TENANT_ADMIN}, {view}),
+                policy.grant({Role.PHARMACIST, Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR}, {view}),
             ],
         )
         register(
@@ -50,15 +50,14 @@ class ClinicalConfig(AppConfig):
             [
                 policy.grant({Role.DOCTOR}, {view, create, update, remove}, dept),
                 policy.grant({Role.NURSE}, {view}, dept),
-                policy.grant({Role.PHARMACIST, Role.TENANT_ADMIN}, {view}),
+                policy.grant({Role.PHARMACIST, Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR}, {view}),
             ],
         )
         register(
             "clinical.consultationnote",
             ConsultationNote,
             [
-                policy.grant({Role.DOCTOR}, {view, create, update, remove}, dept),
-                policy.grant({Role.NURSE}, {view}, dept),
-                policy.grant({Role.TENANT_ADMIN}, {view}),
+                # Private to the doctor on shift: no nurse, administrator or director.
+                policy.grant({Role.DOCTOR}, {view, create, update, remove}, dept, on_duty=True),
             ],
         )

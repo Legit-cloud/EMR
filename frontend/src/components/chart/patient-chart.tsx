@@ -165,20 +165,24 @@ export function PatientChart({ id }: { id: string }) {
               />
             ),
           },
-          {
-            value: "notes",
-            label: "Notes",
-            content: (
-              <NotesTab
-                patientId={id}
-                encounterId={canWork ? encounter?.id : undefined}
-                editing={noteEditing}
-                onEdit={setNoteEditing}
-                hidden={hidden}
-                schedule={schedule}
-              />
-            ),
-          },
+          ...(permissions.hasRole("doctor")
+            ? [
+                {
+                  value: "notes",
+                  label: "Notes",
+                  content: (
+                    <NotesTab
+                      patientId={id}
+                      encounterId={encounter?.id}
+                      editing={noteEditing}
+                      onEdit={setNoteEditing}
+                      hidden={hidden}
+                      schedule={schedule}
+                    />
+                  ),
+                },
+              ]
+            : []),
           {
             value: "prescriptions",
             label: "Prescriptions",
@@ -190,7 +194,7 @@ export function PatientChart({ id }: { id: string }) {
               />
             ),
           },
-          ...(permissions.hasRole("doctor", "nurse", "lab_technician", "tenant_admin")
+          ...(permissions.hasRole("doctor", "lab_technician", "clinical_director")
             ? [
                 {
                   value: "tests",
@@ -199,7 +203,15 @@ export function PatientChart({ id }: { id: string }) {
                 },
               ]
             : []),
-          { value: "billing", label: "Billing", content: <BillingTab patientId={id} /> },
+          ...(permissions.hasRole(
+            "billing_officer",
+            "finance",
+            "front_desk",
+            "tenant_admin",
+            "clinical_director",
+          )
+            ? [{ value: "billing", label: "Billing", content: <BillingTab patientId={id} /> }]
+            : []),
           { value: "documents", label: "Documents", content: <DocumentsTab patientId={id} /> },
           ...(canAudit
             ? [

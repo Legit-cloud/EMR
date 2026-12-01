@@ -12,12 +12,49 @@ from apps.core.errors import DomainError
 from apps.core.roles import Role
 from apps.notifications import services as notifications
 
-from .models import LicenceFlag, LicenceVerification, Shift, StaffProfile
+from .models import (
+    LeaveRequest,
+    LeaveStatus,
+    LicenceFlag,
+    LicenceVerification,
+    Shift,
+    StaffProfile,
+    StaffType,
+)
 
 
 class ShiftError(DomainError):
     code = "shift_error"
     status_code = 409
+
+
+_STAFF_TYPE_OF_ROLE = {
+    Role.DOCTOR: StaffType.PHYSICIAN,
+    Role.NURSE: StaffType.NURSE,
+    Role.PHARMACIST: StaffType.PHARMACIST,
+    Role.LAB_TECHNICIAN: StaffType.LAB_SCIENTIST,
+}
+
+
+def ensure_profile(user, role: str | None = None) -> StaffProfile | None:
+    """Make sure a user of the organisation is on the staff list.
+
+    Everyone who is invited, and everyone given a role, is staff, except patients. The
+    profile starts with what the role tells us (a doctor is a physician); HR completes the
+    licence details later. A clinical role upgrades a profile that was only non-clinical.
+    Safe to call repeatedly. Returns None for patients.
+    """
+    if role == Role.PATIENT:
+        return None
+    wanted = _STAFF_TYPE_OF_ROLE.get(role, StaffType.NON_CLINICAL)
+    profile, created = StaffProfile.objects.get_or_create(
+        user=user, defaults={"staff_type": wanted, "tenant_id": user.tenant_id}
+    )
+    upgrade = profile.staff_type == StaffType.NON_CLINICAL and wanted != StaffType.NON_CLINICAL
+    if not created and upgrade:
+        profile.staff_type = wanted
+        profile.save(update_fields=["staff_type", "updated_at", "updated_by"])
+    return profile
 
 
 def _profile_of(user) -> StaffProfile:
@@ -121,3 +158,97 @@ def _notify_licence(profile: StaffProfile) -> None:
             purpose="licence_watch",
             related_object=f"staff.staffprofile:{profile.pk}",
         )
+
+
+# -- leave ---------------------------------------------------------------------------
+
+LEAVE_DECIDERS = frozenset({Role.HR, Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR})
+
+
+class LeaveError(DomainError):
+    code = "leave_error"
+    status_code = 409
+
+
+@transaction.atomic
+def request_leave(user, *, leave_type, start_date, end_date, reason="") -> LeaveRequest:
+    """The caller asks for time off. Dates may not overlap leave that is waiting or granted."""
+    profile = ensure_profile(user)
+    if profile is None:
+        raise LeaveError("Patients cannot request leave.")
+    if end_date < start_date:
+        raise DomainError(
+            "The last day cannot be before the first day.", details={"end_date": ["Too early."]}
+        )
+    clash = LeaveRequest.objects.filter(
+        staff=profile,
+        status__in=[LeaveStatus.PENDING, LeaveStatus.APPROVED],
+        start_date__lte=end_date,
+        end_date__gte=start_date,
+    ).exists()
+    if clash:
+        raise LeaveError("You already have leave requested or approved on some of those days.")
+    leave = LeaveRequest.objects.create(
+        staff=profile,
+        leave_type=leave_type,
+        start_date=start_date,
+        end_date=end_date,
+        reason=reason.strip(),
+    )
+    for email in accounts.emails_of_role_holders(LEAVE_DECIDERS):
+        if email != user.email:
+            notifications.queue_email(
+                to=email,
+                subject=f"Leave request: {profile}",
+                body=(
+                    f"{profile} asks for {leave.get_leave_type_display().lower()} from "
+                    f"{leave.start_date:%d %B %Y} to {leave.end_date:%d %B %Y} "
+                    f"({leave.days} days). Open Leave in the app to decide."
+                ),
+                purpose="leave_requested",
+                related_object=f"staff.leaverequest:{leave.pk}",
+            )
+    return leave
+
+
+@transaction.atomic
+def decide_leave(leave: LeaveRequest, *, approve: bool, decided_by, note: str = "") -> LeaveRequest:
+    if leave.status != LeaveStatus.PENDING:
+        raise LeaveError("Only a pending request can be decided.")
+    if leave.staff.user_id == decided_by.pk:
+        raise LeaveError("You cannot decide your own leave request.")
+    leave.status = LeaveStatus.APPROVED if approve else LeaveStatus.REJECTED
+    leave.decided_by = decided_by
+    leave.decided_at = timezone.now()
+    leave.decision_note = note.strip()[:500]
+    leave.save()
+    word = "approved" if approve else "not approved"
+    if leave.staff.user.email:
+        notifications.queue_email(
+            to=leave.staff.user.email,
+            subject=f"Your leave request was {word}",
+            body=(
+                f"Your {leave.get_leave_type_display().lower()} from "
+                f"{leave.start_date:%d %B %Y} to {leave.end_date:%d %B %Y} was {word}."
+                + (f"\n\nNote: {leave.decision_note}" if leave.decision_note else "")
+            ),
+            purpose="leave_decided",
+            related_object=f"staff.leaverequest:{leave.pk}",
+        )
+    return leave
+
+
+@transaction.atomic
+def cancel_leave(leave: LeaveRequest, *, by) -> LeaveRequest:
+    """The requester withdraws a request that is still pending, or approved leave that has
+    not started."""
+    if leave.staff.user_id != by.pk:
+        raise LeaveError("Only the person who asked can cancel a request.")
+    open_ = leave.status == LeaveStatus.PENDING or (
+        leave.status == LeaveStatus.APPROVED and leave.start_date > timezone.localdate()
+    )
+    if not open_:
+        raise LeaveError("This request can no longer be cancelled.")
+    leave.status = LeaveStatus.CANCELLED
+    leave.save()
+    return leave

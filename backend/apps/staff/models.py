@@ -119,3 +119,64 @@ class Shift(TenantModel):
 
     def __str__(self) -> str:
         return f"{self.staff} from {self.started_at:%Y-%m-%d %H:%M}"
+
+
+class LeaveType(models.TextChoices):
+    ANNUAL = "annual", "Annual leave"
+    SICK = "sick", "Sick leave"
+    MATERNITY = "maternity", "Maternity leave"
+    PATERNITY = "paternity", "Paternity leave"
+    COMPASSIONATE = "compassionate", "Compassionate leave"
+    STUDY = "study", "Study leave"
+    UNPAID = "unpaid", "Unpaid leave"
+    OTHER = "other", "Other"
+
+
+class LeaveStatus(models.TextChoices):
+    PENDING = "pending", "Pending"
+    APPROVED = "approved", "Approved"
+    REJECTED = "rejected", "Rejected"
+    CANCELLED = "cancelled", "Cancelled"
+
+
+class LeaveRequest(TenantModel):
+    """A staff member's request for time off, decided by HR, an administrator or the director."""
+
+    staff = models.ForeignKey(StaffProfile, on_delete=models.PROTECT, related_name="leave_requests")
+    leave_type = models.CharField(max_length=14, choices=LeaveType.choices)
+    start_date = models.DateField()
+    end_date = models.DateField(help_text="The last day away, inclusive.")
+    reason = models.TextField(blank=True)
+    status = models.CharField(
+        max_length=10, choices=LeaveStatus.choices, default=LeaveStatus.PENDING, editable=False
+    )
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        editable=False,
+    )
+    decided_at = models.DateTimeField(null=True, blank=True, editable=False)
+    decision_note = models.CharField(max_length=500, blank=True, editable=False)
+
+    class Meta(TenantModel.Meta):
+        ordering = ["-start_date", "-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(end_date__gte=models.F("start_date")), name="leave_ends_after_start"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.staff} {self.leave_type} {self.start_date} to {self.end_date}"
+
+    @property
+    def days(self) -> int:
+        return (self.end_date - self.start_date).days + 1
+
+    def clean(self):
+        super().clean()
+        if self.start_date and self.end_date and self.end_date < self.start_date:
+            raise ValidationError({"end_date": "The last day cannot be before the first day."})

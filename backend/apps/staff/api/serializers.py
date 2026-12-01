@@ -1,11 +1,13 @@
 from rest_framework import serializers
 
-from apps.core.api.serializers import CleanModelSerializer
+from apps.core.api.serializers import CleanModelSerializer, HideBillingFieldsMixin
 
-from ..models import LicenceVerification, Shift, StaffProfile
+from ..models import LeaveRequest, LicenceVerification, Shift, StaffProfile
 
 
-class StaffProfileSerializer(CleanModelSerializer):
+class StaffProfileSerializer(HideBillingFieldsMixin, CleanModelSerializer):
+    billing_fields = ("consultation_fee_minor", "consultation_fee_currency")
+
     display_name = serializers.CharField(source="__str__", read_only=True)
     on_duty = serializers.SerializerMethodField()
 
@@ -65,3 +67,54 @@ class StaffSummarySerializer(serializers.Serializer):
     general = serializers.IntegerField()
     licences_expiring = serializers.IntegerField()
     licences_expired = serializers.IntegerField()
+
+
+class LeaveRequestSerializer(serializers.ModelSerializer):
+    staff_name = serializers.CharField(source="staff.__str__", read_only=True)
+    staff_user = serializers.UUIDField(source="staff.user_id", read_only=True)
+    leave_type_label = serializers.CharField(source="get_leave_type_display", read_only=True)
+    days = serializers.IntegerField(read_only=True)
+    decided_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = LeaveRequest
+        fields = [
+            "id",
+            "staff_name",
+            "staff_user",
+            "leave_type",
+            "leave_type_label",
+            "start_date",
+            "end_date",
+            "days",
+            "reason",
+            "status",
+            "decided_by_name",
+            "decided_at",
+            "decision_note",
+            "created_at",
+        ]
+        read_only_fields = [
+            "id",
+            "status",
+            "decided_at",
+            "decision_note",
+            "created_at",
+        ]
+
+    def get_decided_by_name(self, leave) -> str:
+        user = leave.decided_by
+        return (user.get_full_name() or user.get_username()) if user else ""
+
+    def validate(self, attrs):
+        if self.instance is not None:
+            raise serializers.ValidationError("A leave request cannot be edited; cancel it.")
+        if attrs["end_date"] < attrs["start_date"]:
+            raise serializers.ValidationError(
+                {"end_date": "The last day cannot be before the first day."}
+            )
+        return attrs
+
+
+class LeaveDecisionSerializer(serializers.Serializer):
+    note = serializers.CharField(max_length=500, allow_blank=True, default="")

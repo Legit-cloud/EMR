@@ -8,7 +8,7 @@ class DiagnosticsConfig(AppConfig):
     def ready(self):
         from apps.core import events, policy
         from apps.core.policy import Action
-        from apps.core.roles import Role
+        from apps.core.roles import OVERSIGHT_ROLES, Role
 
         from . import tasks
         from .events import CANCELLED, ORDERED, RESULT_CORRECTED, RESULTED
@@ -23,6 +23,9 @@ class DiagnosticsConfig(AppConfig):
         view, create, update = Action.VIEW, Action.CREATE, Action.UPDATE
         care = {Role.DOCTOR, Role.NURSE}
         lab = {Role.LAB_TECHNICIAN}
+        # Orders and results are confidential to the lab and the doctors: not nurses and
+        # not the administrator. The clinical director oversees them.
+        results_readers = {Role.DOCTOR, Role.LAB_TECHNICIAN, Role.CLINICAL_DIRECTOR}
         # What the facility offers and its prices: set up by the administrator, read by the
         # people who order, perform and bill.
         policy.register(
@@ -30,9 +33,9 @@ class DiagnosticsConfig(AppConfig):
             model=Investigation,
             grants=[
                 policy.grant(
-                    care | lab | {Role.TENANT_ADMIN, Role.BILLING_OFFICER, Role.FINANCE}, {view}
+                    care | lab | OVERSIGHT_ROLES | {Role.BILLING_OFFICER, Role.FINANCE}, {view}
                 ),
-                policy.grant({Role.TENANT_ADMIN}, {create, update}),
+                policy.grant(OVERSIGHT_ROLES, {create, update}),
             ],
             phi=False,
         )
@@ -41,7 +44,7 @@ class DiagnosticsConfig(AppConfig):
             "diagnostics.order",
             model=DiagnosticOrder,
             grants=[
-                policy.grant(care | lab | {Role.TENANT_ADMIN}, {view}),
+                policy.grant(results_readers, {view}),
                 policy.grant({Role.DOCTOR}, {create}),
                 policy.grant({Role.DOCTOR} | lab, {update}),
             ],
@@ -52,7 +55,7 @@ class DiagnosticsConfig(AppConfig):
             "diagnostics.result",
             model=DiagnosticResult,
             grants=[
-                policy.grant(care | lab | {Role.TENANT_ADMIN}, {view}),
+                policy.grant(results_readers, {view}),
                 policy.grant(lab, {create, update}),
                 policy.grant({Role.DOCTOR}, {Action.APPROVE}),
             ],

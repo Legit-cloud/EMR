@@ -313,14 +313,36 @@ def test_sec_02_the_admin_sets_up_the_catalogue_and_others_cannot(admin, doctor,
     assert doctor.get(CATALOGUE).status_code == 200
 
 
-def test_sec_02_the_admin_can_see_orders_and_results_but_not_change_them(admin, tech, placed):
+def test_sec_02_tests_and_scans_are_seen_only_by_the_lab_and_doctors(
+    admin, nurse, tech, doctor, placed
+):
     result = record(tech, placed, value="12.5").json()
-    assert admin.get(ORDERS).status_code == 200
-    assert admin.get(f"{RESULTS}?order={placed}").status_code == 200
+    for outsider in (admin, nurse):
+        assert outsider.get(ORDERS).status_code == 403
+        assert outsider.get(f"{ORDERS}{placed}/").status_code == 403
+        assert outsider.get(f"{RESULTS}?order={placed}").status_code == 403
+    assert doctor.get(ORDERS).status_code == 200
+    assert tech.get(f"{RESULTS}?order={placed}").status_code == 200
+    assert result["order"] == str(placed)
+
+
+def test_sec_02_the_clinical_director_oversees_tests_but_cannot_change_them(
+    make_user, signed_in, tenant_a, tech, placed
+):
+    director = signed_in(make_user("director-dx", tenant_a, [Role.CLINICAL_DIRECTOR]))
+    result = record(tech, placed, value="12.5").json()
+    assert director.get(ORDERS).status_code == 200
+    assert director.get(f"{RESULTS}?order={placed}").status_code == 200
     assert (
-        admin.post(f"{ORDERS}{placed}/cancel/", {"reason": "no"}, format="json").status_code == 403
+        director.post(f"{ORDERS}{placed}/cancel/", {"reason": "no"}, format="json").status_code
+        == 403
     )
-    assert admin.post(f"{RESULTS}{result['id']}/review/").status_code == 403
+    assert director.post(f"{RESULTS}{result['id']}/review/").status_code == 403
+
+
+def test_a_doctor_sees_no_prices_but_the_admin_does(admin, doctor, full_blood_count):
+    assert "price_minor" not in doctor.get(CATALOGUE).json()["results"][0]
+    assert "price_minor" in admin.get(CATALOGUE).json()["results"][0]
 
 
 def test_sec_03_orders_results_and_reviews_are_audited(doctor, tech, placed):

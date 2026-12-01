@@ -70,8 +70,10 @@ export default function FormularyPage() {
             }
           >
             <p className="text-sm text-slate-700" data-testid="drug-summary">
-              {formatMoney(drug.unit_price_minor, drug.currency ?? "NGN")} per unit · {available}{" "}
-              available
+              {drug.unit_price_minor !== undefined
+                ? `${formatMoney(drug.unit_price_minor, drug.currency ?? "NGN")} per unit · `
+                : ""}
+              {available} available
               {drug.on_formulary === false ? " · not on formulary" : ""}
             </p>
             {own.length > 0 && (

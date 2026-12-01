@@ -42,19 +42,22 @@ ADMINISTRATION = {
     "portal.account",
     "portal.request",
     "scheduling.availabilitywindow",
+    "staff.leaverequest",
     "staff.shift",
     "staff.staffprofile",
     "tenants.department",
     "tenants.facility",
 }
+# Everyone on the staff list has these; the views narrow the rows to the user's own, so the
+# grant says nothing about reading other people's mail.
+PERSONAL = {"messaging.message"}
+# Confidential: only doctors (notes, on shift), or doctors and the lab (tests and scans).
+CONFIDENTIAL = {"clinical.consultationnote", "diagnostics.order", "diagnostics.result"}
 # Clinical content: visible to the admin role, never editable by it.
 CLINICAL = {
-    "clinical.consultationnote",
     "clinical.diagnosis",
     "clinical.encounter",
     "clinical.vitalsigns",
-    "diagnostics.order",
-    "diagnostics.result",
     "inpatient.admission",
     "patients.allergy",
     "patients.attachment",
@@ -72,7 +75,8 @@ def test_sec_02_admin_views_exactly_the_oversight_administration_and_clinical_re
         n: r for n, r in policy.registered_resources().items() if not n.startswith("tenancy_app.")
     }
     viewable = {name for name, r in resources.items() if _grants(r, Action.VIEW)}
-    assert viewable == OVERSIGHT | ADMINISTRATION | CLINICAL
+    assert viewable == OVERSIGHT | ADMINISTRATION | CLINICAL | PERSONAL
+    assert not viewable & CONFIDENTIAL
 
 
 def test_sec_02_oversight_and_clinical_are_tenant_wide_and_read_only():
@@ -81,6 +85,28 @@ def test_sec_02_oversight_and_clinical_are_tenant_wide_and_read_only():
         assert all(g.scope == policy.Scope.TENANT for g in _grants(resource, Action.VIEW)), name
         for action in (Action.CREATE, Action.UPDATE, Action.DELETE, Action.DISPENSE):
             assert not _grants(resource, action), (name, action)
+
+
+def test_sec_02_the_clinical_director_oversees_but_never_reads_doctors_notes():
+    resources = policy.registered_resources()
+
+    def director_views(name):
+        return any(
+            Role.CLINICAL_DIRECTOR in g.roles and Action.VIEW in g.actions
+            for g in resources[name].grants
+        )
+
+    # Break-glass review stays with compliance and the administrator.
+    for name in (
+        (OVERSIGHT - {"accounts.breakglassgrant"})
+        | CLINICAL
+        | {
+            "diagnostics.order",
+            "diagnostics.result",
+        }
+    ):
+        assert director_views(name), name
+    assert not director_views("clinical.consultationnote")
 
 
 @pytest.fixture

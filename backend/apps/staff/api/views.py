@@ -13,7 +13,7 @@ from apps.core.api.schema import list_filters
 from apps.core.policy import Action
 
 from .. import services
-from ..models import LicenceFlag, Shift, StaffProfile, StaffType
+from ..models import LeaveRequest, LicenceFlag, Shift, StaffProfile, StaffType
 from . import serializers as s
 
 
@@ -77,6 +77,68 @@ class StaffProfileViewSet(TenantModelViewSet):
             )
             self.audit_write(Action.UPDATE, profile, ["licence_verification"])
         return Response(self.get_serializer(profile).data)
+
+
+@list_filters("status", "mine")
+class LeaveRequestViewSet(TenantModelViewSet):
+    """Time-off requests. Everyone on the staff list asks for leave and sees their own;
+    HR, administrators and the clinical director see everyone's and decide."""
+
+    model = LeaveRequest
+    policy_resource = "staff.leaverequest"
+    policy_actions = {
+        "approve": Action.UPDATE,
+        "reject": Action.UPDATE,
+        # Withdrawing is the requester's own act, so it needs only the right to ask.
+        "cancel": Action.CREATE,
+    }
+    serializer_class = s.LeaveRequestSerializer
+    http_method_names = ["get", "post", "head", "options"]
+
+    def _is_decider(self) -> bool:
+        return bool(self.policy_subject().roles & services.LEAVE_DECIDERS)
+
+    def get_base_queryset(self):
+        queryset = super().get_base_queryset().select_related("staff__user", "decided_by")
+        params = self.request.query_params
+        if not self._is_decider() or params.get("mine") == "true":
+            queryset = queryset.filter(staff__user=self.request.user)
+        if params.get("status"):
+            queryset = queryset.filter(status=params["status"])
+        return queryset
+
+    def perform_create(self, serializer):
+        with transaction.atomic():
+            leave = services.request_leave(self.request.user, **serializer.validated_data)
+            serializer.instance = leave
+            self.audit_write(Action.CREATE, leave, sorted(serializer.validated_data))
+
+    def _decide(self, request, approve: bool):
+        leave = self.get_object()
+        data = s.LeaveDecisionSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.decide_leave(
+            leave, approve=approve, decided_by=request.user, note=data.validated_data["note"]
+        )
+        self.audit_write(Action.UPDATE, leave, ["status"])
+        return Response(self.get_serializer(leave).data)
+
+    @extend_schema(request=s.LeaveDecisionSerializer, responses=s.LeaveRequestSerializer)
+    @action(detail=True, methods=["post"])
+    def approve(self, request, pk=None):
+        return self._decide(request, True)
+
+    @extend_schema(request=s.LeaveDecisionSerializer, responses=s.LeaveRequestSerializer)
+    @action(detail=True, methods=["post"])
+    def reject(self, request, pk=None):
+        return self._decide(request, False)
+
+    @extend_schema(request=None, responses=s.LeaveRequestSerializer)
+    @action(detail=True, methods=["post"])
+    def cancel(self, request, pk=None):
+        leave = services.cancel_leave(self.get_object(), by=request.user)
+        self.audit_write(Action.UPDATE, leave, ["status"])
+        return Response(self.get_serializer(leave).data)
 
 
 class ShiftViewSet(TenantReadOnlyViewSet):

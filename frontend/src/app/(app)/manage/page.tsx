@@ -21,6 +21,7 @@ type Assignment = Schemas["RoleAssignment"];
 
 const ROLES = [
   "tenant_admin",
+  "clinical_director",
   "doctor",
   "nurse",
   "pharmacist",

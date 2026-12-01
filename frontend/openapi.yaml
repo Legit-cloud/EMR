@@ -13118,6 +13118,7 @@ components:
     RoleEnum:
       enum:
       - tenant_admin
+      - clinical_director
       - doctor
       - nurse
       - pharmacist
@@ -13131,6 +13132,7 @@ components:
       type: string
       description: |-
         * `tenant_admin` - Tenant admin
+        * `clinical_director` - Clinical director
         * `doctor` - Doctor
         * `nurse` - Nurse
         * `pharmacist` - Pharmacist

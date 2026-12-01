@@ -33,3 +33,24 @@ def licence_expiry(user_id):
         .values_list("licence_expires_on", flat=True)
         .first()
     )
+
+
+def active_staff(*, exclude_user_id=None) -> list[dict]:
+    """Active members of the staff list in the current tenant, for pickers."""
+    profiles = StaffProfile.objects.filter(user__is_active=True).select_related("user")
+    if exclude_user_id is not None:
+        profiles = profiles.exclude(user_id=exclude_user_id)
+    profiles = profiles.order_by("user__first_name", "user__last_name", "user__username")
+    return [
+        {
+            "id": p.user_id,
+            "name": p.user.get_full_name() or p.user.get_username(),
+            "staff_type": p.staff_type,
+            "title": p.title,
+        }
+        for p in profiles
+    ]
+
+
+def is_active_staff(user_id) -> bool:
+    return StaffProfile.objects.filter(user_id=user_id, user__is_active=True).exists()

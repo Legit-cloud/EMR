@@ -15,6 +15,11 @@ class AuditConfig(AppConfig):
         policy.register(
             "audit.auditentry",
             model=AuditEntry,
-            grants=[policy.grant({Role.COMPLIANCE_OFFICER, Role.TENANT_ADMIN}, {Action.VIEW})],
+            grants=[
+                policy.grant(
+                    {Role.COMPLIANCE_OFFICER, Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR},
+                    {Action.VIEW},
+                )
+            ],
             phi=True,
         )

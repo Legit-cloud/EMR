@@ -134,6 +134,9 @@ def sign_up(request, *, clinic_name: str, email: str, password: str, mode: str =
         )
         with tenant_context(tenant.id, user.pk):
             RoleAssignment.objects.create(user=user, role=Role.TENANT_ADMIN)
+            from apps.staff import services as staff_services  # staff imports accounts
+
+            staff_services.ensure_profile(user, Role.TENANT_ADMIN)
             audit.record(
                 action=audit.AuditAction.CREATE,
                 request=request,

@@ -20,11 +20,13 @@ describe("visibleNav", () => {
     expect(seen).not.toContain("Audit log");
   });
 
-  it("shows a compliance officer the admin group only", () => {
+  it("shows a compliance officer the workplace and admin groups only", () => {
     const groups = visibleNav(["compliance_officer"]);
-    expect(groups.map((g) => g.caption)).toEqual([null, "Admin"]);
+    expect(groups.map((g) => g.caption)).toEqual([null, "Workplace", "Admin"]);
     expect(labels(["compliance_officer"])).toEqual([
       "Dashboard",
+      "Messages",
+      "Leave",
       "Break-glass review",
       "Audit log",
       "Data requests",
@@ -40,19 +42,43 @@ describe("visibleNav", () => {
       "Duplicate review",
       "Staff list",
       "Wards and beds",
-      "Tests and scans",
       "Test catalogue",
       "Invoices",
       "Insurer claims",
       "Insurers",
       "Stock",
       "Formulary",
+      "Messages",
+      "Leave",
       "Users and roles",
       "Facilities and departments",
       "Break-glass review",
       "Audit log",
       "Data requests",
     ]);
+  });
+
+  it("keeps tests and scans to the lab, doctors and the clinical director", () => {
+    expect(labels(["tenant_admin"])).not.toContain("Tests and scans");
+    expect(labels(["nurse"])).not.toContain("Tests and scans");
+    expect(labels(["doctor"])).toContain("Tests and scans");
+    expect(labels(["lab_technician"])).toContain("Tests and scans");
+    expect(labels(["clinical_director"])).toContain("Tests and scans");
+  });
+
+  it("gives the clinical director the oversight screens but not user management", () => {
+    const seen = labels(["clinical_director"]);
+    expect(seen).toEqual(
+      expect.arrayContaining(["Patients", "Staff list", "Invoices", "Audit log"]),
+    );
+    expect(seen).not.toContain("Users and roles");
+  });
+
+  it("gives every member of staff messages and leave, and nobody else", () => {
+    for (const role of ["doctor", "nurse", "hr", "finance", "clinical_director"]) {
+      expect(labels([role])).toEqual(expect.arrayContaining(["Messages", "Leave"]));
+    }
+    expect(labels(["patient"])).not.toContain("Messages");
   });
 
   it("combines the screens of every role a user holds", () => {

@@ -3317,6 +3317,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/staff/leave/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["staff_leave_list"];
+        put?: never;
+        post: operations["staff_leave_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/leave/{id}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["staff_leave_approve_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/leave/{id}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["staff_leave_reject_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/staff/leave/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["staff_leave_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/messaging/messages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["messaging_messages_list"];
+        put?: never;
+        post: operations["messaging_messages_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/messaging/messages/recipients/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["messaging_messages_recipients_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/messaging/messages/unread/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["messaging_messages_unread_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/messaging/messages/{id}/read/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["messaging_messages_read_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/staff/shifts/clock-in/": {
         parameters: {
             query?: never;
@@ -6454,6 +6582,7 @@ export interface components {
         };
         /**
          * @description * `tenant_admin` - Tenant admin
+         *     * `clinical_director` - Clinical director
          *     * `doctor` - Doctor
          *     * `nurse` - Nurse
          *     * `pharmacist` - Pharmacist
@@ -6466,7 +6595,7 @@ export interface components {
          *     * `patient` - Patient
          * @enum {string}
          */
-        RoleEnum: "tenant_admin" | "doctor" | "nurse" | "pharmacist" | "lab_technician" | "front_desk" | "billing_officer" | "finance" | "hr" | "compliance_officer" | "patient";
+        RoleEnum: "tenant_admin" | "clinical_director" | "doctor" | "nurse" | "pharmacist" | "lab_technician" | "front_desk" | "billing_officer" | "finance" | "hr" | "compliance_officer" | "patient";
         SafetyAlert: {
             kind: string;
             key: string;
@@ -6490,6 +6619,72 @@ export interface components {
          * @enum {string}
          */
         SexEnum: "female" | "male" | "other" | "unknown";
+        LeaveRequest: {
+            /** Format: uuid */
+            id: string;
+            staff_name: string;
+            /** Format: uuid */
+            staff_user: string;
+            leave_type: components["schemas"]["LeaveTypeEnum"];
+            leave_type_label: string;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string;
+            days: number;
+            reason?: string;
+            status: "pending" | "approved" | "rejected" | "cancelled";
+            decided_by_name: string;
+            /** Format: date-time */
+            decided_at: string | null;
+            decision_note: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        LeaveTypeEnum: "annual" | "sick" | "maternity" | "paternity" | "compassionate" | "study" | "unpaid" | "other";
+        LeaveRequestInput: {
+            leave_type: components["schemas"]["LeaveTypeEnum"];
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string;
+            reason?: string;
+        };
+        LeaveDecision: {
+            note?: string;
+        };
+        Message: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            sender: string;
+            sender_name: string;
+            /** Format: uuid */
+            recipient: string;
+            recipient_name: string;
+            subject: string;
+            body: string;
+            /** Format: date-time */
+            read_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        MessageInput: {
+            /** Format: uuid */
+            recipient: string;
+            subject: string;
+            body: string;
+        };
+        Recipient: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            staff_type: string;
+            title: string;
+        };
+        UnreadCount: {
+            unread: number;
+        };
         Shift: {
             /** Format: uuid */
             readonly id: string;
@@ -11642,6 +11837,239 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StaffProfile"];
+                };
+            };
+        };
+    };
+    staff_leave_list: {
+        parameters: {
+            query?: {
+                mine?: string;
+                status?: string;
+                page?: number;
+                page_size?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                "application/json": {
+                    count: number;
+                    next?: string | null;
+                    previous?: string | null;
+                    results: components["schemas"]["LeaveRequest"][];
+                };
+                };
+            };
+        };
+    };
+    staff_leave_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaveRequestInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                "application/json": components["schemas"]["LeaveRequest"];
+                };
+            };
+        };
+    };
+    staff_leave_approve_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LeaveDecision"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                "application/json": components["schemas"]["LeaveRequest"];
+                };
+            };
+        };
+    };
+    staff_leave_reject_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LeaveDecision"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                "application/json": components["schemas"]["LeaveRequest"];
+                };
+            };
+        };
+    };
+    staff_leave_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                "application/json": components["schemas"]["LeaveRequest"];
+                };
+            };
+        };
+    };
+    messaging_messages_list: {
+        parameters: {
+            query?: {
+                box?: string;
+                page?: number;
+                page_size?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                "application/json": {
+                    count: number;
+                    next?: string | null;
+                    previous?: string | null;
+                    results: components["schemas"]["Message"][];
+                };
+                };
+            };
+        };
+    };
+    messaging_messages_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                "application/json": components["schemas"]["Message"];
+                };
+            };
+        };
+    };
+    messaging_messages_recipients_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                "application/json": components["schemas"]["Recipient"][];
+                };
+            };
+        };
+    };
+    messaging_messages_unread_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                "application/json": components["schemas"]["UnreadCount"];
+                };
+            };
+        };
+    };
+    messaging_messages_read_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                "application/json": components["schemas"]["Message"];
                 };
             };
         };

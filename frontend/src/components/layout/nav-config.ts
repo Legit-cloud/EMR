@@ -13,8 +13,10 @@ import {
   FileLock,
   Files,
   Flask,
+  AirplaneTilt,
   CalendarBlank,
   ClipboardText,
+  Envelope,
   type Icon,
   IdentificationCard,
   ListNumbers,
@@ -43,6 +45,21 @@ export type NavItem = {
 
 export type NavGroup = { caption: string | null; items: NavItem[] };
 
+/** Everyone who works in the organisation: every role except the patient. */
+const ALL_STAFF: Role[] = [
+  "tenant_admin",
+  "clinical_director",
+  "doctor",
+  "nurse",
+  "pharmacist",
+  "lab_technician",
+  "front_desk",
+  "billing_officer",
+  "finance",
+  "hr",
+  "compliance_officer",
+];
+
 export const NAV: NavGroup[] = [
   {
     caption: null,
@@ -55,13 +72,13 @@ export const NAV: NavGroup[] = [
         label: "Appointments",
         href: "/appointments",
         icon: CalendarBlank,
-        roles: ["front_desk", "tenant_admin", "doctor", "nurse"],
+        roles: ["front_desk", "tenant_admin", "clinical_director", "doctor", "nurse"],
       },
       {
         label: "Queue",
         href: "/queue",
         icon: ListNumbers,
-        roles: ["doctor", "nurse", "front_desk", "tenant_admin"],
+        roles: ["doctor", "nurse", "front_desk", "tenant_admin", "clinical_director"],
       },
       {
         label: "Patients",
@@ -75,13 +92,14 @@ export const NAV: NavGroup[] = [
           "front_desk",
           "billing_officer",
           "tenant_admin",
+          "clinical_director",
         ],
       },
       {
         label: "Duplicate review",
         href: "/registrations",
         icon: UsersThree,
-        roles: ["front_desk", "doctor", "tenant_admin"],
+        roles: ["front_desk", "doctor", "tenant_admin", "clinical_director"],
       },
       {
         label: "Staff list",
@@ -96,6 +114,7 @@ export const NAV: NavGroup[] = [
           "billing_officer",
           "hr",
           "tenant_admin",
+          "clinical_director",
         ],
       },
     ],
@@ -107,7 +126,7 @@ export const NAV: NavGroup[] = [
         label: "Wards and beds",
         href: "/inpatient",
         icon: Bed,
-        roles: ["nurse", "doctor", "tenant_admin"],
+        roles: ["nurse", "doctor", "tenant_admin", "clinical_director"],
       },
     ],
   },
@@ -118,13 +137,13 @@ export const NAV: NavGroup[] = [
         label: "Tests and scans",
         href: "/diagnostics",
         icon: Flask,
-        roles: ["doctor", "nurse", "lab_technician", "tenant_admin"],
+        roles: ["doctor", "lab_technician", "clinical_director"],
       },
       {
         label: "Test catalogue",
         href: "/diagnostics/catalogue",
         icon: BookOpen,
-        roles: ["lab_technician", "tenant_admin"],
+        roles: ["lab_technician", "tenant_admin", "clinical_director"],
       },
     ],
   },
@@ -135,19 +154,19 @@ export const NAV: NavGroup[] = [
         label: "Invoices",
         href: "/billing",
         icon: Receipt,
-        roles: ["billing_officer", "finance", "front_desk", "tenant_admin"],
+        roles: ["billing_officer", "finance", "front_desk", "tenant_admin", "clinical_director"],
       },
       {
         label: "Insurer claims",
         href: "/claims",
         icon: Files,
-        roles: ["billing_officer", "finance", "tenant_admin"],
+        roles: ["billing_officer", "finance", "tenant_admin", "clinical_director"],
       },
       {
         label: "Insurers",
         href: "/billing/insurers",
         icon: ShieldCheck,
-        roles: ["billing_officer", "tenant_admin", "front_desk", "finance"],
+        roles: ["billing_officer", "tenant_admin", "clinical_director", "front_desk", "finance"],
       },
     ],
   },
@@ -159,14 +178,21 @@ export const NAV: NavGroup[] = [
         label: "Stock",
         href: "/pharmacy/stock",
         icon: Package,
-        roles: ["pharmacist", "tenant_admin", "finance"],
+        roles: ["pharmacist", "tenant_admin", "clinical_director", "finance"],
       },
       {
         label: "Formulary",
         href: "/pharmacy/formulary",
         icon: BookOpen,
-        roles: ["pharmacist", "doctor", "nurse", "tenant_admin"],
+        roles: ["pharmacist", "doctor", "nurse", "tenant_admin", "clinical_director"],
       },
+    ],
+  },
+  {
+    caption: "Workplace",
+    items: [
+      { label: "Messages", href: "/messages", icon: Envelope, roles: ALL_STAFF },
+      { label: "Leave", href: "/leave", icon: AirplaneTilt, roles: ALL_STAFF },
     ],
   },
   {
@@ -189,7 +215,7 @@ export const NAV: NavGroup[] = [
         label: "Audit log",
         href: "/audit",
         icon: ClipboardText,
-        roles: ["compliance_officer", "tenant_admin"],
+        roles: ["compliance_officer", "tenant_admin", "clinical_director"],
       },
       {
         label: "Data requests",
@@ -206,7 +232,11 @@ export type QuickCreateItem = { label: string; href: string; roles: Role[] };
 /** The round + button's menu: only actions that have a screen. */
 export const QUICK_CREATE: QuickCreateItem[] = [
   { label: "New patient", href: "/patients/new", roles: ["doctor", "nurse", "front_desk"] },
-  { label: "New appointment", href: "/appointments", roles: ["front_desk", "tenant_admin"] },
+  {
+    label: "New appointment",
+    href: "/appointments",
+    roles: ["front_desk", "tenant_admin", "clinical_director"],
+  },
 ];
 
 function allowed(roles: readonly string[], item: { roles?: Role[] }): boolean {
@@ -236,6 +266,7 @@ export function activeItem(pathname: string, nav: NavGroup[] = NAV): NavItem | n
 
 const ROLE_LABELS: Record<Role, string> = {
   tenant_admin: "Tenant admin",
+  clinical_director: "Clinical director",
   doctor: "Doctor",
   nurse: "Nurse",
   pharmacist: "Pharmacist",
