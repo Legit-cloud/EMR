@@ -193,6 +193,7 @@ SPECTACULAR_SETTINGS = {
         "RoleEnum": "apps.core.roles.Role",
         "InvitableRoleEnum": "apps.accounts.api.serializers.INVITABLE_ROLE_CHOICES",
         "MovementKindEnum": "apps.inventory.models.MovementKind",
+        "ApprovalStepEnum": "apps.core.payers.ApprovalStep",
         "DataRequestStatusEnum": "apps.portal.models.RequestStatus",
         "DataRequestKindEnum": "apps.portal.models.RequestKind",
         "DischargeStatusEnum": "apps.inpatient.models.DischargeStatus",

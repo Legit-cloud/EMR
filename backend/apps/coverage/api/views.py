@@ -70,10 +70,10 @@ class MembershipViewSet(TenantReadOnlyViewSet):
         membership = Membership.objects.select_related("insurer").get(pk=membership.pk)
         return s.MembershipSerializer(membership, context=self.get_serializer_context()).data
 
-    @extend_schema(request=s.VerifySerializer, responses=s.MembershipSerializer)
+    @extend_schema(request=s.VerifyMembershipSerializer, responses=s.MembershipSerializer)
     @action(detail=True, methods=["post"])
     def verify(self, request, pk=None):
-        data = s.VerifySerializer(data=request.data)
+        data = s.VerifyMembershipSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         with transaction.atomic():
             membership = services.verify(self.get_object(), **data.validated_data)

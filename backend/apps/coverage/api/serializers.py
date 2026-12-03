@@ -71,7 +71,7 @@ class EnrolSerializer(serializers.Serializer):
         return value
 
 
-class VerifySerializer(serializers.Serializer):
+class VerifyMembershipSerializer(serializers.Serializer):
     code = serializers.CharField(max_length=64, required=False, allow_blank=True, default="")
     note = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
 

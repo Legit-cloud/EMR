@@ -1794,6 +1794,10 @@ paths:
       operationId: clinical_codes_icd10_list
       description: 'Reference data: ICD-10 code search (``?q=``). No tenant data.'
       parameters:
+      - in: query
+        name: common
+        schema:
+          type: string
       - name: page
         required: false
         in: query
@@ -2461,6 +2465,153 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConsultationNote'
           description: ''
+  /api/clinical/terms/:
+    get:
+      operationId: clinical_terms_list
+      description: |-
+        The phrases doctors pick for complaints, findings, history, procedures and advice.
+
+        A tenant that has none yet gets the built-in list the first time it is read.
+      parameters:
+      - in: query
+        name: active
+        schema:
+          type: string
+      - in: query
+        name: category
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Search text.
+      tags:
+      - clinical
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedClinicalTermList'
+          description: ''
+    post:
+      operationId: clinical_terms_create
+      description: |-
+        The phrases doctors pick for complaints, findings, history, procedures and advice.
+
+        A tenant that has none yet gets the built-in list the first time it is read.
+      tags:
+      - clinical
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClinicalTermRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ClinicalTermRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ClinicalTermRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicalTerm'
+          description: ''
+  /api/clinical/terms/{id}/:
+    get:
+      operationId: clinical_terms_retrieve
+      description: |-
+        The phrases doctors pick for complaints, findings, history, procedures and advice.
+
+        A tenant that has none yet gets the built-in list the first time it is read.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^[0-9a-fA-F-]{36}$
+        required: true
+      tags:
+      - clinical
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicalTerm'
+          description: ''
+    patch:
+      operationId: clinical_terms_partial_update
+      description: |-
+        The phrases doctors pick for complaints, findings, history, procedures and advice.
+
+        A tenant that has none yet gets the built-in list the first time it is read.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^[0-9a-fA-F-]{36}$
+        required: true
+      tags:
+      - clinical
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedClinicalTermRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedClinicalTermRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedClinicalTermRequest'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicalTerm'
+          description: ''
+  /api/clinical/terms/load-starter/:
+    post:
+      operationId: clinical_terms_load_starter_create
+      description: Add any built-in terms this organisation does not have yet.
+      tags:
+      - clinical
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StarterLoaded'
+          description: ''
   /api/clinical/vitals/:
     get:
       operationId: clinical_vitals_list
@@ -2595,6 +2746,368 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VitalSigns'
+          description: ''
+  /api/coverage/approvals/:
+    get:
+      operationId: coverage_approvals_list
+      description: The payer's approval codes, step by step.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: patient
+        schema:
+          type: string
+        description: Only rows of this patient (id).
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Only rows with this status.
+      - in: query
+        name: step
+        schema:
+          type: string
+      tags:
+      - coverage
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedApprovalList'
+          description: ''
+    post:
+      operationId: coverage_approvals_create
+      description: Record the payer's code for a step, or note that the payer has
+        been asked.
+      tags:
+      - coverage
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApprovalRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApprovalRequestRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Approval'
+          description: ''
+  /api/coverage/approvals/{id}/:
+    get:
+      operationId: coverage_approvals_retrieve
+      description: The payer's approval codes, step by step.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^[0-9a-fA-F-]{36}$
+        required: true
+      tags:
+      - coverage
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Approval'
+          description: ''
+  /api/coverage/approvals/{id}/decline/:
+    post:
+      operationId: coverage_approvals_decline_create
+      description: The payer's approval codes, step by step.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^[0-9a-fA-F-]{36}$
+        required: true
+      tags:
+      - coverage
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeclineRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DeclineRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DeclineRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Approval'
+          description: ''
+  /api/coverage/approvals/steps/:
+    get:
+      operationId: coverage_approvals_steps_list
+      description: The steps an approval can be for.
+      tags:
+      - coverage
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StepInfo'
+          description: ''
+  /api/coverage/memberships/:
+    get:
+      operationId: coverage_memberships_list
+      description: A patient's HMO or NHIS membership, taken when they register.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: patient
+        schema:
+          type: string
+        description: Only rows of this patient (id).
+      tags:
+      - coverage
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMembershipList'
+          description: ''
+    post:
+      operationId: coverage_memberships_create
+      description: A patient's HMO or NHIS membership, taken when they register.
+      tags:
+      - coverage
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrolRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EnrolRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EnrolRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+          description: ''
+  /api/coverage/memberships/{id}/:
+    get:
+      operationId: coverage_memberships_retrieve
+      description: A patient's HMO or NHIS membership, taken when they register.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^[0-9a-fA-F-]{36}$
+        required: true
+      tags:
+      - coverage
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+          description: ''
+  /api/coverage/memberships/{id}/end/:
+    post:
+      operationId: coverage_memberships_end_create
+      description: A patient's HMO or NHIS membership, taken when they register.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^[0-9a-fA-F-]{36}$
+        required: true
+      tags:
+      - coverage
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+          description: ''
+  /api/coverage/memberships/{id}/reinstate/:
+    post:
+      operationId: coverage_memberships_reinstate_create
+      description: A patient's HMO or NHIS membership, taken when they register.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^[0-9a-fA-F-]{36}$
+        required: true
+      tags:
+      - coverage
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+          description: ''
+  /api/coverage/memberships/{id}/suspend/:
+    post:
+      operationId: coverage_memberships_suspend_create
+      description: A patient's HMO or NHIS membership, taken when they register.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^[0-9a-fA-F-]{36}$
+        required: true
+      tags:
+      - coverage
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+          description: ''
+  /api/coverage/memberships/{id}/verify/:
+    post:
+      operationId: coverage_memberships_verify_create
+      description: A patient's HMO or NHIS membership, taken when they register.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^[0-9a-fA-F-]{36}$
+        required: true
+      tags:
+      - coverage
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyMembershipRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VerifyMembershipRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VerifyMembershipRequest'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+          description: ''
+  /api/coverage/memberships/summary/:
+    get:
+      operationId: coverage_memberships_summary_retrieve
+      description: A patient's cover today and where each approval stands (``?patient=``).
+      tags:
+      - coverage
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoverageSummary'
           description: ''
   /api/diagnostics/investigations/:
     get:
@@ -4795,6 +5308,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Drug'
+          description: ''
+  /api/pharmacy/drugs/load-starter/:
+    post:
+      operationId: pharmacy_drugs_load_starter_create
+      description: Add the built-in drug list (unpriced, off the formulary) to this
+        pharmacy.
+      tags:
+      - pharmacy
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StarterDrugsLoaded'
           description: ''
   /api/pharmacy/orders/:
     get:
@@ -7604,6 +8134,13 @@ components:
           type: string
           minLength: 1
           maxLength: 300
+        coverage_override_reason:
+          type: string
+          default: ''
+          maxLength: 300
+        coverage_emergency:
+          type: boolean
+          default: false
       required:
       - bed
       - patient
@@ -7928,6 +8465,13 @@ components:
           type: integer
           maximum: 5
           minimum: 1
+        coverage_override_reason:
+          type: string
+          default: ''
+          maxLength: 300
+        coverage_emergency:
+          type: boolean
+          default: false
       required:
       - status
     AppointmentStatusEnum:
@@ -7968,6 +8512,155 @@ components:
         reason:
           type: string
           maxLength: 500
+    Approval:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        patient:
+          type: string
+          format: uuid
+          readOnly: true
+        step:
+          allOf:
+          - $ref: '#/components/schemas/ApprovalStepEnum'
+          readOnly: true
+        step_label:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ApprovalStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        valid_until:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        amount_limit_minor:
+          type: integer
+          readOnly: true
+          nullable: true
+        currency:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        override_reason:
+          type: string
+          readOnly: true
+        decided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount_limit_minor
+      - code
+      - created_at
+      - currency
+      - decided_at
+      - id
+      - note
+      - override_reason
+      - patient
+      - status
+      - status_label
+      - step
+      - step_label
+      - valid_until
+    ApprovalCode:
+      type: object
+      description: A code the payer gave for a step of the patient's care.
+      properties:
+        step:
+          type: string
+        code:
+          type: string
+        decided_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - code
+      - decided_at
+      - step
+    ApprovalRequestRequest:
+      type: object
+      properties:
+        patient:
+          type: string
+          format: uuid
+        step:
+          $ref: '#/components/schemas/ApprovalStepEnum'
+        code:
+          type: string
+          default: ''
+          maxLength: 64
+        valid_until:
+          type: string
+          format: date-time
+          nullable: true
+        amount_limit_minor:
+          type: integer
+          minimum: 1
+          nullable: true
+        note:
+          type: string
+          default: ''
+          maxLength: 500
+        override_reason:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - patient
+      - step
+    ApprovalStatusEnum:
+      enum:
+      - pending
+      - approved
+      - declined
+      - overridden
+      - emergency
+      type: string
+      description: |-
+        * `pending` - Waiting for the payer
+        * `approved` - Approved
+        * `declined` - Declined
+        * `overridden` - Overridden by a supervisor
+        * `emergency` - Emergency, approval to follow
+    ApprovalStepEnum:
+      enum:
+      - eligibility
+      - referral
+      - consultation
+      - laboratory
+      - imaging
+      - drugs
+      - admission
+      type: string
+      description: |-
+        * `eligibility` - Eligibility check
+        * `referral` - Referral from the primary provider
+        * `consultation` - Consultation
+        * `laboratory` - Laboratory test
+        * `imaging` - Imaging scan
+        * `drugs` - Drugs
+        * `admission` - Admission
     ApproveClaimRequest:
       type: object
       properties:
@@ -8198,6 +8891,13 @@ components:
             type: string
             maxLength: 2000
           default: {}
+        coverage_override_reason:
+          type: string
+          default: ''
+          maxLength: 300
+        coverage_emergency:
+          type: boolean
+          default: false
     AvailabilityWindow:
       type: object
       description: |-
@@ -8609,11 +9309,17 @@ components:
         decision_note:
           type: string
           readOnly: true
+        approval_codes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApprovalCode'
+          readOnly: true
         created_at:
           type: string
           format: date-time
           readOnly: true
       required:
+      - approval_codes
       - approved_minor
       - attempt
       - claimed_minor
@@ -8693,6 +9399,72 @@ components:
         * `remission` - Remission
         * `resolved` - Resolved
         * `inactive` - Inactive
+    ClinicalTerm:
+      type: object
+      description: |-
+        ModelSerializer that runs the model's ``full_clean`` before every save.
+
+        Business rules that live on the model (status transitions, cross-field checks,
+        constraints) then apply to API writes exactly as they do in services.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        category:
+          $ref: '#/components/schemas/ClinicalTermCategoryEnum'
+        category_label:
+          type: string
+          readOnly: true
+        term:
+          type: string
+          maxLength: 120
+        code:
+          type: string
+          maxLength: 20
+        active:
+          type: boolean
+      required:
+      - category
+      - category_label
+      - id
+      - term
+    ClinicalTermCategoryEnum:
+      enum:
+      - complaint
+      - sign
+      - history
+      - procedure
+      - advice
+      type: string
+      description: |-
+        * `complaint` - Presenting complaint
+        * `sign` - Examination finding
+        * `history` - History
+        * `procedure` - Procedure
+        * `advice` - Advice and plan
+    ClinicalTermRequest:
+      type: object
+      description: |-
+        ModelSerializer that runs the model's ``full_clean`` before every save.
+
+        Business rules that live on the model (status transitions, cross-field checks,
+        constraints) then apply to API writes exactly as they do in services.
+      properties:
+        category:
+          $ref: '#/components/schemas/ClinicalTermCategoryEnum'
+        term:
+          type: string
+          minLength: 1
+          maxLength: 120
+        code:
+          type: string
+          maxLength: 20
+        active:
+          type: boolean
+      required:
+      - category
+      - term
     CodeSystemEnum:
       enum:
       - icd10
@@ -8820,6 +9592,30 @@ components:
           minimum: 0
       required:
       - coverage_bp
+    CoverageSummary:
+      type: object
+      description: A patient's cover today and where each step the payer asks to approve
+        stands.
+      properties:
+        covered:
+          type: boolean
+        membership:
+          allOf:
+          - $ref: '#/components/schemas/Membership'
+          nullable: true
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/StepState'
+        waiting_for_code:
+          type: array
+          items:
+            $ref: '#/components/schemas/Approval'
+      required:
+      - covered
+      - membership
+      - steps
+      - waiting_for_code
     CreateClaimRequest:
       type: object
       properties:
@@ -8920,6 +9716,15 @@ components:
         * `created_new` - created_new
         * `duplicate` - duplicate
         * `rejected` - rejected
+    DeclineRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - note
     Department:
       type: object
       description: |-
@@ -9635,6 +10440,56 @@ components:
           $ref: '#/components/schemas/EncounterStatusEnum'
       required:
       - status
+    EnrolRequest:
+      type: object
+      properties:
+        patient:
+          type: string
+          format: uuid
+        insurer:
+          type: string
+          format: uuid
+        member_number:
+          type: string
+          minLength: 1
+          maxLength: 40
+        plan_name:
+          type: string
+          default: ''
+          maxLength: 100
+        relation:
+          allOf:
+          - $ref: '#/components/schemas/RelationEnum'
+          default: principal
+        principal_name:
+          type: string
+          default: ''
+          maxLength: 200
+        employer:
+          type: string
+          default: ''
+          maxLength: 200
+        primary_provider:
+          type: string
+          default: ''
+          maxLength: 200
+        coverage_bp_override:
+          type: integer
+          maximum: 10000
+          minimum: 0
+          nullable: true
+        effective_from:
+          type: string
+          format: date
+          nullable: true
+        expires_on:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - insurer
+      - member_number
+      - patient
     EnteredInErrorRequest:
       type: object
       description: Request body of every Entered-in-Error action.
@@ -9774,6 +10629,8 @@ components:
         display:
           type: string
           maxLength: 255
+        common:
+          type: boolean
       required:
       - code
       - display
@@ -9832,10 +10689,28 @@ components:
           pattern: ^[-a-zA-Z0-9_]+$
         is_active:
           type: boolean
+        kind:
+          $ref: '#/components/schemas/InsurerKindEnum'
+        default_coverage_bp:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        approval_steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApprovalStepEnum'
       required:
       - code
       - id
       - name
+    InsurerKindEnum:
+      enum:
+      - hmo
+      - nhis
+      type: string
+      description: |-
+        * `hmo` - HMO
+        * `nhis` - NHIS (NHIA)
     InsurerRequest:
       type: object
       description: |-
@@ -9855,6 +10730,16 @@ components:
           pattern: ^[-a-zA-Z0-9_]+$
         is_active:
           type: boolean
+        kind:
+          $ref: '#/components/schemas/InsurerKindEnum'
+        default_coverage_bp:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        approval_steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApprovalStepEnum'
       required:
       - code
       - name
@@ -10818,6 +11703,111 @@ components:
       - on_duty
       - roles
       - username
+    Membership:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        patient:
+          type: string
+          format: uuid
+          readOnly: true
+        insurer:
+          type: string
+          format: uuid
+          readOnly: true
+        insurer_name:
+          type: string
+          readOnly: true
+        insurer_kind:
+          type: string
+          readOnly: true
+        member_number:
+          type: string
+          readOnly: true
+        plan_name:
+          type: string
+          readOnly: true
+        relation:
+          allOf:
+          - $ref: '#/components/schemas/RelationEnum'
+          readOnly: true
+        principal_name:
+          type: string
+          readOnly: true
+        employer:
+          type: string
+          readOnly: true
+        primary_provider:
+          type: string
+          readOnly: true
+        coverage_bp_override:
+          type: integer
+          readOnly: true
+          nullable: true
+        share_bp:
+          type: integer
+          readOnly: true
+        effective_from:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        expires_on:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/MembershipStatusEnum'
+          readOnly: true
+        verified_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        ended_reason:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - coverage_bp_override
+      - created_at
+      - effective_from
+      - employer
+      - ended_reason
+      - expires_on
+      - id
+      - insurer
+      - insurer_kind
+      - insurer_name
+      - member_number
+      - patient
+      - plan_name
+      - primary_provider
+      - principal_name
+      - relation
+      - share_bp
+      - status
+      - verified_at
+    MembershipStatusEnum:
+      enum:
+      - pending
+      - verified
+      - suspended
+      - ended
+      type: string
+      description: |-
+        * `pending` - Not yet verified
+        * `verified` - Verified
+        * `suspended` - Suspended
+        * `ended` - Ended
     Message:
       type: object
       properties:
@@ -11411,6 +12401,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Appointment'
+    PaginatedApprovalList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Approval'
     PaginatedAttachmentList:
       type: object
       required:
@@ -11549,6 +12562,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Claim'
+    PaginatedClinicalTermList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClinicalTerm'
     PaginatedConsultationNoteList:
       type: object
       required:
@@ -11917,6 +12953,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Leave'
+    PaginatedMembershipList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Membership'
     PaginatedMovementList:
       type: object
       required:
@@ -12387,6 +13446,25 @@ components:
           type: string
           minLength: 1
           maxLength: 30
+    PatchedClinicalTermRequest:
+      type: object
+      description: |-
+        ModelSerializer that runs the model's ``full_clean`` before every save.
+
+        Business rules that live on the model (status transitions, cross-field checks,
+        constraints) then apply to API writes exactly as they do in services.
+      properties:
+        category:
+          $ref: '#/components/schemas/ClinicalTermCategoryEnum'
+        term:
+          type: string
+          minLength: 1
+          maxLength: 120
+        code:
+          type: string
+          maxLength: 20
+        active:
+          type: boolean
     PatchedConsultationNoteRequest:
       type: object
       description: |-
@@ -12579,6 +13657,16 @@ components:
           pattern: ^[-a-zA-Z0-9_]+$
         is_active:
           type: boolean
+        kind:
+          $ref: '#/components/schemas/InsurerKindEnum'
+        default_coverage_bp:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        approval_steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApprovalStepEnum'
     PatchedInvestigationRequest:
       type: object
       description: |-
@@ -13502,6 +14590,13 @@ components:
           type: string
           format: uuid
           nullable: true
+        coverage_override_reason:
+          type: string
+          default: ''
+          maxLength: 300
+        coverage_emergency:
+          type: boolean
+          default: false
       required:
       - investigation
       - patient
@@ -14334,6 +15429,15 @@ components:
       required:
       - code
       - value
+    ReasonRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 300
+      required:
+      - reason
     ReceiveLineRequest:
       type: object
       properties:
@@ -14478,6 +15582,20 @@ components:
           maxLength: 500
       required:
       - reason
+    RelationEnum:
+      enum:
+      - principal
+      - spouse
+      - child
+      - parent
+      - other
+      type: string
+      description: |-
+        * `principal` - Principal member
+        * `spouse` - Spouse
+        * `child` - Child
+        * `parent` - Parent
+        * `other` - Other dependant
     ReminderResult:
       type: object
       properties:
@@ -15140,6 +16258,34 @@ components:
         * `radiographer` - Radiographer
         * `other_clinical` - Other clinical
         * `non_clinical` - Non-clinical
+    StarterDrugsLoaded:
+      type: object
+      properties:
+        added:
+          type: integer
+      required:
+      - added
+    StarterLoaded:
+      type: object
+      properties:
+        added:
+          type: integer
+      required:
+      - added
+    StateEnum:
+      enum:
+      - approved
+      - emergency
+      - overridden
+      - pending
+      - missing
+      type: string
+      description: |-
+        * `approved` - approved
+        * `emergency` - emergency
+        * `overridden` - overridden
+        * `pending` - pending
+        * `missing` - missing
     StatementLine:
       type: object
       properties:
@@ -15153,6 +16299,42 @@ components:
       - amount_minor
       - code
       - name
+    StepInfo:
+      type: object
+      properties:
+        step:
+          $ref: '#/components/schemas/ApprovalStepEnum'
+        label:
+          type: string
+      required:
+      - label
+      - step
+    StepState:
+      type: object
+      properties:
+        step:
+          $ref: '#/components/schemas/ApprovalStepEnum'
+        label:
+          type: string
+        state:
+          $ref: '#/components/schemas/StateEnum'
+        code:
+          type: string
+        valid_until:
+          type: string
+          format: date-time
+          nullable: true
+        approval:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - approval
+      - code
+      - label
+      - state
+      - step
+      - valid_until
     Stock:
       type: object
       properties:
@@ -15536,6 +16718,17 @@ components:
           format: uuid
       required:
       - user_id
+    VerifyMembershipRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          default: ''
+          maxLength: 64
+        note:
+          type: string
+          default: ''
+          maxLength: 500
     VerifyRequest:
       type: object
       properties:
