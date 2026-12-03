@@ -25,6 +25,7 @@ class DrugViewSet(TenantModelViewSet):
 
     model = Drug
     policy_resource = "pharmacy.drug"
+    policy_actions = {"load_starter": Action.CREATE}
     serializer_class = s.DrugSerializer
     http_method_names = ["get", "post", "patch", "head", "options"]
 
@@ -32,10 +33,25 @@ class DrugViewSet(TenantModelViewSet):
         queryset = super().get_base_queryset()
         query = self.request.query_params.get("q")
         if query:
-            queryset = queryset.filter(name__icontains=query)
+            # By generic or brand name, or by an active ingredient or class.
+            term = query.strip().casefold()
+            queryset = queryset.filter(
+                Q(name__icontains=query)
+                | Q(brand_name__icontains=query)
+                | Q(ingredients__contains=[term])
+                | Q(classes__contains=[term])
+            )
         if self.request.query_params.get("formulary") == "true":
             queryset = queryset.filter(on_formulary=True)
         return queryset
+
+    @extend_schema(request=None, responses=s.StarterDrugsLoadedSerializer)
+    @action(detail=False, methods=["post"], url_path="load-starter")
+    def load_starter(self, request):
+        """Add the built-in drug list (unpriced, off the formulary) to this pharmacy."""
+        with transaction.atomic():
+            added = services.load_starter_drugs()
+        return Response({"added": added})
 
 
 @list_filters("drug")

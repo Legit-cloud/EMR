@@ -39,6 +39,7 @@ ADMINISTRATION = {
     "billing.insurer",
     "coverage.approval",
     "coverage.membership",
+    "clinical.term",
     "diagnostics.investigation",
     "inpatient.bed",
     "inpatient.ward",

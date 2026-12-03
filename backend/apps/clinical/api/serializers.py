@@ -3,6 +3,7 @@ from rest_framework import serializers
 from apps.core.api.serializers import CleanModelSerializer
 
 from ..models import (
+    ClinicalTerm,
     CodeSystem,
     ConsultationNote,
     Diagnosis,
@@ -179,4 +180,23 @@ class LoincCodeSerializer(serializers.ModelSerializer):
 class Icd10CodeSerializer(serializers.ModelSerializer):
     class Meta:
         model = Icd10Code
-        fields = ["code", "display"]
+        fields = ["code", "display", "common"]
+
+
+class ClinicalTermSerializer(CleanModelSerializer):
+    category_label = serializers.CharField(source="get_category_display", read_only=True)
+
+    class Meta:
+        model = ClinicalTerm
+        fields = ["id", "category", "category_label", "term", "code", "active"]
+        read_only_fields = ["id"]
+
+    def validate_term(self, value):
+        value = " ".join(value.split())
+        if not value:
+            raise serializers.ValidationError("Write the term.")
+        return value
+
+
+class StarterLoadedSerializer(serializers.Serializer):
+    added = serializers.IntegerField()

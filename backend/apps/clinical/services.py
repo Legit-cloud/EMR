@@ -13,11 +13,13 @@ from apps.core.models import RecordState
 from apps.core.tenancy import get_current_user_id
 from apps.patients import selectors as patients
 
+from .codes import starter_terms
 from .models import (
     BMI_CODE,
     ENCOUNTER_TRANSITIONS,
     HEIGHT_CODE,
     WEIGHT_CODE,
+    ClinicalTerm,
     ConsultationNote,
     Diagnosis,
     Encounter,
@@ -234,3 +236,22 @@ def finish_encounter(encounter_id) -> None:
     encounter = Encounter.objects.filter(pk=encounter_id).first()
     if encounter is not None and encounter.status == EncounterStatus.IN_PROGRESS:
         change_encounter_status(encounter, EncounterStatus.FINISHED)
+
+
+# -- clinical vocabulary ---------------------------------------------------------------
+
+
+def load_starter_terms() -> int:
+    """Add the built-in terms this tenant does not have yet. Returns how many were added."""
+    added = 0
+    for category, terms in starter_terms().items():
+        for term in terms:
+            _, created = ClinicalTerm.objects.get_or_create(category=category, term=term)
+            added += created
+    return added
+
+
+def ensure_starter_terms() -> None:
+    """A tenant with no terms at all gets the built-in list the first time it is read."""
+    if not ClinicalTerm.objects.exists():
+        load_starter_terms()

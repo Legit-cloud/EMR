@@ -55,6 +55,16 @@ class DrugSerializer(HideBillingFieldsMixin, CleanModelSerializer):
             raise serializers.ValidationError("Cannot be negative.")
         return value
 
+    def validate(self, attrs):
+        # A drug that is dispensed and billed needs a price; the starter list arrives unpriced.
+        on_formulary = attrs.get("on_formulary", getattr(self.instance, "on_formulary", True))
+        price = attrs.get("unit_price_minor", getattr(self.instance, "unit_price_minor", None))
+        if on_formulary and price == 0 and ("on_formulary" in attrs or "unit_price_minor" in attrs):
+            raise serializers.ValidationError(
+                {"unit_price_minor": "Set a price before putting the drug on the formulary."}
+            )
+        return attrs
+
 
 class StockBatchSerializer(CleanModelSerializer):
     available = serializers.IntegerField(read_only=True)
@@ -350,3 +360,7 @@ class ReceiveLineSerializer(serializers.Serializer):
 
 class ReceiveSerializer(serializers.Serializer):
     receipts = ReceiveLineSerializer(many=True, allow_empty=False)
+
+
+class StarterDrugsLoadedSerializer(serializers.Serializer):
+    added = serializers.IntegerField()

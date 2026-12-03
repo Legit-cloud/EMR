@@ -10,7 +10,7 @@ class ClinicalConfig(AppConfig):
         from apps.core.policy import Action, Scope
         from apps.core.roles import Role
 
-        from .models import ConsultationNote, Diagnosis, Encounter, VitalSigns
+        from .models import ClinicalTerm, ConsultationNote, Diagnosis, Encounter, VitalSigns
 
         view, create, update, remove = Action.VIEW, Action.CREATE, Action.UPDATE, Action.DELETE
         dept = Scope.DEPARTMENT
@@ -60,4 +60,17 @@ class ClinicalConfig(AppConfig):
                 # Private to the doctor on shift: no nurse, administrator or director.
                 policy.grant({Role.DOCTOR}, {view, create, update, remove}, dept, on_duty=True),
             ],
+        )
+        # The shared vocabulary: doctors and nurses pick from it; the administrator and the
+        # clinical director keep it. It holds no patient data.
+        policy.register(
+            "clinical.term",
+            model=ClinicalTerm,
+            grants=[
+                policy.grant(
+                    {Role.DOCTOR, Role.NURSE, Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR}, {view}
+                ),
+                policy.grant({Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR}, {create, update}),
+            ],
+            phi=False,
         )

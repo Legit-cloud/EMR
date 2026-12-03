@@ -24,6 +24,7 @@ from . import signing
 from .events import PRESCRIPTION_AUTHORISED, PRESCRIPTION_CANCELLED, PRESCRIPTION_DISPENSED
 from .interactions import get_checker
 from .models import (
+    Drug,
     OrderReceipt,
     OrderStatus,
     Prescription,
@@ -36,6 +37,7 @@ from .models import (
     StockReservation,
     Vendor,
 )
+from .starter import starter_drugs
 
 messages = notifications.messages  # the words of each email, kept in the notifications module
 
@@ -448,3 +450,24 @@ def cancel_order(order: PurchaseOrder) -> PurchaseOrder:
     order.status = OrderStatus.CANCELLED
     order.save(update_fields=["status", "updated_at", "updated_by"])
     return order
+
+
+# -- the starter drug list -----------------------------------------------------------
+
+
+def load_starter_drugs() -> int:
+    """Add the built-in drugs this pharmacy does not have yet. Returns how many were added.
+
+    They arrive with no price and off the formulary: the pharmacist prices each one and puts
+    it on the formulary when it is stocked. Allergy and interaction checks work from the
+    start because the active ingredients and classes are filled in.
+    """
+    added = 0
+    for row in starter_drugs():
+        if Drug.objects.filter(
+            name__iexact=row["name"], strength=row["strength"], form=row["form"]
+        ).exists():
+            continue
+        Drug.objects.create(unit_price_minor=0, on_formulary=False, **row)
+        added += 1
+    return added

@@ -32,9 +32,11 @@ class LoincCode(models.Model):
 class Icd10Code(models.Model):
     code = models.CharField(max_length=8, primary_key=True)
     display = models.CharField(max_length=255)
+    # Shown first to doctors: the diagnoses seen most often.
+    common = models.BooleanField(default=False)
 
     class Meta:
-        ordering = ["code"]
+        ordering = ["-common", "code"]
         verbose_name = "ICD-10 code"
 
     def __str__(self) -> str:
@@ -357,3 +359,39 @@ class ConsultationNote(EncounterEntry):
                 raise ValidationError({"addendum_to": "Only closed notes take addenda."})
             if self.addendum_to.encounter_id != self.encounter_id:
                 raise ValidationError({"addendum_to": "The note is from another encounter."})
+
+
+# -- clinical vocabulary ---------------------------------------------------------------
+
+
+class TermCategory(models.TextChoices):
+    COMPLAINT = "complaint", "Presenting complaint"
+    SIGN = "sign", "Examination finding"
+    HISTORY = "history", "History"
+    PROCEDURE = "procedure", "Procedure"
+    ADVICE = "advice", "Advice and plan"
+
+
+class ClinicalTerm(TenantModel):
+    """A phrase doctors pick instead of typing, so the same thing is always worded the same.
+
+    It starts from a built-in list; the tenant admin and the clinical director add their own
+    and switch terms off. Nothing is deleted, so notes that used a term stay readable.
+    """
+
+    category = models.CharField(max_length=10, choices=TermCategory.choices)
+    term = models.CharField(max_length=120)
+    # An optional SNOMED CT code, for facilities that code their notes.
+    code = models.CharField(max_length=20, blank=True)
+    active = models.BooleanField(default=True)
+
+    class Meta(TenantModel.Meta):
+        ordering = ["category", "term"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "category", "term"], name="term_once_per_category"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.get_category_display()}: {self.term}"
