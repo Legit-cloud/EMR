@@ -162,7 +162,11 @@ class ApprovalViewSet(TenantReadOnlyViewSet):
         data.is_valid(raise_exception=True)
         v = data.validated_data
         with transaction.atomic():
-            if v["code"].strip():
+            if v["override_reason"].strip():
+                approval = services.override(
+                    patient_id=v["patient"], step=v["step"], reason=v["override_reason"]
+                )
+            elif v["code"].strip():
                 approval = services.record_approval(
                     patient_id=v["patient"],
                     step=v["step"],

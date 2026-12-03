@@ -11,7 +11,9 @@ from django.utils import timezone
 
 from apps.core import events
 from apps.core.errors import DomainError
+from apps.core.payers import ApprovalStep
 from apps.core.tenancy import get_current_user_id
+from apps.coverage import services as coverage
 from apps.patients import selectors as patients
 
 from .events import CANCELLED, ORDERED, RESULT_CORRECTED, RESULTED
@@ -41,7 +43,14 @@ def billing_key(order_id) -> str:
 
 @transaction.atomic
 def place_order(
-    *, patient_id, investigation: Investigation, reason: str, priority: str, encounter_id=None
+    *,
+    patient_id,
+    investigation: Investigation,
+    reason: str,
+    priority: str,
+    encounter_id=None,
+    coverage_override_reason: str = "",
+    coverage_emergency: bool = False,
 ) -> DiagnosticOrder:
     reason = reason.strip()
     if len(reason) < 3:
@@ -52,6 +61,14 @@ def place_order(
         raise OrderRefused("That patient does not exist.")
     if patients.is_deceased(patient_id):
         raise OrderRefused("A deceased patient cannot have tests ordered.")
+    # A covered patient's payer must approve the test or scan first.
+    step = ApprovalStep.IMAGING if investigation.kind == Kind.IMAGING else ApprovalStep.LABORATORY
+    approval = coverage.authorise(
+        patient_id,
+        step,
+        override_reason=coverage_override_reason,
+        emergency=coverage_emergency,
+    )
     order = DiagnosticOrder.objects.create(
         patient_id=patient_id,
         investigation=investigation,
@@ -62,6 +79,7 @@ def place_order(
         currency=investigation.currency,
         ordered_by_id=_actor_id(),
     )
+    coverage.link(approval, "diagnostics.order", order.pk)
     events.publish(ORDERED, {"order_id": str(order.pk)})
     return order
 

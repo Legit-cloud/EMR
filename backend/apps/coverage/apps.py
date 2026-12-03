@@ -37,5 +37,10 @@ class CoverageConfig(AppConfig):
         policy.register(
             "coverage.approval",
             model=Approval,
-            grants=[policy.grant(readers, {view}), policy.grant(recorders, {create, update})],
+            grants=[
+                policy.grant(readers, {view}),
+                policy.grant(recorders, {create, update}),
+                # Supervisors let a step go ahead without the payer's code (an audited override).
+                policy.grant({Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR}, {create}),
+            ],
         )

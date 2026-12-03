@@ -13,7 +13,9 @@ from django.utils import timezone
 from apps.audit import services as audit
 from apps.core import events
 from apps.core.errors import DomainError
+from apps.core.payers import ApprovalStep
 from apps.core.tenancy import get_current_user_id
+from apps.coverage import services as coverage
 from apps.notifications import services as notifications
 from apps.patients import selectors as patients
 from apps.tenants.selectors import tenant_name
@@ -68,7 +70,13 @@ def check_safety(prescription: Prescription):
 
 
 @transaction.atomic
-def authorise(prescription: Prescription, *, overrides: dict[str, str] | None = None):
+def authorise(
+    prescription: Prescription,
+    *,
+    overrides: dict[str, str] | None = None,
+    coverage_override_reason: str = "",
+    coverage_emergency: bool = False,
+):
     """Run the safety check, then sign and publish ``prescription.authorised``.
 
     ``overrides`` maps blocking alert keys to reasons. Without a reason for every blocking
@@ -108,6 +116,13 @@ def authorise(prescription: Prescription, *, overrides: dict[str, str] | None = 
             }
         )
 
+    # A covered patient's payer must approve the drugs before they are prescribed.
+    approval = coverage.authorise(
+        prescription.patient_id,
+        ApprovalStep.DRUGS,
+        override_reason=coverage_override_reason,
+        emergency=coverage_emergency,
+    )
     for alert in alerts:
         reason = overrides.get(alert.key, "") if alert.blocking else ""
         PrescriptionAlert.objects.create(
@@ -134,6 +149,8 @@ def authorise(prescription: Prescription, *, overrides: dict[str, str] | None = 
         signing.sign(prescription)
     )
     prescription.save()
+    for item in prescription.items.all():
+        coverage.link(approval, "pharmacy.prescriptionitem", item.pk)
     events.publish(PRESCRIPTION_AUTHORISED, {"prescription_id": str(prescription.pk)})
     return prescription
 

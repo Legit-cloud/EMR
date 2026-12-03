@@ -60,15 +60,15 @@ def is_self_pay(source: str, source_id) -> bool:
 def valid_approval(patient_id, step: str, now=None) -> Approval | None:
     """The newest approved, unexpired approval of a step, or an emergency one awaiting its code."""
     now = now or timezone.now()
+    live = Approval.objects.filter(patient_id=patient_id, step=step).filter(
+        Q(valid_until__isnull=True) | Q(valid_until__gte=now)
+    )
+    # A real approval wins over a supervisor's override of the same step.
     return (
-        Approval.objects.filter(
-            patient_id=patient_id,
-            step=step,
-            status__in=[ApprovalStatus.APPROVED, ApprovalStatus.EMERGENCY],
-        )
-        .filter(Q(valid_until__isnull=True) | Q(valid_until__gte=now))
+        live.filter(status__in=[ApprovalStatus.APPROVED, ApprovalStatus.EMERGENCY])
         .order_by("-created_at")
         .first()
+        or live.filter(status=ApprovalStatus.OVERRIDDEN).order_by("-created_at").first()
     )
 
 
@@ -108,8 +108,7 @@ def step_states(patient_id, membership: Membership, now=None) -> list[dict]:
             continue
         approval = valid_approval(patient_id, step, now)
         if approval is not None:
-            kind = "approved" if approval.status == ApprovalStatus.APPROVED else "emergency"
-            states.append(_state(step, kind, approval))
+            states.append(_state(step, approval.status, approval))
             continue
         pending = approvals_for(patient_id, step=step, status=ApprovalStatus.PENDING).first()
         states.append(_state(step, "pending" if pending else "missing", pending))

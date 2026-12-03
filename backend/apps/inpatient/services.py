@@ -16,6 +16,8 @@ from django.utils import timezone
 from apps.billing import services as billing
 from apps.core import events
 from apps.core.errors import DomainError
+from apps.core.payers import ApprovalStep
+from apps.coverage import services as coverage
 from apps.patients import selectors as patients
 
 from .events import PATIENT_ADMITTED, PATIENT_DISCHARGED
@@ -53,7 +55,14 @@ def _require_vacant(bed: Bed) -> None:
 
 
 @transaction.atomic
-def admit(*, patient_id, bed: Bed, reason: str) -> Admission:
+def admit(
+    *,
+    patient_id,
+    bed: Bed,
+    reason: str,
+    coverage_override_reason: str = "",
+    coverage_emergency: bool = False,
+) -> Admission:
     """Put a patient in a vacant bed. Vacant to Occupied happens in this transaction."""
     reason = reason.strip()
     if not reason:
@@ -66,9 +75,16 @@ def admit(*, patient_id, bed: Bed, reason: str) -> Admission:
         raise AdmissionRefused("This patient is already admitted.")
     bed = _lock_beds(bed.pk)[bed.pk]
     _require_vacant(bed)
+    approval = coverage.authorise(
+        patient_id,
+        ApprovalStep.ADMISSION,
+        override_reason=coverage_override_reason,
+        emergency=coverage_emergency,
+    )
     admission = Admission.objects.create(
         patient_id=patient_id, bed=bed, reason=reason, admitted_at=timezone.now()
     )
+    coverage.link(approval, "inpatient.admission", admission.pk)
     bed.status = BedStatus.OCCUPIED
     bed.save(update_fields=["status", "updated_at", "updated_by"])
     events.publish(PATIENT_ADMITTED, {"admission_id": str(admission.pk)})

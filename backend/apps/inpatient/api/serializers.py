@@ -64,6 +64,11 @@ class AdmitSerializer(serializers.Serializer):
     patient = serializers.UUIDField()
     bed = TenantPrimaryKeyRelatedField(Bed)
     reason = serializers.CharField(max_length=300)
+    # Set when the payer's approval is missing and the step goes ahead anyway (see coverage).
+    coverage_override_reason = serializers.CharField(
+        max_length=300, required=False, allow_blank=True, default=""
+    )
+    coverage_emergency = serializers.BooleanField(required=False, default=False)
 
 
 class TransferSerializer(serializers.Serializer):

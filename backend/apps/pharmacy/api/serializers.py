@@ -199,6 +199,11 @@ class AuthoriseSerializer(serializers.Serializer):
     overrides = serializers.DictField(
         child=serializers.CharField(max_length=2000, allow_blank=True), required=False, default={}
     )
+    # Set when the payer's approval is missing and the step goes ahead anyway (see coverage).
+    coverage_override_reason = serializers.CharField(
+        max_length=300, required=False, allow_blank=True, default=""
+    )
+    coverage_emergency = serializers.BooleanField(required=False, default=False)
 
 
 class DispenseSerializer(serializers.Serializer):

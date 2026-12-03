@@ -344,6 +344,19 @@ def authorise(
     )
 
 
+@transaction.atomic
+def override(*, patient_id, step: str, reason: str) -> Approval:
+    """A supervisor lets a step go ahead without the payer's code. The patient pays for it.
+
+    The clinician then does the step as usual; the override stands in for the code until it
+    expires. Billing officers, the tenant admin and the clinical director may do this.
+    """
+    membership = _current_membership(patient_id)
+    if step not in ApprovalStep.values:
+        raise CoverageError("Unknown step.")
+    return _go_ahead(patient_id, membership, step, reason.strip(), emergency=False)
+
+
 def _go_ahead(patient_id, membership, step, reason: str, emergency: bool) -> Approval:
     roles = accounts.roles_of(_actor_id())
     if emergency:
@@ -362,7 +375,7 @@ def _go_ahead(patient_id, membership, step, reason: str, emergency: bool) -> App
         step=step,
         status=status,
         override_reason=reason[:300],
-        valid_until=_default_expiry(step) if emergency else None,
+        valid_until=_default_expiry(step),
         decided_at=timezone.now(),
         decided_by_id=_actor_id(),
     )

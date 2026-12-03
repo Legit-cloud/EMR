@@ -116,6 +116,10 @@ class ApprovalRequestSerializer(serializers.Serializer):
         min_value=1, required=False, allow_null=True, default=None
     )
     note = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+    # A supervisor's reason for letting the step go ahead without a code; the patient pays.
+    override_reason = serializers.CharField(
+        max_length=300, required=False, allow_blank=True, default=""
+    )
 
 
 class DeclineSerializer(serializers.Serializer):
@@ -125,7 +129,9 @@ class DeclineSerializer(serializers.Serializer):
 class StepStateSerializer(serializers.Serializer):
     step = serializers.ChoiceField(choices=ApprovalStep.choices)
     label = serializers.CharField()
-    state = serializers.ChoiceField(choices=["approved", "emergency", "pending", "missing"])
+    state = serializers.ChoiceField(
+        choices=["approved", "emergency", "overridden", "pending", "missing"]
+    )
     code = serializers.CharField(allow_blank=True)
     valid_until = serializers.DateTimeField(allow_null=True)
     approval = serializers.UUIDField(allow_null=True)
