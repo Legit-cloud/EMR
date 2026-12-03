@@ -44,6 +44,7 @@ LOCAL_APPS = [
     "apps.inventory",
     "apps.onboarding",
     "apps.messaging",
+    "apps.coverage",
     "apps.diagnostics",
     "apps.portal",
     "apps.notifications",

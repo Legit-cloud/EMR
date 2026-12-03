@@ -27,6 +27,7 @@ from apps.core.errors import DomainError
 from apps.core.money import Money
 from apps.core.roles import Role
 from apps.core.tenancy import get_current_user_id
+from apps.coverage import selectors as coverage
 from apps.notifications import services as notifications
 from apps.patients import selectors as patients
 
@@ -71,7 +72,18 @@ def _open_invoice(patient_id, currency: str) -> Invoice:
         .order_by("created_at")
         .first()
     )
-    return invoice or Invoice.objects.create(patient_id=patient_id, currency=currency)
+    if invoice is not None:
+        return invoice
+    # A covered patient's bill starts with their payer and its share.
+    terms = coverage.billing_terms(patient_id)
+    if terms is None:
+        return Invoice.objects.create(patient_id=patient_id, currency=currency)
+    return Invoice.objects.create(
+        patient_id=patient_id,
+        currency=currency,
+        insurer_id=terms["insurer_id"],
+        insurer_coverage_bp=terms["coverage_bp"],
+    )
 
 
 def split(invoice: Invoice, amount: Money) -> tuple[Money, Money]:
@@ -147,6 +159,9 @@ def add_line(
     invoice = _open_invoice(patient_id, unit_price.currency)
     amount = unit_price * quantity
     insurer_share, patient_share = split(invoice, amount)
+    if insurer_share.amount_minor and coverage.is_self_pay(source, source_id):
+        # A step done without the payer's approval (an audited override) is the patient's to pay.
+        insurer_share, patient_share = Money.zero(amount.currency), amount
     try:
         with transaction.atomic():
             line = InvoiceLine.objects.create(

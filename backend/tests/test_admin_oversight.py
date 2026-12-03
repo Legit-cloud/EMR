@@ -37,6 +37,8 @@ ADMINISTRATION = {
     "accounts.roleassignment",
     "accounts.user",
     "billing.insurer",
+    "coverage.approval",
+    "coverage.membership",
     "diagnostics.investigation",
     "inpatient.bed",
     "inpatient.ward",
