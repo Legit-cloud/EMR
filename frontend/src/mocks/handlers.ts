@@ -22,6 +22,7 @@ import { pharmacyHandlers } from "./pharmacy";
 import { portalHandlers } from "./portal";
 import { staffHandlers } from "./staff";
 import { stockHandlers } from "./stock";
+import { termHandlers } from "./terms";
 
 /**
  * Mock API handlers, shaped like the OpenAPI schema (src/lib/schema.d.ts).
@@ -53,4 +54,5 @@ export const handlers: HttpHandler[] = [
   ...pharmacyHandlers,
   ...staffHandlers,
   ...stockHandlers,
+  ...termHandlers,
 ];

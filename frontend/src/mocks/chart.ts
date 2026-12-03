@@ -170,10 +170,11 @@ const page = <T>(results: T[]) =>
 
 const denied = () => failure(403, "permission_denied", "You do not have permission.");
 
-const ICD10 = [
-  { code: "B54", display: "Unspecified malaria" },
-  { code: "B50.9", display: "Plasmodium falciparum malaria, unspecified" },
-  { code: "I10", display: "Essential (primary) hypertension" },
+const ICD10: Schemas["Icd10Code"][] = [
+  { code: "B54", display: "Unspecified malaria", common: true },
+  { code: "B50.9", display: "Plasmodium falciparum malaria, unspecified", common: true },
+  { code: "I10", display: "Essential (primary) hypertension", common: true },
+  { code: "K35.8", display: "Acute appendicitis, other and unspecified", common: false },
 ];
 
 const LOINC: Schemas["LoincCode"][] = [
@@ -274,7 +275,9 @@ export const chartHandlers = [
     const q = (new URL(request.url).searchParams.get("q") ?? "").toLowerCase();
     return page(
       ICD10.filter(
-        (c) => !q || c.code.toLowerCase().startsWith(q) || c.display.toLowerCase().includes(q),
+        (c) =>
+          (new URL(request.url).searchParams.get("common") !== "true" || c.common) &&
+          (!q || c.code.toLowerCase().startsWith(q) || c.display.toLowerCase().includes(q)),
       ),
     );
   }),

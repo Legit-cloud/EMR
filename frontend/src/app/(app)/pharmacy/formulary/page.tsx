@@ -27,6 +27,19 @@ export default function FormularyPage() {
   const [batches, setBatches] = useState<Batch[]>([]);
   const [addingDrug, setAddingDrug] = useState(false);
   const [receiving, setReceiving] = useState<Drug | null>(null);
+  const [pricing, setPricing] = useState<Drug | null>(null);
+  const [starter, setStarter] = useState<string | null>(null);
+
+  async function loadStarter() {
+    const { data, error } = await api.POST("/api/pharmacy/drugs/load-starter/");
+    if (error) return setStarter(apiError(error).message);
+    setStarter(
+      data.added === 0
+        ? "The starter list is already here."
+        : `${data.added} medicines added. Set a price on each one before it goes on the formulary.`,
+    );
+    load();
+  }
 
   async function load() {
     const [d, b] = await Promise.all([
@@ -53,8 +66,14 @@ export default function FormularyPage() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Formulary and stock</h1>
-        <Button onClick={() => setAddingDrug(true)}>Add medicine</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={loadStarter}>
+            Add the starter drug list
+          </Button>
+          <Button onClick={() => setAddingDrug(true)}>Add medicine</Button>
+        </div>
       </div>
+      {starter && <Notice tone="info" title={starter} />}
       {drugs.length === 0 && <p className="text-slate-600">The formulary is empty.</p>}
       {drugs.map((drug) => {
         const own = stockOf(drug);
@@ -64,9 +83,16 @@ export default function FormularyPage() {
             key={drug.id}
             title={`${drug.name} ${drug.strength} (${humanise(drug.form)})`}
             actions={
-              <Button variant="secondary" onClick={() => setReceiving(drug)}>
-                Receive stock
-              </Button>
+              <div className="flex gap-2">
+                {drug.on_formulary === false && (
+                  <Button variant="secondary" onClick={() => setPricing(drug)}>
+                    Set price
+                  </Button>
+                )}
+                <Button variant="secondary" onClick={() => setReceiving(drug)}>
+                  Receive stock
+                </Button>
+              </div>
             }
           >
             <p className="text-sm text-slate-700" data-testid="drug-summary">
@@ -115,6 +141,14 @@ export default function FormularyPage() {
         onClose={() => setAddingDrug(false)}
         onAdded={() => {
           setAddingDrug(false);
+          load();
+        }}
+      />
+      <PriceDialog
+        drug={pricing}
+        onClose={() => setPricing(null)}
+        onSaved={() => {
+          setPricing(null);
           load();
         }}
       />
@@ -311,6 +345,55 @@ function ReceiveStockDialog({
             Cancel
           </Button>
           <Button type="submit">Receive</Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+/** Price a drug and put it on the formulary: the starter list arrives with neither. */
+function PriceDialog({
+  drug,
+  onClose,
+  onSaved,
+}: {
+  drug: Drug | null;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [price, setPrice] = useState("");
+  const [failure, setFailure] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPrice("");
+    setFailure(null);
+  }, [drug]);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const minor = toMinor(price);
+    if (minor === null || minor <= 0) return setFailure("Enter a price such as 150 or 150.50.");
+    const { error } = await api.PATCH("/api/pharmacy/drugs/{id}/", {
+      params: { path: { id: drug!.id } },
+      body: { unit_price_minor: minor, on_formulary: true },
+    });
+    if (error) return setFailure(apiError(error).message);
+    onSaved();
+  }
+
+  return (
+    <Dialog open={drug !== null} title={drug ? `Price ${drug.name}` : "Price"} onClose={onClose}>
+      <form onSubmit={submit} className="flex flex-col gap-3">
+        {failure && <Notice tone="error" title={failure} />}
+        <Field
+          label="Price per unit (₦)"
+          required
+          value={price}
+          onChange={(e) => setPrice(e.target.value)}
+        />
+        <p className="text-sm text-slate-600">Saving also puts the medicine on the formulary.</p>
+        <div>
+          <Button type="submit">Save price</Button>
         </div>
       </form>
     </Dialog>

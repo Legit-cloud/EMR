@@ -4,6 +4,7 @@ import { CheckCircle, PencilSimpleLine, Plus, Trash } from "@phosphor-icons/reac
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
+import { TermPicker } from "@/components/terms/term-picker";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -18,6 +19,7 @@ import { useNotes, useRefreshChart } from "@/lib/chart-queries";
 import { formatDateTime } from "@/lib/format";
 import { useMe } from "@/lib/session";
 import type { StatusSpec } from "@/lib/status-map";
+import { appendTerm, NOTE_FIELD_CATEGORY } from "@/lib/terms";
 
 import { QueryState } from "./query-state";
 import { ReasonModal } from "./reason-modal";
@@ -325,15 +327,29 @@ function NoteForm({
     >
       <form id={FORM_ID} onSubmit={submit} className="flex flex-col gap-4">
         {error && <Banner tone="danger" live title={error} />}
-        {SOAP.map(([field, label]) => (
-          <Textarea
-            key={field}
-            label={label}
-            rows={3}
-            value={draft[field]}
-            onChange={(e) => setDraft({ ...draft, [field]: e.target.value })}
-          />
-        ))}
+        {SOAP.map(([field, label]) => {
+          const category =
+            field in NOTE_FIELD_CATEGORY
+              ? NOTE_FIELD_CATEGORY[field as keyof typeof NOTE_FIELD_CATEGORY]
+              : null;
+          return (
+            <div key={field} className="flex flex-col gap-2">
+              <Textarea
+                label={label}
+                rows={3}
+                value={draft[field]}
+                onChange={(e) => setDraft({ ...draft, [field]: e.target.value })}
+              />
+              {category && (
+                <TermPicker
+                  category={category}
+                  label={` phrases`}
+                  onPick={(term) => setDraft({ ...draft, [field]: appendTerm(draft[field], term) })}
+                />
+              )}
+            </div>
+          );
+        })}
       </form>
     </Modal>
   );
