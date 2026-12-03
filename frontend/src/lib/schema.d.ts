@@ -4506,6 +4506,8 @@ export interface components {
             note: string;
             /** @default  */
             override_reason: string;
+            /** @default  */
+            emergency_reason: string;
         };
         /**
          * @description * `pending` - Waiting for the payer

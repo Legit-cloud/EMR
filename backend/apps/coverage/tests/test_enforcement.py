@@ -270,3 +270,34 @@ def test_a_nurse_may_admit_in_an_emergency_with_the_code_to_follow(tenant_a, nur
         coverage_override_reason="Collapsed at the gate, admitted at once",
     )
     assert response.status_code == 201
+
+
+def emergency(client, patient, step, reason="Septic, bloods needed now"):
+    return client.post(
+        APPROVALS,
+        {"patient": str(patient.pk), "step": step, "emergency_reason": reason},
+        format="json",
+    )
+
+
+def test_a_doctor_records_an_emergency_first_then_the_order_goes_ahead(
+    tenant_a, doctor, patient, fbc, django_capture_on_commit_callbacks
+):
+    cover(tenant_a, patient, ["laboratory"])
+    assert order(doctor, patient, fbc).status_code == 409
+    made = emergency(doctor, patient, "laboratory")
+    assert made.status_code == 201 and made.json()["status"] == "emergency"
+    with django_capture_on_commit_callbacks(execute=True):
+        assert order(doctor, patient, fbc).status_code == 201
+    with tenant_context(tenant_a.id):
+        line = InvoiceLine.objects.get(source="diagnostics.order")
+    assert line.insurer_amount_minor == 450_000  # still the payer's, code to follow
+
+
+def test_the_front_desk_cannot_declare_an_emergency_and_the_reason_must_be_real(
+    tenant_a, doctor, make_user, signed_in, patient
+):
+    cover(tenant_a, patient, ["laboratory"])
+    desk = signed_in(make_user("desk-em", tenant_a, [Role.FRONT_DESK]))
+    assert emergency(desk, patient, "laboratory").status_code == 400
+    assert emergency(doctor, patient, "laboratory", "no").status_code == 400

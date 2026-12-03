@@ -166,6 +166,10 @@ class ApprovalViewSet(TenantReadOnlyViewSet):
                 approval = services.override(
                     patient_id=v["patient"], step=v["step"], reason=v["override_reason"]
                 )
+            elif v["emergency_reason"].strip():
+                approval = services.emergency(
+                    patient_id=v["patient"], step=v["step"], reason=v["emergency_reason"]
+                )
             elif v["code"].strip():
                 approval = services.record_approval(
                     patient_id=v["patient"],

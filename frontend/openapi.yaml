@@ -8626,6 +8626,10 @@ components:
           type: string
           default: ''
           maxLength: 300
+        emergency_reason:
+          type: string
+          default: ''
+          maxLength: 300
       required:
       - patient
       - step

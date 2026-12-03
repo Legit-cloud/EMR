@@ -120,6 +120,10 @@ class ApprovalRequestSerializer(serializers.Serializer):
     override_reason = serializers.CharField(
         max_length=300, required=False, allow_blank=True, default=""
     )
+    # A doctor or nurse's reason for starting in an emergency; the payer's code follows.
+    emergency_reason = serializers.CharField(
+        max_length=300, required=False, allow_blank=True, default=""
+    )
 
 
 class DeclineSerializer(serializers.Serializer):

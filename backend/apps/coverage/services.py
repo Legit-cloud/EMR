@@ -357,6 +357,15 @@ def override(*, patient_id, step: str, reason: str) -> Approval:
     return _go_ahead(patient_id, membership, step, reason.strip(), emergency=False)
 
 
+@transaction.atomic
+def emergency(*, patient_id, step: str, reason: str) -> Approval:
+    """A doctor or nurse starts a step in an emergency. The payer is billed; the code follows."""
+    membership = _current_membership(patient_id)
+    if step not in ApprovalStep.values:
+        raise CoverageError("Unknown step.")
+    return _go_ahead(patient_id, membership, step, reason.strip(), emergency=True)
+
+
 def _go_ahead(patient_id, membership, step, reason: str, emergency: bool) -> Approval:
     roles = accounts.roles_of(_actor_id())
     if emergency:
