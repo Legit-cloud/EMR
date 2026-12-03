@@ -135,8 +135,8 @@ class PrescriptionViewSet(TenantModelViewSet):
             prescription = services.authorise(
                 prescription,
                 overrides=data.validated_data["overrides"],
-                coverage_override_reason=data.validated_data["coverage_override_reason"],
-                coverage_emergency=data.validated_data["coverage_emergency"],
+                coverage_override_reason=data.validated_data.get("coverage_override_reason", ""),
+                coverage_emergency=data.validated_data.get("coverage_emergency", False),
             )
             self.audit_write(Action.UPDATE, prescription, ["status", "signature"])
         return Response(self.get_serializer(prescription).data)

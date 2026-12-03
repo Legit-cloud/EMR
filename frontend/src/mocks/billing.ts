@@ -327,6 +327,9 @@ export const billingHandlers = [
       name: HMO.name,
       code: HMO_CODE,
       is_active: true,
+      kind: "hmo",
+      default_coverage_bp: 10_000,
+      approval_steps: ["eligibility", "consultation", "laboratory", "drugs"],
     };
     return HttpResponse.json({ count: 1, next: null, previous: null, results: [insurer] });
   }),

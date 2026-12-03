@@ -84,8 +84,8 @@ class OrderViewSet(TenantReadOnlyViewSet):
                 reason=data.validated_data["reason"],
                 priority=data.validated_data["priority"],
                 encounter_id=data.validated_data["encounter_id"],
-                coverage_override_reason=data.validated_data["coverage_override_reason"],
-                coverage_emergency=data.validated_data["coverage_emergency"],
+                coverage_override_reason=data.validated_data.get("coverage_override_reason", ""),
+                coverage_emergency=data.validated_data.get("coverage_emergency", False),
             )
             self.audit_write(Action.CREATE, order, ["investigation", "priority"])
         return Response(s.DiagnosticOrderSerializer(_with_names([order])[0]).data, status=201)

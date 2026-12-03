@@ -5,7 +5,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from apps.core.api.mixins import TenantReadOnlyViewSet
-from apps.core.api.schema import list_filters
+from apps.core.api.schema import list_filters, query
 from apps.core.payers import ApprovalStep
 from apps.core.policy import Action
 
@@ -108,7 +108,7 @@ class MembershipViewSet(TenantReadOnlyViewSet):
             self.audit_write(Action.UPDATE, membership, ["status"])
         return Response(self._one(membership))
 
-    @extend_schema(parameters=[], responses=s.CoverageSummarySerializer)
+    @extend_schema(parameters=[query("patient")], responses=s.CoverageSummarySerializer)
     @action(detail=False, methods=["get"], pagination_class=None)
     def summary(self, request):
         """A patient's cover today and where each approval stands (``?patient=``)."""

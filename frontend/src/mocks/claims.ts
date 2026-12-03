@@ -41,6 +41,7 @@ function claim(
     decided_at: null,
     settled_at: null,
     decision_note: "",
+    approval_codes: [],
     created_at: ago(14),
     ...extra,
   };

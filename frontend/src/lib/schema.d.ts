@@ -4304,10 +4304,8 @@ export interface components {
             /** Format: uuid */
             bed: string;
             reason: string;
-            /** @default  */
-            coverage_override_reason: string;
-            /** @default false */
-            coverage_emergency: boolean;
+            coverage_override_reason?: string;
+            coverage_emergency?: boolean;
         };
         AgeingBand: {
             band: string;
@@ -4437,10 +4435,8 @@ export interface components {
             /** @default  */
             cancellation_reason: string;
             triage_priority?: number;
-            /** @default  */
-            coverage_override_reason: string;
-            /** @default false */
-            coverage_emergency: boolean;
+            coverage_override_reason?: string;
+            coverage_emergency?: boolean;
         };
         /**
          * @description * `booked` - Booked
@@ -4618,10 +4614,8 @@ export interface components {
             overrides: {
                 [key: string]: string;
             };
-            /** @default  */
-            coverage_override_reason: string;
-            /** @default false */
-            coverage_emergency: boolean;
+            coverage_override_reason?: string;
+            coverage_emergency?: boolean;
         };
         /**
          * @description ModelSerializer that runs the model's ``full_clean`` before every save.
@@ -7308,10 +7302,8 @@ export interface components {
             priority: components["schemas"]["OrderPriorityEnum"];
             /** Format: uuid */
             encounter_id?: string | null;
-            /** @default  */
-            coverage_override_reason: string;
-            /** @default false */
-            coverage_emergency: boolean;
+            coverage_override_reason?: string;
+            coverage_emergency?: boolean;
         };
         PlaceOrderLineRequest: {
             /** Format: uuid */
@@ -10679,7 +10671,10 @@ export interface operations {
     };
     coverage_memberships_summary_retrieve: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Only rows of this patient (id). */
+                patient?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;

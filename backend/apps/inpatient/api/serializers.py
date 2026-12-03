@@ -66,9 +66,9 @@ class AdmitSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=300)
     # Set when the payer's approval is missing and the step goes ahead anyway (see coverage).
     coverage_override_reason = serializers.CharField(
-        max_length=300, required=False, allow_blank=True, default=""
+        max_length=300, required=False, allow_blank=True
     )
-    coverage_emergency = serializers.BooleanField(required=False, default=False)
+    coverage_emergency = serializers.BooleanField(required=False)
 
 
 class TransferSerializer(serializers.Serializer):

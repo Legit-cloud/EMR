@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 import { IdleWarning } from "@/components/auth/idle-warning";
+import { ApprovalDialog } from "@/components/coverage/approval-dialog";
 import { AppShell } from "@/components/layout/app-shell";
 import { PageContainer } from "@/components/layout/page-container";
 import type { Facility } from "@/components/layout/sidebar";
@@ -140,6 +141,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       >
         <PageContainer>{children}</PageContainer>
       </AppShell>
+      <ApprovalDialog />
       {idle.warning && (
         <IdleWarning
           deadline={idle.deadline}

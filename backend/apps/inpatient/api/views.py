@@ -113,8 +113,8 @@ class AdmissionViewSet(TenantReadOnlyViewSet):
                 patient_id=data.validated_data["patient"],
                 bed=data.validated_data["bed"],
                 reason=data.validated_data["reason"],
-                coverage_override_reason=data.validated_data["coverage_override_reason"],
-                coverage_emergency=data.validated_data["coverage_emergency"],
+                coverage_override_reason=data.validated_data.get("coverage_override_reason", ""),
+                coverage_emergency=data.validated_data.get("coverage_emergency", False),
             )
             self.audit_write(Action.CREATE, admission, ["bed", "status"])
         return Response(_occupant(admission), status=201)

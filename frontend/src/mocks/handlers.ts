@@ -7,6 +7,7 @@ import { authHandlers } from "./auth";
 import { billingHandlers } from "./billing";
 import { chartHandlers } from "./chart";
 import { claimHandlers } from "./claims";
+import { coverageHandlers } from "./coverage";
 import { dashboardHandlers } from "./dashboard";
 import { dataRequestHandlers } from "./data-requests";
 import { diagnosticsHandlers } from "./diagnostics";
@@ -37,6 +38,7 @@ export const handlers: HttpHandler[] = [
   ...billingHandlers,
   ...claimHandlers,
   ...chartHandlers,
+  ...coverageHandlers,
   ...dashboardHandlers,
   ...dataRequestHandlers,
   ...diagnosticsHandlers,

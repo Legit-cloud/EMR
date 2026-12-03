@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import type { Schemas } from "./api";
 import { COUNTRIES, DEFAULT_COUNTRY } from "./countries";
+import { EMPTY_COVER } from "./cover-draft";
 import { lagosToday } from "./format";
 
 /**
@@ -131,9 +132,21 @@ export const allergySchema = z.object({
   severity: z.enum(["mild", "moderate", "severe"]),
 });
 
+export const coverSchema = z.object({
+  kind: z.enum(["self", "insurer"]),
+  insurer: z.string(),
+  member_number: z.string(),
+  plan_name: z.string(),
+  relation: z.enum(["principal", "spouse", "child", "parent", "other"]),
+  principal_name: z.string(),
+  employer: z.string(),
+  primary_provider: z.string(),
+  expires_on: z.string(),
+});
+
 export const registrationSchema = identitySchema
   .and(contactSchema)
-  .and(z.object({ allergies: z.array(allergySchema) }));
+  .and(z.object({ cover: coverSchema, allergies: z.array(allergySchema) }));
 
 export type RegistrationValues = z.infer<typeof registrationSchema>;
 
@@ -151,6 +164,7 @@ export const EMPTY_REGISTRATION: RegistrationValues = {
   city: "",
   state: "",
   country: DEFAULT_COUNTRY,
+  cover: EMPTY_COVER,
   allergies: [],
 };
 
@@ -165,6 +179,7 @@ export const EMPTY_ALLERGY: RegistrationValues["allergies"][number] = {
 export const STEP_FIELDS = [
   ["first_name", "middle_name", "last_name", "date_of_birth", "sex", "national_id"],
   ["phone_country", "phone_local", "email", "address_line", "city", "state", "country"],
+  ["cover"],
   ["allergies"],
 ] as const;
 

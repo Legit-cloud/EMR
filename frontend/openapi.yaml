@@ -3097,6 +3097,12 @@ paths:
     get:
       operationId: coverage_memberships_summary_retrieve
       description: A patient's cover today and where each approval stands (``?patient=``).
+      parameters:
+      - in: query
+        name: patient
+        schema:
+          type: string
+        description: Only rows of this patient (id).
       tags:
       - coverage
       security:
@@ -8136,11 +8142,9 @@ components:
           maxLength: 300
         coverage_override_reason:
           type: string
-          default: ''
           maxLength: 300
         coverage_emergency:
           type: boolean
-          default: false
       required:
       - bed
       - patient
@@ -8467,11 +8471,9 @@ components:
           minimum: 1
         coverage_override_reason:
           type: string
-          default: ''
           maxLength: 300
         coverage_emergency:
           type: boolean
-          default: false
       required:
       - status
     AppointmentStatusEnum:
@@ -8897,11 +8899,9 @@ components:
           default: {}
         coverage_override_reason:
           type: string
-          default: ''
           maxLength: 300
         coverage_emergency:
           type: boolean
-          default: false
     AvailabilityWindow:
       type: object
       description: |-
@@ -14596,11 +14596,9 @@ components:
           nullable: true
         coverage_override_reason:
           type: string
-          default: ''
           maxLength: 300
         coverage_emergency:
           type: boolean
-          default: false
       required:
       - investigation
       - patient

@@ -10,6 +10,7 @@ import type { Schemas } from "@/lib/api";
 import { createQueryClient } from "@/lib/query";
 import { SessionContext } from "@/lib/session";
 import { MOCK_USERS, resetAuthMocks } from "@/mocks/auth";
+import { cover, resetCoverageMocks } from "@/mocks/coverage";
 import { MOCK_PATIENTS, patientMocks, resetPatientMocks } from "@/mocks/patients";
 
 // These tests render a 25-row table and several refetches each; on this host a parallel
@@ -269,11 +270,12 @@ async function openWizard(who: Who = "doctor") {
 }
 
 describe("registration wizard (mock layer)", () => {
-  it("opens from ?new=1 with three steps and closes back to the list", async () => {
+  it("opens from ?new=1 with four steps and closes back to the list", async () => {
     const dialog = await openWizard();
     const steps = within(dialog).getByRole("list", { name: "Progress" });
     expect(steps).toHaveTextContent("Identity, current step");
     expect(steps).toHaveTextContent("Contact, not started");
+    expect(steps).toHaveTextContent("Cover, not started");
     expect(steps).toHaveTextContent("Allergies, not started");
     expect(within(dialog).getByLabelText("First name")).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
@@ -337,6 +339,7 @@ describe("registration wizard (mock layer)", () => {
 
     await next();
     await next();
+    await next();
     // Above 85% the last button says what will happen.
     await userEvent.click(within(dialog).getByRole("button", { name: "Send for review" }));
     expect(await within(dialog).findByText("Sent for review")).toBeInTheDocument();
@@ -354,6 +357,7 @@ describe("registration wizard (mock layer)", () => {
     expect(panel).not.toHaveTextContent("may already be registered");
     await next();
     await next();
+    await next();
     expect(within(dialog).getByRole("button", { name: "Register patient" })).toBeInTheDocument();
   });
 
@@ -363,6 +367,7 @@ describe("registration wizard (mock layer)", () => {
     await next();
     await type("Phone", "0803 123 4567");
     await type("City", "Abuja");
+    await next();
     await next();
 
     await userEvent.click(within(dialog).getByRole("button", { name: "Add an allergy" }));
@@ -402,6 +407,7 @@ describe("registration wizard (mock layer)", () => {
     await fillIdentity("Zainab", "Musa", "1975-01-30");
     await next();
     await next();
+    await next();
     expect(
       within(dialog).getByText("Allergies are recorded by clinical staff"),
     ).toBeInTheDocument();
@@ -416,6 +422,7 @@ describe("registration wizard (mock layer)", () => {
   it("puts a rejection from the API next to its field, on the right step", async () => {
     const dialog = await openWizard();
     await fillIdentity("Rejected", "Person", "1990-01-01");
+    await next();
     await next();
     await next();
     await userEvent.click(within(dialog).getByRole("button", { name: "Register patient" }));
@@ -433,5 +440,63 @@ describe("registration wizard (mock layer)", () => {
     await fillIdentity("Zainab", "Musa", "1975-01-30");
     fireEvent.submit(dialog.querySelector("form")!);
     expect(await screen.findByLabelText(/^Phone/)).toBeInTheDocument();
+  });
+});
+
+describe("registration wizard: HMO and NHIS cover", () => {
+  beforeEach(resetCoverageMocks);
+
+  async function toCoverStep() {
+    const dialog = await openWizard("desk");
+    await fillIdentity("Zainab", "Musa", "1975-01-30");
+    await next();
+    await next();
+    return dialog;
+  }
+
+  it("takes a self-pay patient through without asking for any cover", async () => {
+    const dialog = await toCoverStep();
+    expect(within(dialog).getByRole("radio", { name: "Self-pay" })).toBeChecked();
+    expect(within(dialog).queryByLabelText("Member number")).not.toBeInTheDocument();
+    await next();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Register patient" }));
+    await waitFor(() => expect(patientMocks.registered).toHaveLength(1));
+    expect(cover.enrolled).toHaveLength(0);
+  });
+
+  it("holds the step until the member number is in, then saves the cover with the patient", async () => {
+    const dialog = await toCoverStep();
+    await userEvent.click(within(dialog).getByRole("radio", { name: "HMO or NHIS" }));
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "HMO or NHIS" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Synthetic HMO (HMO)" }));
+    await next();
+    expect(await within(dialog).findByText("Enter the member or NHIS number.")).toBeInTheDocument();
+
+    await type("Member number", "HYG-77");
+    await next();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Register patient" }));
+
+    await waitFor(() => expect(patientMocks.registered).toHaveLength(1));
+    await waitFor(() => expect(cover.enrolled).toHaveLength(1));
+    expect(cover.enrolled[0]).toMatchObject({
+      member_number: "HYG-77",
+      relation: "principal",
+    });
+  });
+
+  it("asks a dependant to name the principal member", async () => {
+    const dialog = await toCoverStep();
+    await userEvent.click(within(dialog).getByRole("radio", { name: "HMO or NHIS" }));
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "HMO or NHIS" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Synthetic HMO (HMO)" }));
+    await type("Member number", "HYG-78");
+    await userEvent.click(
+      within(dialog).getByRole("combobox", { name: "Relationship to the principal member" }),
+    );
+    await userEvent.click(await screen.findByRole("option", { name: "Child" }));
+    await next();
+    expect(
+      await within(dialog).findByText("Name the principal member this person depends on."),
+    ).toBeInTheDocument();
   });
 });
