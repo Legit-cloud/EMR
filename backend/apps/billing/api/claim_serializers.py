@@ -1,8 +1,18 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.core.api.fields import TenantPrimaryKeyRelatedField
+from apps.coverage import selectors as coverage
 
 from ..models import Claim, ClaimStatus, Invoice
+
+
+class ApprovalCodeSerializer(serializers.Serializer):
+    """A code the payer gave for a step of the patient's care."""
+
+    step = serializers.CharField()
+    code = serializers.CharField()
+    decided_at = serializers.DateTimeField(allow_null=True)
 
 
 class ClaimSerializer(serializers.ModelSerializer):
@@ -12,6 +22,7 @@ class ClaimSerializer(serializers.ModelSerializer):
     patient_mrn = serializers.CharField(read_only=True, default="")
     outstanding_minor = serializers.IntegerField(read_only=True)
     status = serializers.ChoiceField(choices=ClaimStatus.choices, read_only=True)
+    approval_codes = serializers.SerializerMethodField()
 
     class Meta:
         model = Claim
@@ -36,9 +47,15 @@ class ClaimSerializer(serializers.ModelSerializer):
             "decided_at",
             "settled_at",
             "decision_note",
+            "approval_codes",
             "created_at",
         ]
         read_only_fields = fields
+
+    @extend_schema_field(ApprovalCodeSerializer(many=True))
+    def get_approval_codes(self, claim) -> list:
+        # What the insurer approved along the way, to quote when the claim is sent.
+        return coverage.codes_for_claim(claim.invoice.patient_id)
 
     def get_invoice_reference(self, claim) -> str:
         return f"INV-{str(claim.invoice_id)[:8].upper()}"
