@@ -150,3 +150,24 @@ def test_sec_02_the_admin_and_clinical_director_see_all_leave_and_decide(
     assert [row["id"] for row in decider.get(LEAVE).json()["results"]] == [leave]
     decided = decider.post(f"{LEAVE}{leave}/decide/", {"approve": True}, format="json")
     assert decided.json()["status"] == "approved"
+
+
+def test_a_staff_member_without_a_profile_can_still_ask_for_leave(
+    make_user, signed_in, tenant_a, staff
+):
+    # Seeded and older users may have no staff profile yet; asking for leave makes one.
+    nurse = make_user("no-profile-lv", tenant_a, [Role.NURSE])
+    client = signed_in(nurse)
+    created = ask(client)
+    assert created.status_code == 201
+    with tenant_context(tenant_a.id):
+        profile = StaffProfile.objects.get(user=nurse)
+    assert profile.staff_type == "nurse"
+    assert [row["staff_name"] for row in client.get(LEAVE).json()["results"]] == [
+        created.json()["staff_name"]
+    ]
+
+
+def test_a_patient_account_cannot_ask_for_leave(make_user, signed_in, tenant_a, staff):
+    patient_user = make_user("patient-lv", tenant_a, [Role.PATIENT])
+    assert ask(signed_in(patient_user)).status_code in (400, 403)

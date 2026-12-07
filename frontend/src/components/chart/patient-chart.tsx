@@ -34,19 +34,6 @@ import { ageFrom } from "@/lib/format";
 import { usePermissions } from "@/lib/permissions";
 import { useUndoable } from "@/lib/use-undoable";
 
-const TABS = [
-  "overview",
-  "vitals",
-  "diagnoses",
-  "notes",
-  "prescriptions",
-  "tests",
-  "billing",
-  "cover",
-  "documents",
-  "audit",
-];
-
 /**
  * The patient chart (docs/DESIGN.md Section 8). Every section loads its own data and shows
  * "no access" when the API refuses it, so each role sees what it may and nothing is hidden by
@@ -73,8 +60,39 @@ export function PatientChart({ id }: { id: string }) {
   // The tab lives in state so it changes at once; the address is updated so it can be shared.
   const [requested, setRequested] = useState(search.get("tab") ?? "overview");
   const canAudit = permissions.hasRole("compliance_officer", "tenant_admin");
-  const tab =
-    TABS.includes(requested) && (requested !== "audit" || canAudit) ? requested : "overview";
+  // Consultation notes and tests and scans are for doctors only. A link to a tab someone may not
+  // open lands on the overview.
+  const isDoctor = permissions.hasRole("doctor");
+  const canBill = permissions.hasRole(
+    "billing_officer",
+    "finance",
+    "front_desk",
+    "tenant_admin",
+    "clinical_director",
+  );
+  const canSeeCover = permissions.hasRole(
+    "front_desk",
+    "billing_officer",
+    "finance",
+    "doctor",
+    "nurse",
+    "pharmacist",
+    "lab_technician",
+    "tenant_admin",
+    "clinical_director",
+  );
+  const shown = new Set([
+    "overview",
+    "vitals",
+    "diagnoses",
+    "prescriptions",
+    "documents",
+    ...(isDoctor ? ["notes", "tests"] : []),
+    ...(canBill ? ["billing"] : []),
+    ...(canSeeCover ? ["cover"] : []),
+    ...(canAudit ? ["audit"] : []),
+  ]);
+  const tab = shown.has(requested) ? requested : "overview";
 
   function openTab(next: string) {
     setRequested(next);
@@ -167,7 +185,7 @@ export function PatientChart({ id }: { id: string }) {
               />
             ),
           },
-          ...(permissions.hasRole("doctor")
+          ...(isDoctor
             ? [
                 {
                   value: "notes",
@@ -196,7 +214,7 @@ export function PatientChart({ id }: { id: string }) {
               />
             ),
           },
-          ...(permissions.hasRole("doctor", "lab_technician", "clinical_director")
+          ...(isDoctor
             ? [
                 {
                   value: "tests",
@@ -205,26 +223,10 @@ export function PatientChart({ id }: { id: string }) {
                 },
               ]
             : []),
-          ...(permissions.hasRole(
-            "billing_officer",
-            "finance",
-            "front_desk",
-            "tenant_admin",
-            "clinical_director",
-          )
+          ...(canBill
             ? [{ value: "billing", label: "Billing", content: <BillingTab patientId={id} /> }]
             : []),
-          ...(permissions.hasRole(
-            "front_desk",
-            "billing_officer",
-            "finance",
-            "doctor",
-            "nurse",
-            "pharmacist",
-            "lab_technician",
-            "tenant_admin",
-            "clinical_director",
-          )
+          ...(canSeeCover
             ? [{ value: "cover", label: "Cover", content: <CoverageTab patientId={id} /> }]
             : []),
           { value: "documents", label: "Documents", content: <DocumentsTab patientId={id} /> },

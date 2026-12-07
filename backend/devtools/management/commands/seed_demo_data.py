@@ -38,6 +38,8 @@ STAFF = [
     ("demo-finance", Role.FINANCE),
     ("demo-compliance", Role.COMPLIANCE_OFFICER),
     ("demo-lab", Role.LAB_TECHNICIAN),
+    ("demo-hr", Role.HR),
+    ("demo-director", Role.CLINICAL_DIRECTOR),
 ]
 
 
@@ -76,6 +78,7 @@ class Command(BaseCommand):
                 self._patients(rng, patients)
                 self._pharmacy()
                 self._hospital(users)
+                self._coverage(users)
         tokens = {
             name: ApiToken.issue(users[name], ttl=timedelta(days=1), mfa_verified=True)[1]
             for name in ("demo-doctor", "demo-desk")
@@ -241,17 +244,19 @@ class Command(BaseCommand):
         User = get_user_model()
         with transaction.atomic():
             users = {u.username: u for u in User.objects.filter(tenant=tenant)}
-            if "demo-lab" not in users:
-                users["demo-lab"] = User.objects.create_user(
-                    username="demo-lab",
+            for username, role in STAFF:
+                if username in users:
+                    continue
+                users[username] = User.objects.create_user(
+                    username=username,
                     password=password,
                     tenant=tenant,
-                    email="demo-lab@example.test",
-                    first_name="Lab",
+                    email=f"{username}@example.test",
+                    first_name=username.split("-")[1].title(),
                     last_name="Demo",
                 )
                 with tenant_context(tenant.id, users["demo-admin"].pk):
-                    RoleAssignment.objects.create(user=users["demo-lab"], role=Role.LAB_TECHNICIAN)
+                    RoleAssignment.objects.create(user=users[username], role=role)
             for user in users.values():
                 user.set_password(password)
                 user.save(update_fields=["password"])
@@ -260,4 +265,141 @@ class Command(BaseCommand):
                     self.stdout.write("The ward and tests are already there.")
                 else:
                     self._hospital(users)
+                self._coverage(users)
         self.stdout.write(f"Topped up {tenant.slug}. Users: " + ", ".join(sorted(users)))
+
+    # -- HMO and NHIS test data -------------------------------------------------------
+
+    def _coverage(self, users):
+        """Staff profiles for everyone, an HMO and an NHIS payer, and test patients in each state.
+
+        Safe to run again: it adds only what is missing. Search the register for the last names
+        below (``Hmo-...``, ``Nhis-...``, ``Self-pay``) to find each case; each has an appointment
+        today, already checked in, so the demo doctor can start the consultation.
+        """
+        from django.utils import timezone
+
+        from apps.billing.models import Insurer
+        from apps.core.payers import (
+            DEFAULT_APPROVAL_STEPS,
+            DEFAULT_COVERAGE_BP,
+            PayerKind,
+        )
+        from apps.coverage.models import Approval, Membership
+        from apps.scheduling.models import Appointment
+        from apps.staff import services as staff_services
+
+        tenant_id = users["demo-admin"].tenant_id
+        role_of = dict(STAFF)
+        with tenant_context(tenant_id, users["demo-admin"].pk):
+            # Leave and messaging work from the staff list, so everyone is on it.
+            for username, user in users.items():
+                staff_services.ensure_profile(user, role_of.get(username))
+
+            hmo, _ = Insurer.objects.get_or_create(code="demo-hmo", defaults={"name": "Demo HMO"})
+            nhis, _ = Insurer.objects.get_or_create(
+                code="demo-nhis", defaults={"name": "Demo NHIS"}
+            )
+            for insurer, kind in ((hmo, PayerKind.HMO), (nhis, PayerKind.NHIS)):
+                insurer.kind = kind
+                insurer.default_coverage_bp = (
+                    insurer.default_coverage_bp
+                    if kind == PayerKind.HMO
+                    else DEFAULT_COVERAGE_BP[kind]
+                )
+                insurer.approval_steps = [str(s) for s in DEFAULT_APPROVAL_STEPS[kind]]
+                insurer.is_active = True
+                insurer.save()
+
+            doctor = users["demo-doctor"]
+            facility = Facility.objects.get()
+            department = Department.objects.filter(facility=facility).first()
+            now = timezone.now()
+            until = now + timedelta(days=3)
+            slot = now.replace(second=0, microsecond=0) + timedelta(minutes=30)
+
+            def approved(patient, membership, step, code):
+                Approval.objects.create(
+                    patient=patient,
+                    membership=membership,
+                    step=step,
+                    status="approved",
+                    code=code,
+                    valid_until=until,
+                    decided_at=now,
+                    decided_by=users["demo-desk"],
+                )
+
+            # (first name, last name, payer, member no, status, relation, approved steps)
+            cases = [
+                ("Amara", "Hmo-Verified", hmo, "DHMO-1001", "verified", "principal", {}),
+                (
+                    "Chuka",
+                    "Hmo-Approved",
+                    hmo,
+                    "DHMO-1002",
+                    "verified",
+                    "principal",
+                    {"consultation": "CON-2001", "laboratory": "LAB-2001", "drugs": "DRG-2001"},
+                ),
+                ("Ngozi", "Hmo-Unverified", hmo, "DHMO-1003", "pending", "principal", {}),
+                ("Femi", "Hmo-Dependant", hmo, "DHMO-1004", "verified", "child", {}),
+                ("Binta", "Nhis-No-Referral", nhis, "NHIS-3001", "verified", "principal", {}),
+                (
+                    "Sani",
+                    "Nhis-Referred",
+                    nhis,
+                    "NHIS-3002",
+                    "verified",
+                    "principal",
+                    {"referral": "REF-4001"},
+                ),
+                ("Tunde", "Self-Pay", None, "", "", "principal", {}),
+            ]
+            for index, (first, last, insurer, number, status, relation, steps) in enumerate(cases):
+                if Patient.objects.filter(first_name=first, last_name=last).exists():
+                    continue
+                patient = Patient.objects.create(
+                    first_name=first,
+                    last_name=last,
+                    date_of_birth=date(1980 + index, 3, 14),
+                    sex="female" if first in ("Amara", "Ngozi", "Binta") else "male",
+                    phone=f"+2348030000{index:03d}",
+                )
+                if insurer is not None:
+                    membership = Membership.objects.create(
+                        patient=patient,
+                        insurer=insurer,
+                        member_number=number,
+                        plan_name="Gold" if insurer.kind == PayerKind.HMO else "",
+                        relation=relation,
+                        principal_name="Demo Principal Member" if relation != "principal" else "",
+                        primary_provider="Demo PHC" if insurer.kind == PayerKind.NHIS else "",
+                        status=status,
+                        verified_at=now if status == "verified" else None,
+                        verified_by=users["demo-desk"] if status == "verified" else None,
+                    )
+                    if status == "verified":
+                        approved(patient, membership, "eligibility", f"ELIG-{number}")
+                    for step, code in steps.items():
+                        approved(patient, membership, step, code)
+                start = slot + timedelta(minutes=20 * index)
+                Appointment.objects.create(
+                    patient=patient,
+                    physician=doctor,
+                    facility=facility,
+                    department=department,
+                    appointment_type="new",
+                    start_at=start,
+                    end_at=start + timedelta(minutes=15),
+                    status="checked_in",
+                    checked_in_at=now,
+                    checked_in_by=users["demo-desk"],
+                    triage_priority=3,
+                    reason=f"Demo case: {last}",
+                )
+        self.stdout.write(
+            "HMO and NHIS test patients: "
+            + ", ".join(f"{first} {last}" for first, last, *_ in cases)
+            + ". Each has a checked-in appointment with demo-doctor today."
+        )

@@ -219,8 +219,9 @@ def test_demo_seed_creates_synthetic_data(settings):
     settings.DEBUG = True
     out = io.StringIO()
     call_command("seed_demo_data", "--password", "demo-pass-123456", "--patients", "5", stdout=out)
-    # The requested patients, plus one with an insurer for the demo claim.
-    assert Patient.all_tenants.count() == 6
+    # The requested patients, one with an insurer for the demo claim, and seven HMO, NHIS and
+    # self-pay test cases.
+    assert Patient.all_tenants.count() == 13
     assert "MFA-verified API token for demo-doctor" in out.getvalue()
 
 
