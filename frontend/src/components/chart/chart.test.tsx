@@ -101,6 +101,7 @@ describe("the banner and overview", () => {
       "Notes",
       "Prescriptions",
       "Tests and scans",
+      "Cover",
       "Documents",
     ]);
     // A doctor sees no billing information at all.

@@ -20,6 +20,7 @@ import {
 import { RecordVitalsModal } from "@/components/chart/record-vitals-modal";
 import { TestsTab } from "@/components/chart/tests-tab";
 import { VitalsTab } from "@/components/chart/vitals-tab";
+import { CoverageTab } from "@/components/coverage/coverage-tab";
 import {
   PrescriptionWizard,
   type PrescriptionStart,
@@ -41,6 +42,7 @@ const TABS = [
   "prescriptions",
   "tests",
   "billing",
+  "cover",
   "documents",
   "audit",
 ];
@@ -211,6 +213,19 @@ export function PatientChart({ id }: { id: string }) {
             "clinical_director",
           )
             ? [{ value: "billing", label: "Billing", content: <BillingTab patientId={id} /> }]
+            : []),
+          ...(permissions.hasRole(
+            "front_desk",
+            "billing_officer",
+            "finance",
+            "doctor",
+            "nurse",
+            "pharmacist",
+            "lab_technician",
+            "tenant_admin",
+            "clinical_director",
+          )
+            ? [{ value: "cover", label: "Cover", content: <CoverageTab patientId={id} /> }]
             : []),
           { value: "documents", label: "Documents", content: <DocumentsTab patientId={id} /> },
           ...(canAudit

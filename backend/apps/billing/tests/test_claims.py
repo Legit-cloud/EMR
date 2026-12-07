@@ -234,3 +234,24 @@ def test_the_service_refuses_a_claim_for_an_invoice_the_insurer_has_fully_paid(c
         claims.settle(made, amount_minor=made.claimed_minor, reference="ALL")
         with pytest.raises(claims.ClaimRefused):
             claims.create_claim(Invoice.objects.get(pk=invoice.pk))
+
+
+def test_a_claim_quotes_the_approval_codes_the_payer_gave(billing, invoice, patient, insurer, ctx):
+    from apps.coverage.models import Approval, Membership
+
+    with ctx():
+        membership = Membership.objects.create(
+            patient=patient, insurer=insurer, member_number="HYG-9", status="verified"
+        )
+        Approval.objects.create(
+            patient=patient,
+            membership=membership,
+            step="laboratory",
+            status="approved",
+            code="LAB-5150",
+        )
+        Approval.objects.create(
+            patient=patient, membership=membership, step="drugs", status="pending"
+        )
+    body = make(billing, invoice).json()
+    assert [(c["step"], c["code"]) for c in body["approval_codes"]] == [("laboratory", "LAB-5150")]

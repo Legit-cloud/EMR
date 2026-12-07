@@ -134,3 +134,24 @@ def claim_ageing() -> dict:
         "claims": sum(b["claims"] for b in bands),
         "outstanding_minor": sum(b["outstanding_minor"] for b in bands),
     }
+
+
+# -- insurers ----------------------------------------------------------------------
+
+
+def insurer_terms(insurer_id) -> dict | None:
+    """What coverage needs to know about an insurer: its kind, share and steps to approve."""
+    from .models import Insurer
+
+    row = (
+        Insurer.objects.filter(pk=insurer_id)
+        .values("id", "name", "kind", "is_active", "default_coverage_bp", "approval_steps")
+        .first()
+    )
+    return row
+
+
+def insurer_names(insurer_ids) -> dict:
+    from .models import Insurer
+
+    return dict(Insurer.objects.filter(pk__in=list(insurer_ids)).values_list("id", "name"))

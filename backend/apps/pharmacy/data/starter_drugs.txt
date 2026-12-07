@@ -1,0 +1,100 @@
+# Starter drug list (generic names): name|strength|form|active ingredients (;)|classes (;)
+# Prices are not included: the pharmacist sets each price before the drug goes on the formulary.
+Artemether/Lumefantrine|20 mg/120 mg|tablet|artemether;lumefantrine|antimalarial;artemisinin
+Artesunate|60 mg|injection|artesunate|antimalarial;artemisinin
+Artesunate/Amodiaquine|100 mg/270 mg|tablet|artesunate;amodiaquine|antimalarial;artemisinin
+Quinine|300 mg|tablet|quinine|antimalarial
+Sulfadoxine/Pyrimethamine|500 mg/25 mg|tablet|sulfadoxine;pyrimethamine|antimalarial;sulfonamide
+Amoxicillin|500 mg|capsule|amoxicillin|penicillin;beta-lactam
+Amoxicillin/Clavulanic acid|625 mg|tablet|amoxicillin;clavulanic acid|penicillin;beta-lactam
+Ampicillin|500 mg|capsule|ampicillin|penicillin;beta-lactam
+Benzylpenicillin|1 million units|injection|benzylpenicillin|penicillin;beta-lactam
+Flucloxacillin|500 mg|capsule|flucloxacillin|penicillin;beta-lactam
+Ceftriaxone|1 g|injection|ceftriaxone|cephalosporin;beta-lactam
+Cefuroxime|500 mg|tablet|cefuroxime|cephalosporin;beta-lactam
+Ciprofloxacin|500 mg|tablet|ciprofloxacin|fluoroquinolone
+Levofloxacin|500 mg|tablet|levofloxacin|fluoroquinolone
+Azithromycin|500 mg|tablet|azithromycin|macrolide
+Erythromycin|250 mg|tablet|erythromycin|macrolide
+Clarithromycin|500 mg|tablet|clarithromycin|macrolide
+Metronidazole|400 mg|tablet|metronidazole|nitroimidazole
+Doxycycline|100 mg|capsule|doxycycline|tetracycline
+Gentamicin|80 mg|injection|gentamicin|aminoglycoside
+Co-trimoxazole|480 mg|tablet|sulfamethoxazole;trimethoprim|sulfonamide
+Nitrofurantoin|100 mg|capsule|nitrofurantoin|
+Clindamycin|300 mg|capsule|clindamycin|lincosamide
+Chloramphenicol|250 mg|capsule|chloramphenicol|
+Paracetamol|500 mg|tablet|paracetamol|
+Paracetamol|120 mg/5 mL|syrup|paracetamol|
+Ibuprofen|400 mg|tablet|ibuprofen|nsaid
+Diclofenac|50 mg|tablet|diclofenac|nsaid
+Diclofenac|75 mg|injection|diclofenac|nsaid
+Tramadol|50 mg|capsule|tramadol|opioid
+Morphine|10 mg|injection|morphine|opioid
+Aspirin|75 mg|tablet|aspirin|nsaid;antiplatelet
+Omeprazole|20 mg|capsule|omeprazole|proton pump inhibitor
+Esomeprazole|40 mg|tablet|esomeprazole|proton pump inhibitor
+Oral rehydration salts|sachet|other|glucose;sodium chloride;potassium chloride;sodium citrate|electrolytes
+Zinc sulfate|20 mg|tablet|zinc sulfate|
+Loperamide|2 mg|capsule|loperamide|
+Hyoscine butylbromide|10 mg|tablet|hyoscine butylbromide|antispasmodic
+Metoclopramide|10 mg|tablet|metoclopramide|
+Ondansetron|4 mg|tablet|ondansetron|
+Bisacodyl|5 mg|tablet|bisacodyl|
+Lactulose|3.35 g/5 mL|syrup|lactulose|
+Albendazole|400 mg|tablet|albendazole|anthelmintic
+Mebendazole|100 mg|tablet|mebendazole|anthelmintic
+Amlodipine|5 mg|tablet|amlodipine|calcium channel blocker
+Nifedipine|20 mg|tablet|nifedipine|calcium channel blocker
+Lisinopril|10 mg|tablet|lisinopril|ace inhibitor
+Losartan|50 mg|tablet|losartan|angiotensin receptor blocker
+Hydrochlorothiazide|25 mg|tablet|hydrochlorothiazide|thiazide diuretic
+Furosemide|40 mg|tablet|furosemide|loop diuretic
+Spironolactone|25 mg|tablet|spironolactone|potassium-sparing diuretic
+Atenolol|50 mg|tablet|atenolol|beta blocker
+Bisoprolol|5 mg|tablet|bisoprolol|beta blocker
+Methyldopa|250 mg|tablet|methyldopa|
+Simvastatin|20 mg|tablet|simvastatin|statin
+Atorvastatin|20 mg|tablet|atorvastatin|statin
+Warfarin|5 mg|tablet|warfarin|anticoagulant
+Clopidogrel|75 mg|tablet|clopidogrel|antiplatelet
+Digoxin|0.25 mg|tablet|digoxin|
+Glyceryl trinitrate|0.5 mg|tablet|glyceryl trinitrate|nitrate
+Metformin|500 mg|tablet|metformin|biguanide
+Glibenclamide|5 mg|tablet|glibenclamide|sulfonylurea
+Gliclazide|80 mg|tablet|gliclazide|sulfonylurea
+Insulin soluble|100 IU/mL|injection|insulin human|insulin
+Insulin isophane|100 IU/mL|injection|insulin isophane|insulin
+Salbutamol|100 mcg per dose|inhaler|salbutamol|beta agonist
+Salbutamol|4 mg|tablet|salbutamol|beta agonist
+Beclometasone|100 mcg per dose|inhaler|beclometasone|corticosteroid
+Prednisolone|5 mg|tablet|prednisolone|corticosteroid
+Dexamethasone|4 mg|injection|dexamethasone|corticosteroid
+Hydrocortisone|100 mg|injection|hydrocortisone|corticosteroid
+Promethazine|25 mg|tablet|promethazine|antihistamine
+Chlorphenamine|4 mg|tablet|chlorphenamine|antihistamine
+Cetirizine|10 mg|tablet|cetirizine|antihistamine
+Loratadine|10 mg|tablet|loratadine|antihistamine
+Fluconazole|150 mg|capsule|fluconazole|azole antifungal
+Clotrimazole|1%|cream|clotrimazole|azole antifungal
+Nystatin|100,000 IU/mL|drops|nystatin|
+Acyclovir|400 mg|tablet|acyclovir|
+Ferrous sulfate|200 mg|tablet|ferrous sulfate|iron
+Folic acid|5 mg|tablet|folic acid|
+Diazepam|5 mg|tablet|diazepam|benzodiazepine
+Diazepam|10 mg|injection|diazepam|benzodiazepine
+Phenobarbital|30 mg|tablet|phenobarbital|barbiturate
+Carbamazepine|200 mg|tablet|carbamazepine|
+Phenytoin|100 mg|capsule|phenytoin|
+Sodium valproate|200 mg|tablet|valproate|
+Amitriptyline|25 mg|tablet|amitriptyline|tricyclic antidepressant
+Haloperidol|5 mg|tablet|haloperidol|antipsychotic
+Oxytocin|10 IU|injection|oxytocin|
+Misoprostol|200 mcg|tablet|misoprostol|
+Magnesium sulfate|50%|injection|magnesium sulfate|
+Levonorgestrel|1.5 mg|tablet|levonorgestrel|
+Tenofovir/Lamivudine/Dolutegravir|300 mg/300 mg/50 mg|tablet|tenofovir;lamivudine;dolutegravir|antiretroviral
+Sodium chloride 0.9%|500 mL|injection|sodium chloride|electrolytes
+Glucose 5%|500 mL|injection|glucose|
+Ringer's lactate|500 mL|injection|sodium lactate;sodium chloride;potassium chloride;calcium chloride|electrolytes
+Lidocaine|2%|injection|lidocaine|local anaesthetic

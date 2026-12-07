@@ -1,0 +1,44 @@
+{
+  "_notice": "Starter vocabulary for notes and consultations. The tenant admin or clinical director can add, edit and switch terms off.",
+  "complaint": [
+    "Fever", "Headache", "Cough", "Difficulty in breathing", "Chest pain", "Abdominal pain",
+    "Vomiting", "Diarrhoea", "Body aches", "Weakness and tiredness", "Dizziness", "Sore throat",
+    "Runny nose", "Skin rash", "Itching", "Painful urination", "Frequent urination",
+    "Joint pain", "Back pain", "Neck pain", "Swelling of the legs", "Palpitations",
+    "Loss of appetite", "Weight loss", "Constipation", "Blood in the stool", "Blood in the urine",
+    "Vaginal bleeding", "Vaginal discharge", "Missed period", "Labour pains", "Convulsions",
+    "Loss of consciousness", "Ear pain", "Red eye", "Blurred vision", "Toothache",
+    "Wound or injury", "Burns", "Animal or snake bite", "Night sweats", "Yellow eyes",
+    "Difficulty swallowing", "Excessive thirst", "Cold hands and feet"
+  ],
+  "sign": [
+    "Febrile", "Pallor", "Jaundice", "Cyanosis", "Dehydration", "Pedal oedema",
+    "Enlarged lymph nodes", "Tachycardia", "Bradycardia", "Hypotension", "Raised blood pressure",
+    "Tachypnoea", "Wheeze", "Crackles", "Reduced air entry", "Hepatomegaly", "Splenomegaly",
+    "Abdominal tenderness", "Guarding", "Neck stiffness", "Skin rash", "Wound with discharge",
+    "Swollen joint", "Raised jugular venous pressure", "Heart murmur", "Altered consciousness",
+    "Injected throat", "Tonsillar exudate", "Red tympanic membrane", "Conjunctival pallor",
+    "Pitting oedema", "Muscle wasting"
+  ],
+  "history": [
+    "Hypertension", "Diabetes mellitus", "Sickle cell disease", "Asthma", "HIV", "Tuberculosis",
+    "Epilepsy", "Peptic ulcer disease", "Previous surgery", "Previous admission",
+    "Blood transfusion", "Drug allergy", "Smokes", "Takes alcohol",
+    "Family history of diabetes", "Family history of hypertension", "Family history of cancer",
+    "Immunisation up to date", "Pregnant", "Breastfeeding", "Regular menstrual cycle"
+  ],
+  "procedure": [
+    "Wound dressing", "Suturing", "Incision and drainage", "Intramuscular injection",
+    "IV cannulation", "IV fluids", "Nebulisation", "Urinary catheterisation", "ECG",
+    "Blood transfusion", "Wound debridement", "Circumcision", "Plaster of Paris application",
+    "Oxygen therapy", "Lumbar puncture", "Vaccination", "Family planning insertion",
+    "Ear syringing"
+  ],
+  "advice": [
+    "Rest and plenty of fluids", "Return if not better in 48 hours", "Review in one week",
+    "Take medicines as prescribed", "Complete the antibiotic course", "Avoid alcohol",
+    "Reduce salt intake", "Diet and exercise advice", "Sleep under an insecticide-treated net",
+    "Wash hands regularly", "Refer to a specialist", "Admit for observation",
+    "Laboratory tests requested", "Return at once if breathing becomes difficult"
+  ]
+}

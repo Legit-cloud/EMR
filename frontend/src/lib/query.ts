@@ -1,6 +1,7 @@
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 
 import { apiError, ApiRequestError } from "./api";
+import { raiseApprovalNeed } from "./approval-need";
 
 /** How long fetched data counts as fresh before a remount or refocus refetches it. */
 export const STALE_TIME = 30_000;
@@ -45,6 +46,8 @@ export function createQueryClient(notify: (message: string) => void): QueryClien
     }),
     mutationCache: new MutationCache({
       onError(error, _variables, _context, mutation) {
+        // A step the payer has not approved opens the approval dialog; no toast on top of it.
+        if (raiseApprovalNeed(error)) return;
         if (mutation.meta?.quietErrors || handledElsewhere(error)) return;
         notify(apiError(error).message);
       },

@@ -84,6 +84,13 @@ export function AddDiagnosisModal({
     enabled: open,
     staleTime: 60_000,
   });
+  const common = useQuery({
+    queryKey: ["icd10", "common"],
+    queryFn: () =>
+      unwrap(api.GET("/api/clinical/codes/icd10/", { params: { query: { common: "true" } } })),
+    enabled: open,
+    staleTime: 5 * 60_000,
+  });
   const options = [
     ...(chosen ? [chosen] : []),
     ...(results.data?.results ?? []).filter((r) => r.code !== chosen?.code),
@@ -177,6 +184,26 @@ export function AddDiagnosisModal({
           emptyText="No matching codes"
           error={submitted && !code ? "Choose a diagnosis code." : undefined}
         />
+        {(common.data?.results.length ?? 0) > 0 && (
+          <div role="group" aria-label="Common diagnoses" className="flex flex-col gap-2">
+            <span className="text-small text-ink-600 font-semibold">Common diagnoses</span>
+            <div className="flex flex-wrap gap-2">
+              {common.data!.results.slice(0, 12).map((row) => (
+                <Button
+                  key={row.code}
+                  variant={row.code === code ? "primary" : "outline"}
+                  aria-pressed={row.code === code}
+                  onClick={() => {
+                    setCode(row.code);
+                    setChosen(row);
+                  }}
+                >
+                  {row.display}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <Select
             label="Clinical status"

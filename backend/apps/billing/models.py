@@ -1,9 +1,11 @@
 from django.conf import settings
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import F, Q
 
 from apps.core.models import TenantModel
 from apps.core.money import Money
+from apps.core.payers import ApprovalStep, PayerKind
 
 FULL_COVERAGE_BP = 10_000  # coverage in basis points: 10 000 = 100%
 
@@ -14,6 +16,13 @@ class Insurer(TenantModel):
     name = models.CharField(max_length=200)
     code = models.SlugField(max_length=32)
     is_active = models.BooleanField(default=True)
+    kind = models.CharField(max_length=4, choices=PayerKind.choices, default=PayerKind.HMO)
+    # The share of a covered patient's bill this payer pays, in basis points.
+    default_coverage_bp = models.PositiveIntegerField(default=10_000)
+    # The steps of care this payer wants approved (with a code) before they happen.
+    approval_steps = ArrayField(
+        models.CharField(max_length=16, choices=ApprovalStep.choices), default=list, blank=True
+    )
 
     class Meta(TenantModel.Meta):
         ordering = ["name"]

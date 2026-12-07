@@ -15,7 +15,9 @@ from django.utils import timezone
 from apps.clinical import services as clinical
 from apps.core import events
 from apps.core.errors import DomainError
+from apps.core.payers import ApprovalStep
 from apps.core.tenancy import get_current_tenant_id, get_current_user_id
+from apps.coverage import services as coverage
 from apps.notifications import services as notifications
 from apps.patients import selectors as patients
 from apps.staff import selectors as staff
@@ -216,6 +218,8 @@ def change_status(
     *,
     cancellation_reason: str = "",
     triage_priority: int | None = None,
+    coverage_override_reason: str = "",
+    coverage_emergency: bool = False,
 ) -> Appointment:
     appointment = Appointment.objects.select_for_update().get(pk=appointment.pk)
     if status not in TRANSITIONS[appointment.status]:
@@ -235,6 +239,16 @@ def change_status(
             appointment.appointment_type, settings.APPOINTMENT_DEFAULT_TRIAGE_PRIORITY
         )
     elif status == S.IN_CONSULTATION:
+        # A covered patient's payer must approve the consultation. An emergency visit goes ahead.
+        is_emergency = coverage_emergency or appointment.appointment_type == "emergency"
+        approval = coverage.authorise(
+            appointment.patient_id,
+            ApprovalStep.CONSULTATION,
+            override_reason=coverage_override_reason
+            or ("Emergency visit, approval to follow" if is_emergency else ""),
+            emergency=is_emergency,
+        )
+        coverage.link(approval, "scheduling.appointment", appointment.pk)
         appointment.consultation_started_at = now
         encounter = clinical.open_encounter_for_appointment(
             patient_id=appointment.patient_id,

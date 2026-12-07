@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from apps.core.api.fields import TenantPrimaryKeyRelatedField
 from apps.core.api.serializers import CleanModelSerializer
+from apps.core.payers import DEFAULT_APPROVAL_STEPS, DEFAULT_COVERAGE_BP, PayerKind
 
 from .. import services
 from ..models import (
@@ -23,8 +24,33 @@ from ..models import (
 class InsurerSerializer(CleanModelSerializer):
     class Meta:
         model = Insurer
-        fields = ["id", "name", "code", "is_active"]
+        fields = [
+            "id",
+            "name",
+            "code",
+            "is_active",
+            "kind",
+            "default_coverage_bp",
+            "approval_steps",
+        ]
         read_only_fields = ["id"]
+        extra_kwargs = {
+            "default_coverage_bp": {"required": False},
+            "approval_steps": {"required": False},
+        }
+
+    def validate_default_coverage_bp(self, value):
+        if value > FULL_COVERAGE_BP:
+            raise serializers.ValidationError("A share cannot be more than 100%.")
+        return value
+
+    def validate(self, attrs):
+        # A new insurer starts with the usual rules for its kind; the admin then adjusts them.
+        if self.instance is None:
+            kind = attrs.get("kind", PayerKind.HMO)
+            attrs.setdefault("default_coverage_bp", DEFAULT_COVERAGE_BP[kind])
+            attrs.setdefault("approval_steps", [str(s) for s in DEFAULT_APPROVAL_STEPS[kind]])
+        return attrs
 
 
 class InvoiceLineSerializer(serializers.ModelSerializer):

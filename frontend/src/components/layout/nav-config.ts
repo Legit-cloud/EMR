@@ -225,6 +225,12 @@ export const NAV: NavGroup[] = [
         roles: ["tenant_admin"],
       },
       {
+        label: "Clinical terms",
+        href: "/terms",
+        icon: BookOpen,
+        roles: ["tenant_admin", "clinical_director"],
+      },
+      {
         label: "Break-glass review",
         href: "/compliance",
         icon: ShieldWarning,

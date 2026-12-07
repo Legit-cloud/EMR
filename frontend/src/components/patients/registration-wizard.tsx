@@ -8,6 +8,7 @@ import {
   IdentificationCard,
   Phone,
   Plus,
+  ShieldCheck,
   Trash,
 } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -15,6 +16,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 
+import { CoverFields } from "@/components/coverage/cover-fields";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { ChoiceChips } from "@/components/ui/choice";
@@ -26,6 +28,7 @@ import { Stepper } from "@/components/ui/stepper";
 import { useToast } from "@/components/ui/toast";
 import { api, apiError, ApiRequestError, fieldErrors, type Schemas, unwrap } from "@/lib/api";
 import { COUNTRIES } from "@/lib/countries";
+import { coverProblem, refusalMessage, toEnrolBody, useEnrol } from "@/lib/coverage";
 import { formatDate } from "@/lib/format";
 import {
   ALLERGY_CATEGORIES,
@@ -46,6 +49,7 @@ export type DuplicateMatch = Schemas["DuplicateMatch"];
 const STEPS = [
   { label: "Identity", icon: IdentificationCard },
   { label: "Contact", icon: AddressBook },
+  { label: "Cover", icon: ShieldCheck },
   { label: "Allergies", icon: FirstAid },
 ];
 
@@ -62,7 +66,7 @@ type Props = {
 };
 
 /**
- * The 3-step registration wizard (docs/DESIGN.md 7.4). While the first two steps are filled
+ * The 4-step registration wizard (docs/DESIGN.md 7.4). While the first two steps are filled
  * in it asks the API for possible duplicates; a likely match (above 85%) turns the last
  * button into "Send for review", which is also what the API does with such a registration.
  */
@@ -86,6 +90,7 @@ export function RegistrationWizard({ open, onOpenChange, canRecordAllergies }: P
   const found = matches.data ?? [];
   const wouldHold = found.some((m) => m.would_hold);
 
+  const enrol = useEnrol();
   const registerPatient = useMutation({
     mutationFn: async (body: Schemas["PatientRegistrationRequest"]) => {
       const { data, error, response } = await api.POST("/api/patients/patients/", { body });
@@ -109,6 +114,10 @@ export function RegistrationWizard({ open, onOpenChange, canRecordAllergies }: P
 
   async function goNext() {
     setFormError(null);
+    if (STEPS[step].label === "Cover") {
+      const missing = coverProblem(values.cover);
+      if (missing) return setFormError(missing);
+    }
     if (await trigger([...STEP_FIELDS[step]])) setStep(step + 1);
   }
 
@@ -125,6 +134,18 @@ export function RegistrationWizard({ open, onOpenChange, canRecordAllergies }: P
         description: `${result.patient.first_name} ${result.patient.last_name}, MRN ${result.patient.mrn}`,
         tone: "success",
       });
+      if (data.cover.kind === "insurer") {
+        // The patient exists now; a failure here must not lose the registration.
+        try {
+          await enrol.mutateAsync(toEnrolBody(result.patient.id, data.cover));
+        } catch (failure) {
+          toast({
+            title: "Registered, but the cover was not saved",
+            description: `${refusalMessage(failure)} Add it on the chart's Cover tab.`,
+            tone: "error",
+          });
+        }
+      }
       close(false);
       router.push(`/patients/${result.patient.id}`);
     } catch (failure) {
@@ -344,6 +365,19 @@ export function RegistrationWizard({ open, onOpenChange, canRecordAllergies }: P
           )}
 
           {step === 2 && (
+            <fieldset className="flex flex-col gap-4">
+              <legend className="sr-only">Cover</legend>
+              <Controller
+                control={control}
+                name="cover"
+                render={({ field }) => (
+                  <CoverFields value={field.value} onChange={field.onChange} />
+                )}
+              />
+            </fieldset>
+          )}
+
+          {step === 3 && (
             <fieldset className="flex flex-col gap-4">
               <legend className="sr-only">Allergies</legend>
               {canRecordAllergies ? (

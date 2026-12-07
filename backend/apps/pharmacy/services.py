@@ -13,7 +13,9 @@ from django.utils import timezone
 from apps.audit import services as audit
 from apps.core import events
 from apps.core.errors import DomainError
+from apps.core.payers import ApprovalStep
 from apps.core.tenancy import get_current_user_id
+from apps.coverage import services as coverage
 from apps.notifications import services as notifications
 from apps.patients import selectors as patients
 from apps.tenants.selectors import tenant_name
@@ -22,6 +24,7 @@ from . import signing
 from .events import PRESCRIPTION_AUTHORISED, PRESCRIPTION_CANCELLED, PRESCRIPTION_DISPENSED
 from .interactions import get_checker
 from .models import (
+    Drug,
     OrderReceipt,
     OrderStatus,
     Prescription,
@@ -34,6 +37,7 @@ from .models import (
     StockReservation,
     Vendor,
 )
+from .starter import starter_drugs
 
 messages = notifications.messages  # the words of each email, kept in the notifications module
 
@@ -68,7 +72,13 @@ def check_safety(prescription: Prescription):
 
 
 @transaction.atomic
-def authorise(prescription: Prescription, *, overrides: dict[str, str] | None = None):
+def authorise(
+    prescription: Prescription,
+    *,
+    overrides: dict[str, str] | None = None,
+    coverage_override_reason: str = "",
+    coverage_emergency: bool = False,
+):
     """Run the safety check, then sign and publish ``prescription.authorised``.
 
     ``overrides`` maps blocking alert keys to reasons. Without a reason for every blocking
@@ -108,6 +118,13 @@ def authorise(prescription: Prescription, *, overrides: dict[str, str] | None = 
             }
         )
 
+    # A covered patient's payer must approve the drugs before they are prescribed.
+    approval = coverage.authorise(
+        prescription.patient_id,
+        ApprovalStep.DRUGS,
+        override_reason=coverage_override_reason,
+        emergency=coverage_emergency,
+    )
     for alert in alerts:
         reason = overrides.get(alert.key, "") if alert.blocking else ""
         PrescriptionAlert.objects.create(
@@ -134,6 +151,8 @@ def authorise(prescription: Prescription, *, overrides: dict[str, str] | None = 
         signing.sign(prescription)
     )
     prescription.save()
+    for item in prescription.items.all():
+        coverage.link(approval, "pharmacy.prescriptionitem", item.pk)
     events.publish(PRESCRIPTION_AUTHORISED, {"prescription_id": str(prescription.pk)})
     return prescription
 
@@ -431,3 +450,24 @@ def cancel_order(order: PurchaseOrder) -> PurchaseOrder:
     order.status = OrderStatus.CANCELLED
     order.save(update_fields=["status", "updated_at", "updated_by"])
     return order
+
+
+# -- the starter drug list -----------------------------------------------------------
+
+
+def load_starter_drugs() -> int:
+    """Add the built-in drugs this pharmacy does not have yet. Returns how many were added.
+
+    They arrive with no price and off the formulary: the pharmacist prices each one and puts
+    it on the formulary when it is stocked. Allergy and interaction checks work from the
+    start because the active ingredients and classes are filled in.
+    """
+    added = 0
+    for row in starter_drugs():
+        if Drug.objects.filter(
+            name__iexact=row["name"], strength=row["strength"], form=row["form"]
+        ).exists():
+            continue
+        Drug.objects.create(unit_price_minor=0, on_formulary=False, **row)
+        added += 1
+    return added

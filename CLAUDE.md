@@ -165,6 +165,8 @@ Super admin (platform), Tenant admin, Clinical director, Doctor, Nurse, Pharmaci
 
 **Leave and messages** (decided 2026-11-30): every member of staff requests leave (`staff` module) and sees only their own; HR, the tenant admin and the clinical director see everyone's and decide, never their own. Staff message each other through the `messaging` module in threads with named staff members; only a thread's members can read it, administrators and directors included. Message text is never put in notification emails.
 
+**HMO and NHIS cover** (decided 2026-12-03, ADR 0028): a patient's HMO or NHIS membership is taken at registration. Each payer lists the steps it wants approved (consultation, test, scan, drugs, admission, and for NHIS a referral); staff record the payer's code, and the step is held without it. A billing officer, the tenant admin or the clinical director may override with a reason (the patient pays); a doctor or nurse may start in an emergency (the code follows). Both are audited.
+
 **Tenant admin oversight** (decided 2026-10-19, widened 2026-10-21): the tenant admin views everything in the tenant, read-only (patients, appointments and queue, billing and ledger, formulary and stock, audit log, break-glass reviews, and clinical content: encounters, vitals, diagnoses, notes, allergies, attachments, prescriptions). It cannot create, change or remove clinical records, and cannot break glass. See `docs/adr/0010-tenant-admin-oversight-and-patient-break-glass.md`.
 
 ## 8. Quality bar and definition of done

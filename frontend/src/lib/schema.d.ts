@@ -1381,6 +1381,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clinical/terms/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The phrases doctors pick for complaints, findings, history, procedures and advice.
+         *
+         *     A tenant that has none yet gets the built-in list the first time it is read.
+         */
+        get: operations["clinical_terms_list"];
+        put?: never;
+        /**
+         * @description The phrases doctors pick for complaints, findings, history, procedures and advice.
+         *
+         *     A tenant that has none yet gets the built-in list the first time it is read.
+         */
+        post: operations["clinical_terms_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clinical/terms/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The phrases doctors pick for complaints, findings, history, procedures and advice.
+         *
+         *     A tenant that has none yet gets the built-in list the first time it is read.
+         */
+        get: operations["clinical_terms_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description The phrases doctors pick for complaints, findings, history, procedures and advice.
+         *
+         *     A tenant that has none yet gets the built-in list the first time it is read.
+         */
+        patch: operations["clinical_terms_partial_update"];
+        trace?: never;
+    };
+    "/api/clinical/terms/load-starter/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Add any built-in terms this organisation does not have yet. */
+        post: operations["clinical_terms_load_starter_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clinical/vitals/": {
         parameters: {
             query?: never;
@@ -1443,6 +1512,195 @@ export interface paths {
          *     Nothing is deleted: Entered-in-Error hides a row with a reason, and history keeps it.
          */
         post: operations["clinical_vitals_entered_in_error_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coverage/approvals/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The payer's approval codes, step by step. */
+        get: operations["coverage_approvals_list"];
+        put?: never;
+        /** @description Record the payer's code for a step, or note that the payer has been asked. */
+        post: operations["coverage_approvals_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coverage/approvals/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The payer's approval codes, step by step. */
+        get: operations["coverage_approvals_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coverage/approvals/{id}/decline/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The payer's approval codes, step by step. */
+        post: operations["coverage_approvals_decline_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coverage/approvals/steps/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The steps an approval can be for. */
+        get: operations["coverage_approvals_steps_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coverage/memberships/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A patient's HMO or NHIS membership, taken when they register. */
+        get: operations["coverage_memberships_list"];
+        put?: never;
+        /** @description A patient's HMO or NHIS membership, taken when they register. */
+        post: operations["coverage_memberships_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coverage/memberships/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A patient's HMO or NHIS membership, taken when they register. */
+        get: operations["coverage_memberships_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coverage/memberships/{id}/end/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A patient's HMO or NHIS membership, taken when they register. */
+        post: operations["coverage_memberships_end_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coverage/memberships/{id}/reinstate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A patient's HMO or NHIS membership, taken when they register. */
+        post: operations["coverage_memberships_reinstate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coverage/memberships/{id}/suspend/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A patient's HMO or NHIS membership, taken when they register. */
+        post: operations["coverage_memberships_suspend_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coverage/memberships/{id}/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A patient's HMO or NHIS membership, taken when they register. */
+        post: operations["coverage_memberships_verify_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coverage/memberships/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A patient's cover today and where each approval stands (``?patient=``). */
+        get: operations["coverage_memberships_summary_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2525,6 +2783,23 @@ export interface paths {
         head?: never;
         /** @description The formulary. */
         patch: operations["pharmacy_drugs_partial_update"];
+        trace?: never;
+    };
+    "/api/pharmacy/drugs/load-starter/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Add the built-in drug list (unpriced, off the formulary) to this pharmacy. */
+        post: operations["pharmacy_drugs_load_starter_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/pharmacy/orders/": {
@@ -4029,6 +4304,8 @@ export interface components {
             /** Format: uuid */
             bed: string;
             reason: string;
+            coverage_override_reason?: string;
+            coverage_emergency?: boolean;
         };
         AgeingBand: {
             band: string;
@@ -4158,6 +4435,8 @@ export interface components {
             /** @default  */
             cancellation_reason: string;
             triage_priority?: number;
+            coverage_override_reason?: string;
+            coverage_emergency?: boolean;
         };
         /**
          * @description * `booked` - Booked
@@ -4182,6 +4461,70 @@ export interface components {
         AppointmentUpdate: {
             reason?: string;
         };
+        Approval: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly patient: string;
+            readonly step: components["schemas"]["ApprovalStepEnum"];
+            readonly step_label: string;
+            readonly status: components["schemas"]["ApprovalStatusEnum"];
+            readonly status_label: string;
+            readonly code: string;
+            /** Format: date-time */
+            readonly valid_until: string | null;
+            readonly amount_limit_minor: number | null;
+            readonly currency: string;
+            readonly note: string;
+            readonly override_reason: string;
+            /** Format: date-time */
+            readonly decided_at: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /** @description A code the payer gave for a step of the patient's care. */
+        ApprovalCode: {
+            step: string;
+            code: string;
+            /** Format: date-time */
+            decided_at: string | null;
+        };
+        ApprovalRequestRequest: {
+            /** Format: uuid */
+            patient: string;
+            step: components["schemas"]["ApprovalStepEnum"];
+            /** @default  */
+            code: string;
+            /** Format: date-time */
+            valid_until?: string | null;
+            amount_limit_minor?: number | null;
+            /** @default  */
+            note: string;
+            /** @default  */
+            override_reason: string;
+            /** @default  */
+            emergency_reason: string;
+        };
+        /**
+         * @description * `pending` - Waiting for the payer
+         *     * `approved` - Approved
+         *     * `declined` - Declined
+         *     * `overridden` - Overridden by a supervisor
+         *     * `emergency` - Emergency, approval to follow
+         * @enum {string}
+         */
+        ApprovalStatusEnum: "pending" | "approved" | "declined" | "overridden" | "emergency";
+        /**
+         * @description * `eligibility` - Eligibility check
+         *     * `referral` - Referral from the primary provider
+         *     * `consultation` - Consultation
+         *     * `laboratory` - Laboratory test
+         *     * `imaging` - Imaging scan
+         *     * `drugs` - Drugs
+         *     * `admission` - Admission
+         * @enum {string}
+         */
+        ApprovalStepEnum: "eligibility" | "referral" | "consultation" | "laboratory" | "imaging" | "drugs" | "admission";
         ApproveClaimRequest: {
             approved_minor: number;
             /** @default  */
@@ -4271,6 +4614,8 @@ export interface components {
             overrides: {
                 [key: string]: string;
             };
+            coverage_override_reason?: string;
+            coverage_emergency?: boolean;
         };
         /**
          * @description ModelSerializer that runs the model's ``full_clean`` before every save.
@@ -4453,6 +4798,7 @@ export interface components {
             /** Format: date-time */
             readonly settled_at: string | null;
             readonly decision_note: string;
+            readonly approval_codes: components["schemas"]["ApprovalCode"][];
             /** Format: date-time */
             readonly created_at: string;
         };
@@ -4486,6 +4832,42 @@ export interface components {
          * @enum {string}
          */
         ClinicalStatusEnum: "active" | "recurrence" | "remission" | "resolved" | "inactive";
+        /**
+         * @description ModelSerializer that runs the model's ``full_clean`` before every save.
+         *
+         *     Business rules that live on the model (status transitions, cross-field checks,
+         *     constraints) then apply to API writes exactly as they do in services.
+         */
+        ClinicalTerm: {
+            /** Format: uuid */
+            readonly id: string;
+            category: components["schemas"]["ClinicalTermCategoryEnum"];
+            readonly category_label: string;
+            term: string;
+            code?: string;
+            active?: boolean;
+        };
+        /**
+         * @description * `complaint` - Presenting complaint
+         *     * `sign` - Examination finding
+         *     * `history` - History
+         *     * `procedure` - Procedure
+         *     * `advice` - Advice and plan
+         * @enum {string}
+         */
+        ClinicalTermCategoryEnum: "complaint" | "sign" | "history" | "procedure" | "advice";
+        /**
+         * @description ModelSerializer that runs the model's ``full_clean`` before every save.
+         *
+         *     Business rules that live on the model (status transitions, cross-field checks,
+         *     constraints) then apply to API writes exactly as they do in services.
+         */
+        ClinicalTermRequest: {
+            category: components["schemas"]["ClinicalTermCategoryEnum"];
+            term: string;
+            code?: string;
+            active?: boolean;
+        };
         /**
          * @description * `icd10` - ICD-10
          *     * `snomed` - SNOMED CT
@@ -4549,6 +4931,13 @@ export interface components {
             insurer?: string | null;
             coverage_bp: number;
         };
+        /** @description A patient's cover today and where each step the payer asks to approve stands. */
+        CoverageSummary: {
+            covered: boolean;
+            membership: components["schemas"]["Membership"] | null;
+            steps: components["schemas"]["StepState"][];
+            waiting_for_code: components["schemas"]["Approval"][];
+        };
         CreateClaimRequest: {
             /** Format: uuid */
             invoice: string;
@@ -4592,6 +4981,9 @@ export interface components {
          * @enum {string}
          */
         DecisionEnum: "created_new" | "duplicate" | "rejected";
+        DeclineRequest: {
+            note: string;
+        };
         /**
          * @description ModelSerializer that runs the model's ``full_clean`` before every save.
          *
@@ -4926,6 +5318,28 @@ export interface components {
         EncounterStatusRequest: {
             status: components["schemas"]["EncounterStatusEnum"];
         };
+        EnrolRequest: {
+            /** Format: uuid */
+            patient: string;
+            /** Format: uuid */
+            insurer: string;
+            member_number: string;
+            /** @default  */
+            plan_name: string;
+            /** @default principal */
+            relation: components["schemas"]["RelationEnum"];
+            /** @default  */
+            principal_name: string;
+            /** @default  */
+            employer: string;
+            /** @default  */
+            primary_provider: string;
+            coverage_bp_override?: number | null;
+            /** Format: date */
+            effective_from?: string | null;
+            /** Format: date */
+            expires_on?: string | null;
+        };
         /** @description Request body of every Entered-in-Error action. */
         EnteredInErrorRequest: {
             reason: string;
@@ -4996,6 +5410,7 @@ export interface components {
         Icd10Code: {
             code: string;
             display: string;
+            common?: boolean;
         };
         IncomeStatement: {
             /** Format: date */
@@ -5021,7 +5436,16 @@ export interface components {
             name: string;
             code: string;
             is_active?: boolean;
+            kind?: components["schemas"]["InsurerKindEnum"];
+            default_coverage_bp?: number;
+            approval_steps?: components["schemas"]["ApprovalStepEnum"][];
         };
+        /**
+         * @description * `hmo` - HMO
+         *     * `nhis` - NHIS (NHIA)
+         * @enum {string}
+         */
+        InsurerKindEnum: "hmo" | "nhis";
         /**
          * @description ModelSerializer that runs the model's ``full_clean`` before every save.
          *
@@ -5032,6 +5456,9 @@ export interface components {
             name: string;
             code: string;
             is_active?: boolean;
+            kind?: components["schemas"]["InsurerKindEnum"];
+            default_coverage_bp?: number;
+            approval_steps?: components["schemas"]["ApprovalStepEnum"][];
         };
         InventoryRow: {
             /** Format: uuid */
@@ -5415,6 +5842,42 @@ export interface components {
             readonly on_duty: boolean;
             readonly can_break_glass: boolean;
         };
+        Membership: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly patient: string;
+            /** Format: uuid */
+            readonly insurer: string;
+            readonly insurer_name: string;
+            readonly insurer_kind: string;
+            readonly member_number: string;
+            readonly plan_name: string;
+            readonly relation: components["schemas"]["RelationEnum"];
+            readonly principal_name: string;
+            readonly employer: string;
+            readonly primary_provider: string;
+            readonly coverage_bp_override: number | null;
+            readonly share_bp: number;
+            /** Format: date */
+            readonly effective_from: string | null;
+            /** Format: date */
+            readonly expires_on: string | null;
+            readonly status: components["schemas"]["MembershipStatusEnum"];
+            /** Format: date-time */
+            readonly verified_at: string | null;
+            readonly ended_reason: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `pending` - Not yet verified
+         *     * `verified` - Verified
+         *     * `suspended` - Suspended
+         *     * `ended` - Ended
+         * @enum {string}
+         */
+        MembershipStatusEnum: "pending" | "verified" | "suspended" | "ended";
         Message: {
             /** Format: uuid */
             id: string;
@@ -5668,6 +6131,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Appointment"][];
         };
+        PaginatedApprovalList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Approval"][];
+        };
         PaginatedAttachmentList: {
             /** @example 123 */
             count: number;
@@ -5757,6 +6235,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Claim"][];
+        };
+        PaginatedClinicalTermList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ClinicalTerm"][];
         };
         PaginatedConsultationNoteList: {
             /** @example 123 */
@@ -5997,6 +6490,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Leave"][];
+        };
+        PaginatedMembershipList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Membership"][];
         };
         PaginatedMovementList: {
             /** @example 123 */
@@ -6298,6 +6806,18 @@ export interface components {
          *     Business rules that live on the model (status transitions, cross-field checks,
          *     constraints) then apply to API writes exactly as they do in services.
          */
+        PatchedClinicalTermRequest: {
+            category?: components["schemas"]["ClinicalTermCategoryEnum"];
+            term?: string;
+            code?: string;
+            active?: boolean;
+        };
+        /**
+         * @description ModelSerializer that runs the model's ``full_clean`` before every save.
+         *
+         *     Business rules that live on the model (status transitions, cross-field checks,
+         *     constraints) then apply to API writes exactly as they do in services.
+         */
         PatchedConsultationNoteRequest: {
             /** Format: uuid */
             encounter?: string;
@@ -6400,6 +6920,9 @@ export interface components {
             name?: string;
             code?: string;
             is_active?: boolean;
+            kind?: components["schemas"]["InsurerKindEnum"];
+            default_coverage_bp?: number;
+            approval_steps?: components["schemas"]["ApprovalStepEnum"][];
         };
         /**
          * @description Drops money fields (``billing_fields``) from the output for users who may not see
@@ -6779,6 +7302,8 @@ export interface components {
             priority: components["schemas"]["OrderPriorityEnum"];
             /** Format: uuid */
             encounter_id?: string | null;
+            coverage_override_reason?: string;
+            coverage_emergency?: boolean;
         };
         PlaceOrderLineRequest: {
             /** Format: uuid */
@@ -7100,6 +7625,9 @@ export interface components {
             value: string;
             unit?: string;
         };
+        ReasonRequest: {
+            reason: string;
+        };
         ReceiveLineRequest: {
             /** Format: uuid */
             line: string;
@@ -7156,6 +7684,15 @@ export interface components {
         RejectClaimRequest: {
             reason: string;
         };
+        /**
+         * @description * `principal` - Principal member
+         *     * `spouse` - Spouse
+         *     * `child` - Child
+         *     * `parent` - Parent
+         *     * `other` - Other dependant
+         * @enum {string}
+         */
+        RelationEnum: "principal" | "spouse" | "child" | "parent" | "other";
         ReminderResult: {
             channels: string[];
             /** Format: date-time */
@@ -7437,10 +7974,39 @@ export interface components {
          * @enum {string}
          */
         StaffTypeEnum: "physician" | "nurse" | "pharmacist" | "lab_scientist" | "radiographer" | "other_clinical" | "non_clinical";
+        StarterDrugsLoaded: {
+            added: number;
+        };
+        StarterLoaded: {
+            added: number;
+        };
+        /**
+         * @description * `approved` - approved
+         *     * `emergency` - emergency
+         *     * `overridden` - overridden
+         *     * `pending` - pending
+         *     * `missing` - missing
+         * @enum {string}
+         */
+        StateEnum: "approved" | "emergency" | "overridden" | "pending" | "missing";
         StatementLine: {
             code: string;
             name: string;
             amount_minor: number;
+        };
+        StepInfo: {
+            step: components["schemas"]["ApprovalStepEnum"];
+            label: string;
+        };
+        StepState: {
+            step: components["schemas"]["ApprovalStepEnum"];
+            label: string;
+            state: components["schemas"]["StateEnum"];
+            code: string;
+            /** Format: date-time */
+            valid_until: string | null;
+            /** Format: uuid */
+            approval: string | null;
         };
         Stock: {
             currency: string;
@@ -7609,6 +8175,12 @@ export interface components {
         Verified: {
             /** Format: uuid */
             user_id: string;
+        };
+        VerifyMembershipRequest: {
+            /** @default  */
+            code: string;
+            /** @default  */
+            note: string;
         };
         VerifyRequest: {
             /** Format: email */
@@ -9083,6 +9655,7 @@ export interface operations {
     clinical_codes_icd10_list: {
         parameters: {
             query?: {
+                common?: string;
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Search text. */
@@ -9586,6 +10159,124 @@ export interface operations {
             };
         };
     };
+    clinical_terms_list: {
+        parameters: {
+            query?: {
+                active?: string;
+                category?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Search text. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedClinicalTermList"];
+                };
+            };
+        };
+    };
+    clinical_terms_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalTermRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ClinicalTermRequest"];
+                "multipart/form-data": components["schemas"]["ClinicalTermRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalTerm"];
+                };
+            };
+        };
+    };
+    clinical_terms_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalTerm"];
+                };
+            };
+        };
+    };
+    clinical_terms_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedClinicalTermRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedClinicalTermRequest"];
+                "multipart/form-data": components["schemas"]["PatchedClinicalTermRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalTerm"];
+                };
+            };
+        };
+    };
+    clinical_terms_load_starter_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StarterLoaded"];
+                };
+            };
+        };
+    };
     clinical_vitals_list: {
         parameters: {
             query?: {
@@ -9683,6 +10374,319 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VitalSigns"];
+                };
+            };
+        };
+    };
+    coverage_approvals_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Only rows of this patient (id). */
+                patient?: string;
+                /** @description Only rows with this status. */
+                status?: string;
+                step?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedApprovalList"];
+                };
+            };
+        };
+    };
+    coverage_approvals_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ApprovalRequestRequest"];
+                "multipart/form-data": components["schemas"]["ApprovalRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Approval"];
+                };
+            };
+        };
+    };
+    coverage_approvals_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Approval"];
+                };
+            };
+        };
+    };
+    coverage_approvals_decline_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeclineRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DeclineRequest"];
+                "multipart/form-data": components["schemas"]["DeclineRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Approval"];
+                };
+            };
+        };
+    };
+    coverage_approvals_steps_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepInfo"][];
+                };
+            };
+        };
+    };
+    coverage_memberships_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Only rows of this patient (id). */
+                patient?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedMembershipList"];
+                };
+            };
+        };
+    };
+    coverage_memberships_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrolRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EnrolRequest"];
+                "multipart/form-data": components["schemas"]["EnrolRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Membership"];
+                };
+            };
+        };
+    };
+    coverage_memberships_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Membership"];
+                };
+            };
+        };
+    };
+    coverage_memberships_end_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReasonRequest"];
+                "multipart/form-data": components["schemas"]["ReasonRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Membership"];
+                };
+            };
+        };
+    };
+    coverage_memberships_reinstate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Membership"];
+                };
+            };
+        };
+    };
+    coverage_memberships_suspend_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReasonRequest"];
+                "multipart/form-data": components["schemas"]["ReasonRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Membership"];
+                };
+            };
+        };
+    };
+    coverage_memberships_verify_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["VerifyMembershipRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["VerifyMembershipRequest"];
+                "multipart/form-data": components["schemas"]["VerifyMembershipRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Membership"];
+                };
+            };
+        };
+    };
+    coverage_memberships_summary_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Only rows of this patient (id). */
+                patient?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoverageSummary"];
                 };
             };
         };
@@ -11455,6 +12459,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Drug"];
+                };
+            };
+        };
+    };
+    pharmacy_drugs_load_starter_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StarterDrugsLoaded"];
                 };
             };
         };

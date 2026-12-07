@@ -54,6 +54,7 @@ describe("visibleNav", () => {
       "Formulary",
       "Users and roles",
       "Facilities and departments",
+      "Clinical terms",
       "Break-glass review",
       "Audit log",
       "Data requests",

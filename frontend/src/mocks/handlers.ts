@@ -7,6 +7,7 @@ import { authHandlers } from "./auth";
 import { billingHandlers } from "./billing";
 import { chartHandlers } from "./chart";
 import { claimHandlers } from "./claims";
+import { coverageHandlers } from "./coverage";
 import { dashboardHandlers } from "./dashboard";
 import { dataRequestHandlers } from "./data-requests";
 import { diagnosticsHandlers } from "./diagnostics";
@@ -21,6 +22,7 @@ import { pharmacyHandlers } from "./pharmacy";
 import { portalHandlers } from "./portal";
 import { staffHandlers } from "./staff";
 import { stockHandlers } from "./stock";
+import { termHandlers } from "./terms";
 
 /**
  * Mock API handlers, shaped like the OpenAPI schema (src/lib/schema.d.ts).
@@ -37,6 +39,7 @@ export const handlers: HttpHandler[] = [
   ...billingHandlers,
   ...claimHandlers,
   ...chartHandlers,
+  ...coverageHandlers,
   ...dashboardHandlers,
   ...dataRequestHandlers,
   ...diagnosticsHandlers,
@@ -51,4 +54,5 @@ export const handlers: HttpHandler[] = [
   ...pharmacyHandlers,
   ...staffHandlers,
   ...stockHandlers,
+  ...termHandlers,
 ];

@@ -14,6 +14,7 @@ from apps.core.policy import Action
 
 from .. import services
 from ..models import (
+    ClinicalTerm,
     ConsultationNote,
     Diagnosis,
     Encounter,
@@ -182,7 +183,7 @@ class LoincCodeList(generics.ListAPIView):
     pagination_class = None
 
 
-@extend_schema(parameters=[query("q")])
+@extend_schema(parameters=[query("q"), query("common")])
 class Icd10CodeList(generics.ListAPIView):
     """Reference data: ICD-10 code search (``?q=``). No tenant data."""
 
@@ -194,4 +195,44 @@ class Icd10CodeList(generics.ListAPIView):
         queryset = Icd10Code.objects.all()
         if query:
             queryset = queryset.filter(Q(code__istartswith=query) | Q(display__icontains=query))
+        if self.request.query_params.get("common") == "true":
+            queryset = queryset.filter(common=True)
         return queryset
+
+
+@list_filters("category", "q", "active")
+class ClinicalTermViewSet(TenantModelViewSet):
+    """The phrases doctors pick for complaints, findings, history, procedures and advice.
+
+    A tenant that has none yet gets the built-in list the first time it is read.
+    """
+
+    model = ClinicalTerm
+    policy_resource = "clinical.term"
+    policy_actions = {"load_starter": Action.CREATE}
+    serializer_class = s.ClinicalTermSerializer
+    http_method_names = ["get", "post", "patch", "head", "options"]
+
+    def get_base_queryset(self):
+        queryset = super().get_base_queryset()
+        params = self.request.query_params
+        if params.get("category"):
+            queryset = queryset.filter(category=params["category"])
+        if params.get("q"):
+            queryset = queryset.filter(term__icontains=params["q"])
+        # Doctors see the terms in use; the admin screen asks for all with ``active=all``.
+        if self.action == "list" and params.get("active") != "all":
+            queryset = queryset.filter(active=True)
+        return queryset
+
+    def list(self, request, *args, **kwargs):
+        services.ensure_starter_terms()
+        return super().list(request, *args, **kwargs)
+
+    @extend_schema(request=None, responses=s.StarterLoadedSerializer)
+    @action(detail=False, methods=["post"], url_path="load-starter")
+    def load_starter(self, request):
+        """Add any built-in terms this organisation does not have yet."""
+        with transaction.atomic():
+            added = services.load_starter_terms()
+        return Response({"added": added})

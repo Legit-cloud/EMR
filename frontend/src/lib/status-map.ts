@@ -311,3 +311,19 @@ export const LEAVE_STATUS: Record<Schemas["LeaveStatusEnum"], StatusSpec> = {
   rejected: { label: "Rejected", tone: "pink", icon: XCircle },
   cancelled: { label: "Cancelled", tone: "grey", icon: Minus },
 };
+
+/** Where the payer's approval for a step of a covered patient's care stands. */
+export const APPROVAL_STATE: Record<Schemas["StepState"]["state"], StatusSpec> = {
+  approved: { label: "Approved", tone: "green", icon: CheckCircle },
+  emergency: { label: "Emergency, code to follow", tone: "amber", icon: Siren },
+  overridden: { label: "Overridden, patient pays", tone: "purple", icon: Scales },
+  pending: { label: "Waiting for the payer", tone: "sky", icon: Hourglass },
+  missing: { label: "Not yet approved", tone: "pink", icon: WarningCircle },
+};
+
+export const MEMBERSHIP_STATUS: Record<Schemas["MembershipStatusEnum"], StatusSpec> = {
+  verified: { label: "Verified", tone: "green", icon: CheckCircle },
+  pending: { label: "Not yet verified", tone: "amber", icon: Hourglass },
+  suspended: { label: "Suspended", tone: "pink", icon: Prohibit },
+  ended: { label: "Ended", tone: "grey", icon: Minus },
+};
