@@ -270,6 +270,14 @@ export function RegistrationWizard({ open, onOpenChange, canRecordAllergies }: P
                   error={formState.errors.national_id?.message}
                 />
               </div>
+              <Input
+                label="Hospital number"
+                optional
+                autoComplete="off"
+                hint="The number your hospital already uses for this patient."
+                {...register("hospital_number")}
+                error={formState.errors.hospital_number?.message}
+              />
               <Controller
                 control={control}
                 name="sex"

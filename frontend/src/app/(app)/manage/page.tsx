@@ -130,7 +130,7 @@ export default function ManageUsersPage() {
                   </span>
                 )}
                 <span className="ml-auto flex gap-2">
-                  {user.is_active && (
+                  {user.is_active && own.length === 0 && (
                     <Button variant="secondary" onClick={() => setAssigning(user)}>
                       Add role
                     </Button>

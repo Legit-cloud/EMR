@@ -120,6 +120,7 @@ class PatientViewSet(ChartViewSetMixin, TenantModelViewSet):
             key = name_key(query)
             queryset = queryset.filter(
                 Q(mrn__iexact=query)
+                | Q(hospital_number__iexact=query)
                 | Q(phone=query)
                 | Q(first_name_key__icontains=key)
                 | Q(last_name_key__icontains=key)

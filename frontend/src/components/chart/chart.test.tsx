@@ -25,7 +25,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(nav.search),
 }));
 
-type Who = "doctor" | "admin" | "pharmacist";
+type Who = "doctor" | "admin" | "pharmacist" | "lab" | "director";
 
 const PEOPLE: Record<Who, { signedIn: string; me: Schemas["Me"] }> = {
   doctor: { signedIn: "ada.doctor", me: MOCK_USERS["ada.doctor"] },
@@ -36,6 +36,15 @@ const PEOPLE: Record<Who, { signedIn: string; me: Schemas["Me"] }> = {
       ...MOCK_USERS["tunde.desk"],
       roles: ["pharmacist"],
       assignments: [{ role: "pharmacist", facility: null, department: null }],
+    },
+  },
+  lab: { signedIn: "kemi.lab", me: MOCK_USERS["kemi.lab"] },
+  director: {
+    signedIn: "tunde.desk",
+    me: {
+      ...MOCK_USERS["tunde.desk"],
+      roles: ["clinical_director"],
+      assignments: [{ role: "clinical_director", facility: null, department: null }],
     },
   },
 };
@@ -499,5 +508,28 @@ describe("access", () => {
         name: "You do not have access to this patient's record",
       }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("tabs only doctors may open", () => {
+  it.each(["admin", "pharmacist", "lab", "director"] as const)(
+    "shows no Notes or Tests and scans tab to a %s",
+    async (who) => {
+      renderChart(who);
+      await heading();
+      const names = within(screen.getByRole("tablist", { name: "Patient chart" }))
+        .getAllByRole("tab")
+        .map((t) => t.textContent);
+      expect(names).not.toContain("Notes");
+      expect(names).not.toContain("Tests and scans");
+    },
+  );
+
+  it("sends a link to a doctors-only tab to the overview for anyone else", async () => {
+    nav.search = "tab=notes";
+    renderChart("pharmacist");
+    await heading();
+    expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+    nav.search = "";
   });
 });

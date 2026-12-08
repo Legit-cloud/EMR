@@ -182,7 +182,12 @@ def _open_leave(staff, start, end, exclude=None):
 @transaction.atomic
 def request_leave(user, *, leave_type, start_date, end_date, note: str = ""):
     """A staff member asks for time off for themselves."""
-    profile = _profile_of(user)
+    # Anyone on the staff list may ask for leave; a profile is made for a user who has none yet.
+    roles = accounts.roles_of(user.pk)
+    clinical = next((r for r in roles if r in _STAFF_TYPE_OF_ROLE), None)
+    profile = ensure_profile(user, clinical)
+    if profile is None or roles == {str(Role.PATIENT)}:
+        raise LeaveRefused("Patients cannot request leave.")
     if end_date < start_date:
         raise LeaveRefused("The last day cannot be before the first day.")
     if start_date < timezone.localdate():

@@ -8,7 +8,7 @@ export function Button({
   ...props
 }: React.ComponentProps<"button"> & { variant?: "primary" | "secondary" | "danger" }) {
   const styles = {
-    primary: "bg-teal-700 text-white hover:bg-teal-800 disabled:bg-slate-400",
+    primary: "bg-blue-600 text-white hover:bg-blue-700 disabled:bg-slate-400",
     secondary: "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50",
     danger: "bg-red-700 text-white hover:bg-red-800",
   }[variant];
@@ -16,7 +16,7 @@ export function Button({
     <button
       type="button"
       {...props}
-      className={`min-h-11 rounded-md px-4 py-2 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed ${styles} ${props.className ?? ""}`}
+      className={`min-h-11 rounded-md px-4 py-2 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed ${styles} ${props.className ?? ""}`}
     >
       {children}
     </button>

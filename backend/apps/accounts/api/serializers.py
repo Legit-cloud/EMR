@@ -121,6 +121,20 @@ class RoleAssignmentSerializer(serializers.ModelSerializer):
         model = RoleAssignment
         fields = ["id", "user", "role", "facility", "department"]
 
+    def validate(self, attrs):
+        # One role per person: to change it, remove the current one first.
+        user = attrs.get("user")
+        if user is not None:
+            current = RoleAssignment.objects.filter(user=user).first()
+            if current is not None:
+                raise serializers.ValidationError(
+                    {
+                        "user": f"This person already has the {current.get_role_display()} role. "
+                        "Remove it before giving another."
+                    }
+                )
+        return attrs
+
 
 class BreakGlassRequestSerializer(serializers.Serializer):
     resource = serializers.CharField(max_length=100)
