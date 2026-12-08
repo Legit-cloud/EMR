@@ -24,6 +24,7 @@ type Payload = {
   date_of_birth?: string;
   phone?: string;
   national_id?: string;
+  hospital_number?: string;
 };
 
 /**
@@ -160,6 +161,8 @@ function DecisionDialog({
           <dd>{p.phone || "—"}</dd>
           <dt className="font-medium">National ID</dt>
           <dd>{p.national_id || "—"}</dd>
+          <dt className="font-medium">Hospital number</dt>
+          <dd>{p.hospital_number || "—"}</dd>
         </dl>
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm font-semibold">Decision</legend>

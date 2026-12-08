@@ -37,6 +37,7 @@ function makeRow(i: number): Row {
     date_of_birth: `${1950 + ((i * 7) % 55)}-${String((i % 12) + 1).padStart(2, "0")}-15`,
     sex,
     national_id: "",
+    hospital_number: "",
     phone: i % 3 === 0 ? "" : `+23480355501${String(i).padStart(2, "0")}`,
     email: "",
     email_reminders: true,

@@ -6956,6 +6956,7 @@ export interface components {
             active?: boolean;
         };
         PatchedPatientRequest: {
+            hospital_number?: string;
             first_name?: string;
             middle_name?: string;
             last_name?: string;
@@ -7054,6 +7055,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly mrn: string;
+            hospital_number?: string;
             first_name: string;
             middle_name?: string;
             last_name: string;
@@ -7088,6 +7090,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly mrn: string;
+            readonly hospital_number: string;
             readonly first_name: string;
             readonly middle_name: string;
             readonly last_name: string;
@@ -7129,6 +7132,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly mrn: string;
+            hospital_number?: string;
             first_name: string;
             middle_name?: string;
             last_name: string;
@@ -7157,6 +7161,7 @@ export interface components {
          *     duplicate review and is created later.
          */
         PatientRegistrationRequest: {
+            hospital_number?: string;
             first_name: string;
             middle_name?: string;
             last_name: string;

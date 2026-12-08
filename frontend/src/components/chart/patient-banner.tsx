@@ -8,6 +8,7 @@ import { ageLabel, formatDate, humanise } from "@/lib/format";
 import { PATIENT_STATUS } from "@/lib/status-map";
 
 import { AllergyPills } from "./allergy-pills";
+import { HospitalNumber } from "./hospital-number";
 
 type Props = {
   patient: Schemas["Patient"];
@@ -44,6 +45,7 @@ export function PatientBanner({ patient, allergies, notice }: Props) {
             {patient.mrn}
           </dd>
         </dl>
+        <HospitalNumber patient={patient} />
         <StatusPill status={PATIENT_STATUS[patient.status]} />
         <div className="ml-auto min-w-0">
           {allergies === undefined ? (

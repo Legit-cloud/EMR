@@ -84,7 +84,12 @@ export function patientColumns(): Column<PatientRow>[] {
       id: "mrn",
       header: "MRN",
       sortKey: "mrn",
-      cell: (p) => <span className="text-small font-mono whitespace-nowrap">{p.mrn}</span>,
+      cell: (p) => (
+        <span className="text-small font-mono whitespace-nowrap">
+          {p.mrn}
+          {p.hospital_number && <span className="text-ink-500 block">{p.hospital_number}</span>}
+        </span>
+      ),
     },
     {
       id: "age",

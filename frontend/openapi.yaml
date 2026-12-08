@@ -13743,6 +13743,9 @@ components:
     PatchedPatientRequest:
       type: object
       properties:
+        hospital_number:
+          type: string
+          maxLength: 32
         first_name:
           type: string
           minLength: 1
@@ -13958,6 +13961,9 @@ components:
         mrn:
           type: string
           readOnly: true
+        hospital_number:
+          type: string
+          maxLength: 32
         first_name:
           type: string
           maxLength: 100
@@ -14059,6 +14065,9 @@ components:
         mrn:
           type: string
           readOnly: true
+        hospital_number:
+          type: string
+          readOnly: true
         first_name:
           type: string
           readOnly: true
@@ -14139,6 +14148,7 @@ components:
       - email
       - email_reminders
       - first_name
+      - hospital_number
       - id
       - last_name
       - last_visit
@@ -14176,6 +14186,9 @@ components:
         mrn:
           type: string
           readOnly: true
+        hospital_number:
+          type: string
+          maxLength: 32
         first_name:
           type: string
           maxLength: 100
@@ -14252,6 +14265,9 @@ components:
         Allergies travel with a held registration, so they are not lost if it goes to
         duplicate review and is created later.
       properties:
+        hospital_number:
+          type: string
+          maxLength: 32
         first_name:
           type: string
           minLength: 1

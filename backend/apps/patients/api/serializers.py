@@ -5,6 +5,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.core.api.fields import TenantPrimaryKeyRelatedField
+from apps.core.models import RecordState
 
 from ..models import (
     Allergy,
@@ -17,7 +18,7 @@ from ..models import (
     PatientStatus,
     ReviewStatus,
 )
-from ..normalize import clean_name, normalize_phone
+from ..normalize import clean_hospital_number, clean_name, normalize_phone
 
 # First bytes of each allowed file type; the declared type alone is not trusted.
 _SIGNATURES = {
@@ -40,6 +41,7 @@ class PatientSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "mrn",
+            "hospital_number",
             "first_name",
             "middle_name",
             "last_name",
@@ -65,6 +67,16 @@ class PatientSerializer(serializers.ModelSerializer):
         if value:
             for validator in Patient._meta.get_field("first_name").validators:
                 validator(value)
+        return value
+
+    def validate_hospital_number(self, value):
+        value = clean_hospital_number(value)
+        if value:
+            others = Patient.objects.filter(hospital_number=value, record_state=RecordState.ACTIVE)
+            if self.instance is not None:
+                others = others.exclude(pk=self.instance.pk)
+            if others.exists():
+                raise serializers.ValidationError("Another patient already has this number.")
         return value
 
     def validate_national_id(self, value):

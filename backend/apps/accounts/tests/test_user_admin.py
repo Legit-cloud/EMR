@@ -53,6 +53,12 @@ def test_users_cannot_be_deleted(admin, user_a):
     assert admin.delete(f"{USERS}{user_a.id}/").status_code == 405
 
 
+@pytest.fixture
+def newcomer(make_user, tenant_a):
+    """Someone with no role yet: a person holds only one."""
+    return make_user("newcomer", tenant_a)
+
+
 def test_other_roles_cannot_manage_users(signed_in, user_a, make_user, tenant_a):
     assert signed_in(user_a).get(USERS).status_code == 403
     hr = signed_in(make_user("hr", tenant_a, [Role.HR]))
@@ -60,18 +66,18 @@ def test_other_roles_cannot_manage_users(signed_in, user_a, make_user, tenant_a)
     assert hr.post(USERS, {"username": "x"}, format="json").status_code == 403
 
 
-def test_tenant_admin_assigns_roles_with_attributes(admin, user_a, tenant_a, as_tenant):
+def test_tenant_admin_assigns_roles_with_attributes(admin, newcomer, tenant_a, as_tenant):
     with as_tenant(tenant_a):
         facility = Facility.objects.create(name="Main", code="main")
         dept = Department.objects.create(facility=facility, name="Cardiology")
     response = admin.post(
         ASSIGNMENTS,
-        {"user": str(user_a.id), "role": "nurse", "department": str(dept.id)},
+        {"user": str(newcomer.id), "role": "nurse", "department": str(dept.id)},
         format="json",
     )
     assert response.status_code == 201
     with as_tenant(tenant_a):
-        assignment = RoleAssignment.objects.get(user=user_a, role=Role.NURSE)
+        assignment = RoleAssignment.objects.get(user=newcomer, role=Role.NURSE)
     assert assignment.facility_id == facility.id  # filled in from the department
 
 
@@ -117,32 +123,50 @@ def test_an_invited_user_is_on_the_staff_list(admin, tenant_a, as_tenant):
     assert str(profile.user_id) in listed
 
 
-def test_giving_a_clinical_role_sets_the_staff_type(admin, user_a, tenant_a, as_tenant):
+def test_giving_a_clinical_role_sets_the_staff_type(admin, newcomer, tenant_a, as_tenant):
     from apps.staff.models import StaffProfile, StaffType
 
-    admin.post(ASSIGNMENTS, {"user": str(user_a.id), "role": "nurse"}, format="json")
-    admin.post(ASSIGNMENTS, {"user": str(user_a.id), "role": "pharmacist"}, format="json")
+    admin.post(ASSIGNMENTS, {"user": str(newcomer.id), "role": "nurse"}, format="json")
     with as_tenant(tenant_a):
-        profiles = StaffProfile.objects.filter(user=user_a)
+        profiles = StaffProfile.objects.filter(user=newcomer)
         assert profiles.count() == 1
-        assert profiles.get().staff_type == StaffType.NURSE  # the first clinical role stays
+        assert profiles.get().staff_type == StaffType.NURSE
 
 
-def test_a_patient_is_not_staff(admin, user_a, tenant_a, as_tenant):
+def test_a_person_can_hold_only_one_role(admin, newcomer, tenant_a, as_tenant):
+    first = admin.post(ASSIGNMENTS, {"user": str(newcomer.id), "role": "nurse"}, format="json")
+    assert first.status_code == 201
+    second = admin.post(
+        ASSIGNMENTS, {"user": str(newcomer.id), "role": "pharmacist"}, format="json"
+    )
+    assert second.status_code == 400
+    assert "already has" in second.json()["error"]["details"]["user"][0]
+    with as_tenant(tenant_a):
+        assert list(
+            RoleAssignment.objects.filter(user=newcomer).values_list("role", flat=True)
+        ) == [Role.NURSE]
+    # Removing the role makes room for another.
+    assignment_id = first.json()["id"]
+    assert admin.delete(f"{ASSIGNMENTS}{assignment_id}/").status_code == 204
+    again = admin.post(ASSIGNMENTS, {"user": str(newcomer.id), "role": "pharmacist"}, format="json")
+    assert again.status_code == 201
+
+
+def test_a_patient_is_not_staff(admin, newcomer, tenant_a, as_tenant):
     from apps.staff.models import StaffProfile
 
-    admin.post(ASSIGNMENTS, {"user": str(user_a.id), "role": "patient"}, format="json")
+    admin.post(ASSIGNMENTS, {"user": str(newcomer.id), "role": "patient"}, format="json")
     with as_tenant(tenant_a):
-        assert not StaffProfile.objects.filter(user=user_a).exists()
+        assert not StaffProfile.objects.filter(user=newcomer).exists()
 
 
-def test_the_clinical_director_role_can_be_assigned(admin, user_a, tenant_a, as_tenant):
+def test_the_clinical_director_role_can_be_assigned(admin, newcomer, tenant_a, as_tenant):
     response = admin.post(
-        ASSIGNMENTS, {"user": str(user_a.id), "role": "clinical_director"}, format="json"
+        ASSIGNMENTS, {"user": str(newcomer.id), "role": "clinical_director"}, format="json"
     )
     assert response.status_code == 201
     with as_tenant(tenant_a):
-        assert RoleAssignment.objects.filter(user=user_a, role=Role.CLINICAL_DIRECTOR).exists()
+        assert RoleAssignment.objects.filter(user=newcomer, role=Role.CLINICAL_DIRECTOR).exists()
 
 
 def test_a_doctor_sees_no_consultation_fee_but_hr_does(admin, make_user, tenant_a, signed_in):

@@ -10,7 +10,13 @@ from django.utils import timezone
 
 from apps.core.models import SoftStateModel, TenantModel
 
-from .normalize import clean_name, name_key, validate_e164, validate_person_name
+from .normalize import (
+    clean_hospital_number,
+    clean_name,
+    name_key,
+    validate_e164,
+    validate_person_name,
+)
 
 
 class PatientStatus(models.TextChoices):
@@ -53,6 +59,9 @@ class MRNSequence(models.Model):
 
 class Patient(SoftStateModel):
     mrn = models.CharField("MRN", max_length=20, editable=False)
+    # The number the hospital already knows this patient by (a folder or card number). Optional,
+    # typed by staff; the MRN stays the system's own.
+    hospital_number = models.CharField(max_length=32, blank=True)
     first_name = models.CharField(max_length=100, validators=[validate_person_name])
     middle_name = models.CharField(max_length=100, blank=True)
     last_name = models.CharField(max_length=100, validators=[validate_person_name])
@@ -80,6 +89,11 @@ class Patient(SoftStateModel):
         ordering = ["last_name", "first_name"]
         constraints = [
             models.UniqueConstraint(fields=["tenant", "mrn"], name="patient_mrn_unique_per_tenant"),
+            models.UniqueConstraint(
+                fields=["tenant", "hospital_number"],
+                condition=~models.Q(hospital_number="") & models.Q(record_state="active"),
+                name="patient_hospital_number_unique",
+            ),
             models.CheckConstraint(
                 condition=~models.Q(status="deceased") | models.Q(deceased_at__isnull=False),
                 name="patient_deceased_needs_date",
@@ -121,6 +135,7 @@ class Patient(SoftStateModel):
         self.first_name = clean_name(self.first_name)
         self.middle_name = clean_name(self.middle_name)
         self.last_name = clean_name(self.last_name)
+        self.hospital_number = clean_hospital_number(self.hospital_number)
         self.first_name_key = name_key(self.first_name)
         self.last_name_key = name_key(self.last_name)
         if self._state.adding:

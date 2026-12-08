@@ -49,3 +49,8 @@ def normalize_phone(value: str) -> str:
 def validate_e164(value: str) -> None:
     if value and not E164_PATTERN.match(value):
         raise ValidationError("Enter a phone number in international format.", code="invalid_phone")
+
+
+def clean_hospital_number(value: str) -> str:
+    """The hospital's own patient number: single spaces, upper case, so it matches however typed."""
+    return " ".join((value or "").split()).upper()

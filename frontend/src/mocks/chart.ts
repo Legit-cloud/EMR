@@ -64,6 +64,7 @@ function fresh(): State {
       date_of_birth: "1985-06-01",
       sex: "female",
       national_id: "",
+      hospital_number: "",
       phone: "+2348031234567",
       email: "",
       address_line: "",

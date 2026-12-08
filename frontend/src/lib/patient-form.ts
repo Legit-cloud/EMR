@@ -69,6 +69,7 @@ export const identitySchema = z.object({
       "Date of birth is too far in the past.",
     ),
   sex: z.enum(["female", "male", "other", "unknown"]),
+  hospital_number: z.string().max(32, "Use 32 characters or fewer."),
   national_id: z
     .string()
     .max(32, "Use 32 characters or fewer.")
@@ -157,6 +158,7 @@ export const EMPTY_REGISTRATION: RegistrationValues = {
   date_of_birth: "",
   sex: "unknown",
   national_id: "",
+  hospital_number: "",
   phone_country: DEFAULT_COUNTRY,
   phone_local: "",
   email: "",
@@ -177,7 +179,15 @@ export const EMPTY_ALLERGY: RegistrationValues["allergies"][number] = {
 
 /** The form fields on each step, so Next can validate just that step. */
 export const STEP_FIELDS = [
-  ["first_name", "middle_name", "last_name", "date_of_birth", "sex", "national_id"],
+  [
+    "first_name",
+    "middle_name",
+    "last_name",
+    "date_of_birth",
+    "sex",
+    "national_id",
+    "hospital_number",
+  ],
   ["phone_country", "phone_local", "email", "address_line", "city", "state", "country"],
   ["cover"],
   ["allergies"],
@@ -206,6 +216,7 @@ export function toRegistrationBody(
     date_of_birth: values.date_of_birth,
     sex: values.sex,
     national_id: values.national_id.trim(),
+    hospital_number: values.hospital_number.trim(),
     phone: buildPhone(dial, values.phone_local),
     email: values.email.trim(),
     address_line: values.address_line.trim(),
