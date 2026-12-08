@@ -1,0 +1,29 @@
+# Starter list of Nigerian payers: kind|code|name
+# A working list from general knowledge, NOT the official register. Check it against the current
+# NHIA list of accredited HMOs and your own contracts before using it for real patients.
+hmo|anchor|Anchor HMO
+hmo|avon|Avon HMO
+hmo|axa-mansard|AXA Mansard Health
+hmo|clearline|Clearline HMO
+hmo|dhml|Defence Health Maintenance Limited
+hmo|greenbay|Greenbay HMO
+hmo|hallmark|Hallmark HMO
+hmo|hygeia|Hygeia HMO
+hmo|ihms|International Health Management Services
+hmo|leadway|Leadway Health
+hmo|mediplan|Mediplan Healthcare
+hmo|metrohealth|Metrohealth HMO
+hmo|novo|Novo Health Africa
+hmo|police|Police Health Maintenance Limited
+hmo|princeton|Princeton Health
+hmo|redcare|Redcare HMO
+hmo|reliance|Reliance HMO
+hmo|ronsberger|Ronsberger Nigeria HMO
+hmo|sterling|Sterling Health HMO
+hmo|total-health|Total Health Trust
+hmo|uhi|United Healthcare International
+hmo|wellness|Wellness Health Management Services
+nhis|nhia|National Health Insurance Authority (NHIA)
+nhis|lashma|Lagos State Health Management Agency (Ilera Eko)
+nhis|fhis|FCT Health Insurance Scheme
+nhis|kadchma|Kaduna State Contributory Health Management Authority

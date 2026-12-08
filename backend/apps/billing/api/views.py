@@ -11,6 +11,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
+from apps.audit import services as audit
 from apps.core import policy
 from apps.core.api.mixins import TenantModelViewSet, TenantReadOnlyViewSet
 from apps.core.api.pagination import PageSizePagination
@@ -38,8 +39,19 @@ STATUSES = (PaymentStatus.UNPAID, PaymentStatus.PARTIALLY_PAID, PaymentStatus.PA
 class InsurerViewSet(TenantModelViewSet):
     model = Insurer
     policy_resource = "billing.insurer"
+    policy_actions = {"load_starter": Action.CREATE}
     serializer_class = s.InsurerSerializer
     http_method_names = ["get", "post", "patch", "head", "options"]
+
+    @extend_schema(request=None, responses=s.StarterInsurersLoadedSerializer)
+    @action(detail=False, methods=["post"], url_path="load-starter")
+    def load_starter(self, request):
+        """Add the built-in HMOs and schemes this hospital does not have yet."""
+        with transaction.atomic():
+            added = services.load_starter_insurers()
+            if added:
+                audit.record(action="create", resource="billing.insurer", request=request)
+        return Response({"added": added})
 
 
 # Sort fields the invoice table offers; a leading "-" reverses.

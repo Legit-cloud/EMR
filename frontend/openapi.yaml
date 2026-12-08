@@ -1159,6 +1159,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/Insurer'
           description: ''
+  /api/billing/insurers/load-starter/:
+    post:
+      operationId: billing_insurers_load_starter_create
+      description: Add the built-in HMOs and schemes this hospital does not have yet.
+      tags:
+      - billing
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StarterInsurersLoaded'
+          description: ''
   /api/billing/invoices/:
     get:
       operationId: billing_invoices_list
@@ -16277,6 +16293,13 @@ components:
         * `other_clinical` - Other clinical
         * `non_clinical` - Non-clinical
     StarterDrugsLoaded:
+      type: object
+      properties:
+        added:
+          type: integer
+      required:
+      - added
+    StarterInsurersLoaded:
       type: object
       properties:
         added:

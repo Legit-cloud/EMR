@@ -666,6 +666,23 @@ export interface paths {
         patch: operations["billing_insurers_partial_update"];
         trace?: never;
     };
+    "/api/billing/insurers/load-starter/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Add the built-in HMOs and schemes this hospital does not have yet. */
+        post: operations["billing_insurers_load_starter_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/billing/invoices/": {
         parameters: {
             query?: never;
@@ -7982,6 +7999,9 @@ export interface components {
         StarterDrugsLoaded: {
             added: number;
         };
+        StarterInsurersLoaded: {
+            added: number;
+        };
         StarterLoaded: {
             added: number;
         };
@@ -9136,6 +9156,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Insurer"];
+                };
+            };
+        };
+    };
+    billing_insurers_load_starter_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StarterInsurersLoaded"];
                 };
             };
         };
