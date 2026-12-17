@@ -30,10 +30,11 @@ class AuthThrottleMixin:
 
 
 class LoginView(AuthThrottleMixin, APIView):
-    """Sign in with the password, then the one-time code emailed to the account.
+    """Sign in with the password, then the code from the authenticator app.
 
-    A request without ``otp_token`` emails a code and answers ``mfa_required``; send the same
-    credentials again with the code. Session or bearer token."""
+    Without ``otp_token`` the answer is ``mfa_required``, or ``mfa_setup_required`` with the QR
+    code on a first sign-in; send the same credentials again with the code. A recovery code works
+    in place of an app code. Session or bearer token."""
 
     authentication_classes = []
     permission_classes = [permissions.AllowAny]
@@ -45,10 +46,12 @@ class LoginView(AuthThrottleMixin, APIView):
         if data.validated_data["mode"] == "session":
             # Session sign-in sets a cookie, so it must carry the CSRF token (login CSRF).
             SessionAuthentication().enforce_csrf(request._request)
-        user, raw_token = services.sign_in(request, **data.validated_data)
+        user, raw_token, recovery_codes = services.sign_in(request, **data.validated_data)
         body = {"user_id": str(user.pk)}
         if raw_token:
             body["token"] = raw_token
+        if recovery_codes:
+            body["recovery_codes"] = recovery_codes
         return Response(body)
 
 
@@ -88,6 +91,19 @@ class MeView(APIView):
             "mfa_enabled": selectors.confirmed_device(user) is not None,
         }
         return Response(s.MeSerializer(user, context=context).data)
+
+
+class StepUpView(AuthThrottleMixin, APIView):
+    """Confirm the signed-in user's code again so risky actions are allowed for a while."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    @extend_schema(request=s.StepUpSerializer, responses={204: None})
+    def post(self, request):
+        data = s.StepUpSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.step_up(request, otp_token=data.validated_data["otp_token"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class PasswordResetRequestView(AuthThrottleMixin, APIView):
@@ -189,7 +205,12 @@ class UserViewSet(TenantModelViewSet):
 
     model = User
     policy_resource = "accounts.user"
-    policy_actions = {"deactivate": Action.UPDATE, "roles": Action.VIEW}
+    policy_actions = {
+        "deactivate": Action.UPDATE,
+        "roles": Action.VIEW,
+        "reset_authenticator": Action.UPDATE,
+    }
+    step_up_actions = {"create", "partial_update", "deactivate", "reset_authenticator"}
     serializer_class = s.UserSerializer
     http_method_names = ["get", "post", "patch", "head", "options"]
 
@@ -219,6 +240,15 @@ class UserViewSet(TenantModelViewSet):
         return Response(selectors.role_catalogue())
 
     @extend_schema(request=None, responses=s.UserSerializer)
+    @action(detail=True, methods=["post"], url_path="reset-authenticator")
+    def reset_authenticator(self, request, pk=None):
+        """For a lost phone: they set up a new authenticator at their next sign-in."""
+        user = self.get_object()
+        services.reset_authenticator(user)
+        self.audit_write(Action.UPDATE, user, ["authenticator"])
+        return Response(s.UserSerializer(user).data)
+
+    @extend_schema(request=None, responses=s.UserSerializer)
     @action(detail=True, methods=["post"])
     def deactivate(self, request, pk=None):
         user = self.get_object()
@@ -230,6 +260,7 @@ class UserViewSet(TenantModelViewSet):
 class RoleAssignmentViewSet(TenantModelViewSet):
     model = RoleAssignment
     policy_resource = "accounts.roleassignment"
+    step_up_actions = {"create", "destroy"}
     serializer_class = s.RoleAssignmentSerializer
     http_method_names = ["get", "post", "delete", "head", "options"]
 

@@ -11,10 +11,11 @@ from apps.core.api.mixins import TenantModelViewSet
 from apps.core.api.pagination import PageSizePagination
 from apps.core.api.schema import list_filters, query
 from apps.core.policy import Action
+from apps.core.roles import Role
 from apps.patients import selectors as patients
 
 from .. import services
-from ..models import Appointment, AvailabilityWindow
+from ..models import Appointment, AppointmentStatus, AvailabilityWindow
 from . import serializers as s
 
 
@@ -47,6 +48,21 @@ class AvailabilityWindowViewSet(TenantModelViewSet):
         if end := _time_param(self.request, "to"):
             queryset = queryset.filter(start_at__lt=end)
         return queryset
+
+
+# What a person at the front desk may do to an appointment: arrive, confirm, cancel or mark a
+# no-show. Starting or finishing a consultation is clinical (it opens the record and raises the
+# fee), so it stays with doctors and nurses. A person with a clinical or administrator role as well
+# keeps what that role allows.
+FRONT_DESK_STATUSES = frozenset(
+    {
+        AppointmentStatus.CONFIRMED,
+        AppointmentStatus.CHECKED_IN,
+        AppointmentStatus.CANCELLED,
+        AppointmentStatus.NO_SHOW,
+    }
+)
+BEYOND_FRONT_DESK = frozenset({Role.DOCTOR, Role.NURSE, Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR})
 
 
 @list_filters("patient", "physician", "status", "date", "series_id", "from", "to", "page_size")
@@ -119,6 +135,15 @@ class AppointmentViewSet(TenantModelViewSet):
         appointment = self.get_object()
         data = s.AppointmentStatusChangeSerializer(data=request.data)
         data.is_valid(raise_exception=True)
+        roles = policy.subject_for(request.user, request.tenant_id).roles
+        if (
+            Role.FRONT_DESK in roles
+            and not roles & BEYOND_FRONT_DESK
+            and data.validated_data["status"] not in FRONT_DESK_STATUSES
+        ):
+            raise PermissionDenied(
+                "The front desk checks patients in; a doctor or nurse starts the consultation."
+            )
         with transaction.atomic():
             appointment = services.change_status(appointment, **data.validated_data)
             self.audit_write(Action.UPDATE, appointment, ["status"])

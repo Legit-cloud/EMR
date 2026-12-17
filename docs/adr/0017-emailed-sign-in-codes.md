@@ -1,7 +1,7 @@
 # 17. Emailed one-time codes replace the authenticator app
 
 Date: 2026-10-21
-Status: Accepted (pending security review)
+Status: Superseded by ADR 0030 (authenticator app)
 
 ## Context
 

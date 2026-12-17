@@ -145,12 +145,14 @@ describe("verify page", () => {
     expect(nav.replace).not.toHaveBeenCalled();
   });
 
-  it("goes to the onboarding questions on the right code", async () => {
+  it("sends the new administrator to sign in, then on to the onboarding questions", async () => {
     nav.search = "email=ada@sunrise.example.test";
     show(<VerifyPage />);
     await userEvent.type(screen.getByLabelText("Verification code"), "123456");
     await userEvent.click(screen.getByRole("button", { name: "Verify and continue" }));
-    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/onboarding"));
+    await waitFor(() =>
+      expect(nav.replace).toHaveBeenCalledWith("/login?reason=created&next=%2Fonboarding"),
+    );
   });
 
   it("makes you wait before asking for another code", async () => {

@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -16,7 +17,7 @@ export type Seed = {
     | "hr"
     | "compliance"
     | "portal",
-    { username: string; email: string }
+    { username: string; email: string; otp_key: string }
   >;
   physician_id: string;
   patient: { id: string; name: string; mrn: string };
@@ -40,36 +41,17 @@ export function authFile(role: string): string {
   return path.join(__dirname, ".auth", `${role}.json`);
 }
 
-const MAILPIT = process.env.MAILPIT_URL ?? "http://localhost:8026";
-
-async function mailpit(pathAndQuery: string) {
-  const response = await fetch(`${MAILPIT}${pathAndQuery}`);
-  if (!response.ok) throw new Error(`Mailpit ${pathAndQuery}: ${response.status}`);
-  return response.json();
-}
-
-/** IDs of the messages already sent to an address, to tell a new sign-in code from an old one. */
-export async function mailIdsFor(email: string): Promise<Set<string>> {
-  const found = await mailpit(`/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`);
-  return new Set((found.messages ?? []).map((m: { ID: string }) => m.ID));
-}
-
 /**
- * The 6-digit sign-in code in the newest email to an address that is not in `before`.
- * The worker delivers the email after the sign-in request returns, so this waits for it.
+ * The 6-digit code an authenticator app would show right now for a key (RFC 6238: HMAC-SHA1,
+ * 30-second steps). The seed gives every test user a confirmed authenticator with a known key.
  */
-export async function emailedCode(email: string, before: Set<string>): Promise<string> {
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const found = await mailpit(`/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`);
-    const fresh = (found.messages ?? []).find((m: { ID: string }) => !before.has(m.ID));
-    if (fresh) {
-      const message = await mailpit(`/api/v1/message/${fresh.ID}`);
-      const match = /code is (\d{6})/.exec(message.Text ?? "");
-      if (match) return match[1];
-    }
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-  throw new Error(`No sign-in code arrived for ${email}`);
+export function authenticatorCode(hexKey: string, at = Date.now()): string {
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 30_000)));
+  const hash = createHmac("sha1", Buffer.from(hexKey, "hex")).update(counter).digest();
+  const offset = hash[hash.length - 1] & 0x0f;
+  const value = hash.readUInt32BE(offset) & 0x7fffffff;
+  return String(value % 1_000_000).padStart(6, "0");
 }
 
 /** Letters only (names reject digits), derived from the run id so each run is unique. */

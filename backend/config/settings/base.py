@@ -27,7 +27,8 @@ THIRD_PARTY_APPS = [
     "rest_framework",
     "drf_spectacular",
     "django_otp",
-    "django_otp.plugins.otp_email",
+    "django_otp.plugins.otp_totp",
+    "django_otp.plugins.otp_static",
 ]
 LOCAL_APPS = [
     "apps.core",
@@ -259,30 +260,17 @@ ICS_UID_DOMAIN = env("ICS_UID_DOMAIN", default="emr.local")
 
 # Accounts and access control (CLAUDE.md Section 7)
 API_TOKEN_TTL_MINUTES = env.int("API_TOKEN_TTL_MINUTES", default=12 * 60)
-# Set SIGNIN_CODE_REQUIRED=false to sign in with the password alone (no emailed code). Meant
-# as a temporary setting while the sign-in flow is being worked on; leave it on for real data.
+# Every account signs in with its password and a code from an authenticator app (ADR 0030), and
+# sets the app up on first sign-in. SIGNIN_CODE_REQUIRED=false turns the second step off; it
+# exists for local development only, never for real data.
 SIGNIN_CODE_REQUIRED = env.bool("SIGNIN_CODE_REQUIRED", default=True)
-# Sign-in codes are emailed after the password. How long a code works, and the minimum wait
-# before another one is sent to the same account.
-OTP_EMAIL_TOKEN_VALIDITY = env.int("OTP_EMAIL_TOKEN_VALIDITY", default=300)
-OTP_EMAIL_COOLDOWN_DURATION = env.int("OTP_EMAIL_COOLDOWN_DURATION", default=30)
-# Roles that must use MFA. Every other user gets a device on first sign-in, so in practice
-# everyone signs in with a code.
-MFA_REQUIRED_ROLES = env.list(
-    "MFA_REQUIRED_ROLES",
-    default=[
-        "tenant_admin",
-        "doctor",
-        "nurse",
-        "pharmacist",
-        "lab_technician",
-        "front_desk",
-        "billing_officer",
-        "finance",
-        "hr",
-        "compliance_officer",
-    ],
-)
+# The name the authenticator app shows beside the account.
+OTP_TOTP_ISSUER = env("OTP_TOTP_ISSUER", default="EMR")
+# After a code is confirmed, risky actions (roles, payments, marking records as errors) go
+# ahead for this many minutes before asking for a code again.
+STEP_UP_MINUTES = env.int("STEP_UP_MINUTES", default=10)
+# Recovery codes handed out when an authenticator is set up.
+RECOVERY_CODE_COUNT = 8
 # Least time between two payment reminders for one invoice.
 # Reminders go by email only, no sooner than this after the last one, and no more than the cap;
 # after that a person contacts the patient.

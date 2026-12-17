@@ -43,11 +43,13 @@ import {
   HOLDS_TIME,
   lagosDateOf,
   minutesOnDay,
+  FRONT_DESK_STATUSES,
   NEXT_STATUSES,
   reference,
 } from "@/lib/calendar";
 import { useAllergies, useInvoices, usePatient, useVisitRecords } from "@/lib/chart-queries";
 import { ageLabel, formatDate, formatMoney, humanise } from "@/lib/format";
+import { usePermissions } from "@/lib/permissions";
 import { APPOINTMENT_STATUS, PAYMENT_STATUS } from "@/lib/status-map";
 
 /** The time added by "Extend time". */
@@ -208,7 +210,14 @@ function VisitSection({
   const [editingReason, setEditingReason] = useState(false);
   const [reason, setReason] = useState(appointment.reason ?? "");
 
-  const next = NEXT_STATUSES[appointment.status];
+  const permissions = usePermissions();
+  // The front desk checks patients in; starting and finishing a consultation is clinical.
+  const frontDeskOnly =
+    permissions.hasRole("front_desk") &&
+    !permissions.hasRole("doctor", "nurse", "tenant_admin", "clinical_director");
+  const next = NEXT_STATUSES[appointment.status].filter(
+    (to) => !frontDeskOnly || FRONT_DESK_STATUSES.includes(to),
+  );
   const roomToExtend = canChange && canMove(appointment.status) && hasRoom(appointment, neighbours);
   const bill = invoices?.[0];
 

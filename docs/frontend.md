@@ -98,7 +98,7 @@ components. They have loading, no-access and error states but not the new look; 
 ## Smoke tests
 
 `pnpm e2e:smoke` runs the six flows that must work before anything ships (tag `@smoke`):
-sign in with the emailed code, register a patient, book an appointment, open a chart, sign a
+sign in with the authenticator code, register a patient, book an appointment, open a chart, sign a
 prescription through an allergy alert with an override reason, and record a payment. They are
 the same specs as the full suite, so they are written to run against a freshly seeded tenant.
 

@@ -187,10 +187,13 @@ def test_sec_02_unverified_token_is_refused_for_mfa_roles(token_client, make_use
     assert titles(token_client(doctor).get(RECORDS)) == ["r1", "r2", "r3"]
 
 
-def test_sec_02_mfa_role_list_is_configurable(signed_in, make_user, tenant_a, org, settings):
-    settings.MFA_REQUIRED_ROLES = []
-    doctor = make_user("doc", tenant_a, [Role.DOCTOR])
-    assert signed_in(doctor, mfa=False).get(RECORDS).status_code == 200
+def test_sec_02_every_role_needs_mfa_unless_the_second_step_is_off(
+    signed_in, make_user, tenant_a, org, settings
+):
+    clerk = make_user("clerk", tenant_a, [Role.DOCTOR])
+    assert signed_in(clerk, mfa=False).get(RECORDS).json()["error"]["code"] == "mfa_required"
+    settings.SIGNIN_CODE_REQUIRED = False
+    assert signed_in(clerk, mfa=False).get(RECORDS).status_code != 403
 
 
 # -- registration rules ------------------------------------------------------------

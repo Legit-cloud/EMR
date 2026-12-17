@@ -39,7 +39,7 @@ def code(response):
 def test_an_email_address_and_password_start_the_sign_in(api_client, make_user, tenant_a):
     make_user("ada.o", tenant_a, [Role.DOCTOR], email="Ada@Hospital.example.test")
     for typed in ("ada@hospital.example.test", "ADA@HOSPITAL.EXAMPLE.TEST", " ada.o "):
-        assert code(login(api_client, typed)) == "mfa_required", typed
+        assert code(login(api_client, typed)) == "mfa_setup_required", typed
 
 
 def test_a_wrong_password_or_unknown_email_is_refused_the_same_way(api_client, make_user, tenant_a):
@@ -54,7 +54,7 @@ def test_an_email_shared_by_two_accounts_signs_neither_in(
     make_user("one", tenant_a, [Role.DOCTOR], email="shared@example.test")
     make_user("two", tenant_b, [Role.DOCTOR], email="shared@example.test")
     assert code(login(api_client, "shared@example.test")) == "invalid_credentials"
-    assert code(login(api_client, "one")) == "mfa_required"
+    assert code(login(api_client, "one")) == "mfa_setup_required"
 
 
 def test_a_deactivated_account_cannot_sign_in_by_email(api_client, make_user, tenant_a):
@@ -104,7 +104,7 @@ def test_the_invited_person_can_then_sign_in_with_the_email(
     user = User.objects.get(email="dr.new@example.test")
     user.set_password(PASSWORD)
     user.save()
-    assert code(login(api_client, "dr.new@example.test")) == "mfa_required"
+    assert code(login(api_client, "dr.new@example.test")) == "mfa_setup_required"
 
 
 def test_an_invitation_cannot_give_the_patient_role_or_an_unknown_one(admin):

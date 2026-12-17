@@ -16,6 +16,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
+from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from apps.accounts.models import BreakGlassGrant, RoleAssignment
 from apps.billing import services as billing
@@ -68,6 +69,7 @@ class Command(BaseCommand):
     def _seed(self, run, password):
         tenant = Tenant.objects.create(name=f"E2E Clinic {run}", slug=f"e2e-{run}")
         users = {}
+        devices = {}
         for key, role in ROLES.items():
             user = get_user_model().objects.create_user(
                 username=f"e2e-{key}-{run}",
@@ -78,6 +80,9 @@ class Command(BaseCommand):
                 email=f"e2e-{key}-{run}@example.test",
             )
             users[key] = {"user": user, "role": role}
+            # Everyone signs in with an authenticator code; the key is written to the seed file so
+            # the browser tests can compute the same codes a phone would show.
+            devices[key] = TOTPDevice.objects.create(user=user, name="E2E", confirmed=True)
 
         doctor = users["doctor"]["user"]
         zone = ZoneInfo(settings.MRN_TIME_ZONE)
@@ -303,7 +308,11 @@ class Command(BaseCommand):
             "run": run,
             "password": password,
             "users": {
-                key: {"username": entry["user"].username, "email": entry["user"].email}
+                key: {
+                    "username": entry["user"].username,
+                    "email": entry["user"].email,
+                    "otp_key": devices[key].key,
+                }
                 for key, entry in users.items()
             },
             "physician_id": str(doctor.pk),

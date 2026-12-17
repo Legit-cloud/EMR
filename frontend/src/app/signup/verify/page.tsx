@@ -36,7 +36,8 @@ function VerifyForm() {
     if (!/^\d{6}$/.test(code)) return setError("Enter the 6-digit code from the email.");
     try {
       await verify.mutateAsync({ email, code });
-      router.replace("/onboarding");
+      // The new administrator signs in next and sets up the authenticator.
+      router.replace("/login?reason=created&next=%2Fonboarding");
     } catch (failure) {
       setError(signupMessage(failure));
       setCode("");

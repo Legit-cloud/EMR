@@ -1,17 +1,19 @@
-"""Sign-in with an emailed one-time code, bearer tokens, sign-out and password recovery."""
+"""Sign-in with an authenticator app and recovery codes, bearer tokens, sign-out and password
+recovery."""
 
 import re
 from datetime import timedelta
 
 import pytest
 from django.core import mail
-from django.utils import timezone
-from django_otp.plugins.otp_email.models import EmailDevice
+from django_otp.plugins.otp_static.models import StaticDevice
+from django_otp.plugins.otp_totp.models import TOTPDevice
 from rest_framework.test import APIClient
 
 from apps.accounts.models import ApiToken
 from apps.audit.models import AuditEntry
 from apps.core.roles import Role
+from tests.otp import code_for, current_code
 
 pytestmark = pytest.mark.django_db
 
@@ -22,22 +24,23 @@ RECORDS = "/test-api/records/"
 CREDENTIALS = {"username": "doc", "password": PASSWORD}
 
 
-@pytest.fixture
-def request_code(api_client, django_capture_on_commit_callbacks):
-    """Post the password alone, which emails a code, and return that code."""
+def error_code(response):
+    return response.json()["error"]["code"]
 
-    def request(client=None, credentials=CREDENTIALS):
-        with django_capture_on_commit_callbacks(execute=True):
-            response = (client or api_client).post(LOGIN, credentials, format="json")
-        assert response.json()["error"]["code"] == "mfa_required"
-        return re.search(r"\b(\d{6})\b", mail.outbox[-1].body).group(1)
 
-    return request
+def sign_in_with(client, code, **extra):
+    return client.post(LOGIN, {**CREDENTIALS, "otp_token": code, **extra}, format="json")
 
 
 @pytest.fixture
 def doctor(make_user, tenant_a):
     return make_user("doc", tenant_a, [Role.DOCTOR])
+
+
+@pytest.fixture
+def enrolled(doctor, otp_device):
+    """The doctor, with an authenticator already set up."""
+    return otp_device(doctor)
 
 
 # -- sign-in -----------------------------------------------------------------------
@@ -46,82 +49,120 @@ def doctor(make_user, tenant_a):
 def test_wrong_password_is_refused_and_audited(api_client, doctor):
     response = api_client.post(LOGIN, {"username": "doc", "password": "wrong"}, format="json")
     assert response.status_code == 401
-    assert response.json()["error"]["code"] == "invalid_credentials"
+    assert error_code(response) == "invalid_credentials"
     entry = AuditEntry.objects.get(action="login_failed")
     assert entry.details == {"username": "doc"}
     assert entry.outcome == "failed"
 
 
-def test_sign_in_needs_the_emailed_code_even_on_a_first_sign_in(api_client, doctor, request_code):
-    assert not EmailDevice.objects.filter(user=doctor).exists()
-    code = request_code()
-    assert mail.outbox[-1].to == ["doc@example.test"]
-    assert EmailDevice.objects.filter(user=doctor, confirmed=True).exists()
+def test_a_first_sign_in_asks_the_user_to_set_up_an_authenticator(api_client, doctor):
+    response = api_client.post(LOGIN, CREDENTIALS, format="json")
+    assert response.status_code == 401
+    assert error_code(response) == "mfa_setup_required"
+    details = response.json()["error"]["details"]
+    assert details["qr"].startswith("data:image/svg+xml")
+    assert len(details["secret"]) >= 16
+    pending = TOTPDevice.objects.get(user=doctor)
+    assert pending.confirmed is False
+    # Asking again shows the same secret, so the QR code on screen stays valid.
+    again = api_client.post(LOGIN, CREDENTIALS, format="json").json()["error"]["details"]
+    assert again["secret"] == details["secret"]
+    assert TOTPDevice.objects.filter(user=doctor).count() == 1
     # The password alone signs nobody in.
     assert api_client.get(ME).status_code in (401, 403)
 
-    response = api_client.post(LOGIN, {**CREDENTIALS, "otp_token": code}, format="json")
-    assert response.status_code == 200
+
+def test_the_first_correct_code_confirms_the_authenticator_and_gives_recovery_codes(
+    api_client, doctor
+):
+    api_client.post(LOGIN, CREDENTIALS, format="json")
+    response = sign_in_with(api_client, code_for(doctor, confirmed=False))
+    assert response.status_code == 200, response.json()
+    recovery = response.json()["recovery_codes"]
+    assert len(recovery) == 8 and len(set(recovery)) == 8
+    assert TOTPDevice.objects.get(user=doctor).confirmed is True
+    assert StaticDevice.objects.get(user=doctor).token_set.count() == 8
+    assert api_client.get(RECORDS).status_code == 200
+    assert AuditEntry.objects.filter(action="mfa_confirm", actor_id=doctor.pk).exists()
+
+
+def test_a_wrong_code_during_set_up_signs_nobody_in(api_client, doctor):
+    api_client.post(LOGIN, CREDENTIALS, format="json")
+    response = sign_in_with(api_client, "000000")
+    assert error_code(response) == "invalid_otp"
+    assert TOTPDevice.objects.get(user=doctor).confirmed is False
+    assert not StaticDevice.objects.filter(user=doctor).exists()
+    assert api_client.get(RECORDS).status_code in (401, 403)
+
+
+def test_later_sign_ins_ask_for_the_code_and_never_show_the_set_up_again(
+    api_client, doctor, enrolled
+):
+    response = api_client.post(LOGIN, CREDENTIALS, format="json")
+    assert error_code(response) == "mfa_required"
+    assert "qr" not in response.json()["error"]["details"]
+    signed = sign_in_with(api_client, current_code(enrolled))
+    assert signed.status_code == 200
+    assert "recovery_codes" not in signed.json()
     assert api_client.get(RECORDS).status_code == 200
     entry = AuditEntry.objects.get(action="login", actor_id=doctor.pk)
-    assert entry.details["mfa"] is True
+    assert entry.details["mfa"] is True and entry.details["recovery_code"] is False
 
 
-def test_a_wrong_code_is_refused_and_audited(api_client, doctor, request_code):
-    request_code()
-    response = api_client.post(LOGIN, {**CREDENTIALS, "otp_token": "000000"}, format="json")
+def test_a_code_typed_with_a_space_is_accepted(api_client, doctor, enrolled):
+    code = current_code(enrolled)
+    assert sign_in_with(api_client, f"{code[:3]} {code[3:]}").status_code == 200
+
+
+def test_a_wrong_code_is_refused_and_audited(api_client, doctor, enrolled):
+    response = sign_in_with(api_client, "000000")
     assert response.status_code == 401
-    assert response.json()["error"]["code"] == "invalid_otp"
+    assert error_code(response) == "invalid_otp"
     assert AuditEntry.objects.filter(action="login_failed", reason="invalid_otp").exists()
     assert api_client.get(RECORDS).status_code in (401, 403)
 
 
-def test_a_code_works_once(api_client, doctor, request_code):
-    code = request_code()
-    signed = {**CREDENTIALS, "otp_token": code}
-    assert api_client.post(LOGIN, signed, format="json").status_code == 200
-    again = APIClient().post(LOGIN, signed, format="json")
-    assert again.json()["error"]["code"] == "invalid_otp"
+def test_a_code_works_once(api_client, doctor, enrolled):
+    code = current_code(enrolled)
+    assert sign_in_with(api_client, code).status_code == 200
+    assert error_code(sign_in_with(APIClient(), code)) == "invalid_otp"
 
 
-def test_an_expired_code_is_refused(api_client, doctor, request_code):
-    code = request_code()
-    EmailDevice.objects.filter(user=doctor).update(
-        valid_until=timezone.now() - timedelta(seconds=1)
-    )
-    response = api_client.post(LOGIN, {**CREDENTIALS, "otp_token": code}, format="json")
-    assert response.json()["error"]["code"] == "invalid_otp"
-
-
-def test_a_second_request_inside_the_cooldown_sends_no_new_code(
-    api_client, doctor, request_code, settings, django_capture_on_commit_callbacks
-):
-    settings.OTP_EMAIL_COOLDOWN_DURATION = 60
-    code = request_code()
-    with django_capture_on_commit_callbacks(execute=True):
-        api_client.post(LOGIN, CREDENTIALS, format="json")
-    assert len(mail.outbox) == 1
-    # The earlier code still works.
-    response = api_client.post(LOGIN, {**CREDENTIALS, "otp_token": code}, format="json")
+def test_a_recovery_code_signs_in_once_and_is_audited(api_client, doctor):
+    api_client.post(LOGIN, CREDENTIALS, format="json")
+    first = sign_in_with(api_client, code_for(doctor, confirmed=False)).json()
+    recovery = first["recovery_codes"][0]
+    other = APIClient()
+    response = sign_in_with(other, recovery.upper())
     assert response.status_code == 200
+    assert other.get(RECORDS).status_code == 200
+    entry = AuditEntry.objects.filter(action="login", actor_id=doctor.pk).latest("occurred_at")
+    assert entry.details["recovery_code"] is True
+    assert error_code(sign_in_with(APIClient(), recovery)) == "invalid_otp"
+    assert StaticDevice.objects.get(user=doctor).token_set.count() == 7
 
 
-def test_an_account_without_an_email_cannot_get_a_code(api_client, make_user, tenant_a):
-    make_user("nomail", tenant_a, [Role.DOCTOR], email="")
-    response = api_client.post(LOGIN, {"username": "nomail", "password": PASSWORD}, format="json")
-    assert response.status_code == 401
-    assert response.json()["error"]["code"] == "no_email"
-    assert mail.outbox == []
+def test_every_role_must_set_up_an_authenticator(api_client, make_user, tenant_a):
+    from django.core.cache import cache
+
+    for role in Role:
+        cache.clear()  # the sign-in rate limit
+        make_user(f"u-{role}", tenant_a, [role])
+        response = api_client.post(
+            LOGIN, {"username": f"u-{role}", "password": PASSWORD}, format="json"
+        )
+        assert error_code(response) == "mfa_setup_required", role
 
 
-def test_token_sign_in_returns_a_hashed_expiring_token(doctor, request_code):
-    code = request_code(APIClient(), {**CREDENTIALS, "mode": "token"})
+def test_token_sign_in_returns_a_hashed_expiring_token(api_client, doctor):
+    credentials = {**CREDENTIALS, "mode": "token"}
+    api_client.post(LOGIN, credentials, format="json")
     response = APIClient().post(
-        LOGIN, {**CREDENTIALS, "otp_token": code, "mode": "token"}, format="json"
+        LOGIN, {**credentials, "otp_token": code_for(doctor, confirmed=False)}, format="json"
     )
     key = response.json()["token"]
     token = ApiToken.objects.get(user=doctor)
-    assert token.mfa_verified is True
+    assert token.mfa_verified is True and token.stepped_up_at is not None
     assert key not in (token.key_hash, token.prefix) and token.prefix == key[:8]
 
     client = APIClient()

@@ -1,6 +1,13 @@
 # Starter list of Nigerian payers: kind|code|name
-# A working list from general knowledge, NOT the official register. Check it against the current
-# NHIA list of accredited HMOs and your own contracts before using it for real patients.
+# A working list, NOT the official register. The HMO names come from the NHIA accreditation
+# table as quoted by news sites, and the state agencies from public guides (including Oyo's OYSHIA).
+# The NHIA page and the six HMOs Oyo contracted could not be read; add them when confirmed.
+# Check it against the current NHIA list of accredited HMOs and your own contracts before use.
+hmo|aiico|AIICO Multishield
+hmo|am-healthcare|A&M Healthcare Trust
+hmo|alleanza|Alleanza
+hmo|ally|Ally Healthcare
+hmo|aman|Aman
 hmo|anchor|Anchor HMO
 hmo|avon|Avon HMO
 hmo|axa-mansard|AXA Mansard Health
@@ -27,3 +34,8 @@ nhis|nhia|National Health Insurance Authority (NHIA)
 nhis|lashma|Lagos State Health Management Agency (Ilera Eko)
 nhis|fhis|FCT Health Insurance Scheme
 nhis|kadchma|Kaduna State Contributory Health Management Authority
+nhis|oyshia|Oyo State Health Insurance Agency (OYSHIA)
+nhis|ashia|Anambra State Health Insurance Agency (ASHIA)
+nhis|kwshia|Kwara State Health Insurance Agency (KWSHIA)
+nhis|ensauhc|Enugu State Agency for Universal Health Coverage
+nhis|dschc|Delta State Contributory Health Commission
