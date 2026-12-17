@@ -171,8 +171,8 @@ function PatientsScreen({ initialQuery }: { initialQuery: string }) {
         <div className="flex flex-wrap items-center gap-3 p-4">
           <SearchPill
             variant="table"
-            label="Search patients by name, MRN or phone"
-            placeholder="Search by name, MRN or phone"
+            label="Search patients by name, number or phone"
+            placeholder="Search by name, number or phone"
             className="w-full sm:w-80"
             value={query}
             onChange={(e) => restart(setQuery)(e.target.value)}
@@ -249,8 +249,8 @@ function PatientsScreen({ initialQuery }: { initialQuery: string }) {
               onCopyMrn={(mrn) => {
                 navigator.clipboard
                   ?.writeText(mrn)
-                  .then(() => toast({ title: "MRN copied", description: mrn, tone: "success" }))
-                  .catch(() => toast({ title: "Could not copy the MRN", tone: "error" }));
+                  .then(() => toast({ title: "Number copied", description: mrn, tone: "success" }))
+                  .catch(() => toast({ title: "Could not copy the number", tone: "error" }));
               }}
             />
           )}

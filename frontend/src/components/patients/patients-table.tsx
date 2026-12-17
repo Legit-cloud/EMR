@@ -11,6 +11,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import type { Schemas } from "@/lib/api";
 import { cx } from "@/lib/cx";
 import { ageLabel, formatDay, humanise } from "@/lib/format";
+import { patientNumber } from "@/lib/patient-number";
 import { PATIENT_STATUS, TONES } from "@/lib/status-map";
 
 export type PatientRow = Schemas["PatientList"];
@@ -54,8 +55,8 @@ export function toOrdering(sort: Sort | null): string | undefined {
   switch (sort.key) {
     case "name":
       return desc ? "-name" : "name";
-    case "mrn":
-      return desc ? "-mrn" : "mrn";
+    case "number":
+      return desc ? "-number" : "number";
     // Ascending age means youngest first, which is the latest birth date first.
     case "age":
       return desc ? "date_of_birth" : "-date_of_birth";
@@ -81,14 +82,11 @@ export function patientColumns(): Column<PatientRow>[] {
       ),
     },
     {
-      id: "mrn",
-      header: "MRN",
-      sortKey: "mrn",
+      id: "number",
+      header: "Patient no.",
+      sortKey: "number",
       cell: (p) => (
-        <span className="text-small font-mono whitespace-nowrap">
-          {p.mrn}
-          {p.hospital_number && <span className="text-ink-500 block">{p.hospital_number}</span>}
-        </span>
+        <span className="text-small font-mono whitespace-nowrap">{patientNumber(p)}</span>
       ),
     },
     {
@@ -139,7 +137,7 @@ export function PatientActions({
       label={`Actions for ${fullName(patient)}`}
       items={[
         { label: "Open chart", icon: UserCircle, onSelect: () => onOpen(patient.id) },
-        { label: "Copy MRN", icon: Copy, onSelect: () => onCopyMrn(patient.mrn) },
+        { label: "Copy number", icon: Copy, onSelect: () => onCopyMrn(patientNumber(patient)) },
       ]}
     />
   );

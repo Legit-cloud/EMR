@@ -28,6 +28,7 @@ import {
   useTransfer,
   type Ward,
 } from "@/lib/inpatient";
+import { patientNumber } from "@/lib/patient-number";
 import { BED_STATUS } from "@/lib/status-map";
 import { useDebounced } from "@/lib/use-debounced";
 
@@ -165,7 +166,7 @@ function AdmitForm({ bed, onDone }: { bed: Bed; onDone: () => void }) {
     ...(patient ? [{ value: patient.id, label: patient.label }] : []),
     ...(matches.data ?? [])
       .filter((p) => p.id !== patient?.id)
-      .map((p) => ({ value: p.id, label: `${p.first_name} ${p.last_name} (${p.mrn})` })),
+      .map((p) => ({ value: p.id, label: `${p.first_name} ${p.last_name} (${patientNumber(p)})` })),
   ];
 
   async function submit(event: FormEvent) {
@@ -189,7 +190,7 @@ function AdmitForm({ bed, onDone }: { bed: Bed; onDone: () => void }) {
         label="Patient"
         value={patient?.id ?? null}
         options={options}
-        placeholder="Search by name or MRN"
+        placeholder="Search by name or patient number"
         searching={matches.isFetching}
         onQueryChange={setSearch}
         onValueChange={(id) => {

@@ -37,6 +37,7 @@ import {
   useReview,
 } from "@/lib/diagnostics";
 import { formatDateTime } from "@/lib/format";
+import { patientNumber } from "@/lib/patient-number";
 import { useMe } from "@/lib/session";
 import { DIAGNOSTIC_STATUS, RESULT_FLAG } from "@/lib/status-map";
 import { useDebounced } from "@/lib/use-debounced";
@@ -339,7 +340,7 @@ function OrderForm({ open, onClose }: { open: boolean; onClose: () => void }) {
     ...(patient ? [{ value: patient.id, label: patient.label }] : []),
     ...(matches.data ?? [])
       .filter((p) => p.id !== patient?.id)
-      .map((p) => ({ value: p.id, label: `${p.first_name} ${p.last_name} (${p.mrn})` })),
+      .map((p) => ({ value: p.id, label: `${p.first_name} ${p.last_name} (${patientNumber(p)})` })),
   ];
   const tests = (catalogue.data ?? []).filter((t) => t.active);
 
@@ -388,7 +389,7 @@ function OrderForm({ open, onClose }: { open: boolean; onClose: () => void }) {
           label="Patient"
           value={patient?.id ?? null}
           options={options}
-          placeholder="Search by name or MRN"
+          placeholder="Search by name or patient number"
           searching={matches.isFetching}
           onQueryChange={setSearch}
           onValueChange={(id) => {

@@ -21,7 +21,7 @@ from apps.core.models import RecordState
 from apps.core.policy import Action
 from apps.scheduling import selectors as scheduling
 
-from .. import duplicates, services
+from .. import duplicates, selectors, services
 from ..models import Allergy, Attachment, DuplicateReview, Patient, PatientStatus, ReviewStatus
 from ..normalize import name_key
 from . import serializers as s
@@ -60,6 +60,13 @@ class ChartViewSetMixin:
             queryset = queryset.filter(record_state=RecordState.ACTIVE)
         return queryset
 
+    @extend_schema(responses=s.NextNumberSerializer)
+    @action(detail=False, methods=["get"], url_path="next-number")
+    def next_number(self, request):
+        """The next hospital number in the format already in use, for a new patient. A
+        suggestion only: two clerks may be offered the same one, and the second save is refused."""
+        return Response({"number": selectors.next_hospital_number()})
+
     @extend_schema(request=EnteredInErrorSerializer)
     @action(detail=True, methods=["post"], url_path="entered-in-error")
     def entered_in_error(self, request, pk=None):
@@ -76,6 +83,8 @@ class ChartViewSetMixin:
 PATIENT_ORDERING = {
     "name": ("last_name_key", "first_name_key"),
     "mrn": ("mrn",),
+    # The number people see: the hospital number, then the MRN for records without one.
+    "number": ("hospital_number", "mrn"),
     "date_of_birth": ("date_of_birth",),
     "created_at": ("created_at",),
 }
@@ -99,6 +108,7 @@ class PatientViewSet(ChartViewSetMixin, TenantModelViewSet):
         "set_status": Action.UPDATE,
         # Checking for duplicates is part of registering: it needs the right to register.
         "check_duplicates": Action.CREATE,
+        "next_number": Action.CREATE,
     }
     pagination_class = PageSizePagination
     # Set per action (check_duplicates); DRF only accepts action overrides for attributes

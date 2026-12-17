@@ -67,6 +67,11 @@ test.describe("front desk", () => {
     await wizard.getByLabel("First name").fill(`Chiamaka${suffix}`);
     await wizard.getByLabel("Last name").fill(`Okoro${suffix}`);
     await wizard.getByLabel("Date of birth").fill("1999-09-09");
+    // A new patient takes the next number in the hospital's own format.
+    await wizard.getByRole("button", { name: "Use next number" }).click();
+    const number = wizard.getByLabel(/^Patient number/);
+    await expect(number).not.toHaveValue("");
+    const given = await number.inputValue();
     // Enter moves to the next step; only the last step submits.
     await wizard.getByLabel("Last name").press("Enter");
     await wizard.getByLabel(/^Phone/).fill("0803 555 0101");
@@ -74,7 +79,7 @@ test.describe("front desk", () => {
     await expect(wizard.getByText("Allergies are recorded by clinical staff")).toBeVisible();
     await wizard.getByRole("button", { name: "Register patient" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toContainText(`Chiamaka${suffix}`);
-    await expect(page.getByTestId("mrn")).toHaveText(/^\d{4}-\d{6}$/);
+    await expect(page.getByTestId("mrn")).toHaveText(given);
   });
 
   test("is warned about a likely duplicate as they type and can send it for review", async ({

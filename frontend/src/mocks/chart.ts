@@ -221,6 +221,8 @@ const visible = <T extends { record_state: string }>(rows: T[]) =>
 
 export const chartHandlers = [
   http.get("*/api/patients/patients/:id/", ({ params }) => {
+    // The register's "next number" lives at a sibling path; let its own handler answer.
+    if (params.id === "next-number") return;
     if (!mockSignedIn()) return failure(401, "not_authenticated", "Not signed in.");
     if (params.id !== CHART_PATIENT) return failure(404, "not_found", "Not found.");
     return chart.forbidden.has("patient") ? denied() : HttpResponse.json(chart.patient);

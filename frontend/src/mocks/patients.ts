@@ -94,9 +94,11 @@ function ordered(rows: Row[], ordering: string | null): Row[] {
       ? `${folded(r.last_name)} ${folded(r.first_name)}`
       : key === "mrn"
         ? r.mrn
-        : key === "date_of_birth"
-          ? r.date_of_birth
-          : r.created_at;
+        : key === "number"
+          ? r.hospital_number || r.mrn
+          : key === "date_of_birth"
+            ? r.date_of_birth
+            : r.created_at;
   return [...rows].sort((a, b) => (value(a) < value(b) ? -sign : value(a) > value(b) ? sign : 0));
 }
 
@@ -128,6 +130,8 @@ export const patientHandlers = [
       results: rows.slice((page - 1) * size, page * size),
     });
   }),
+
+  http.get("*/api/patients/patients/next-number/", () => HttpResponse.json({ number: "FH-00042" })),
 
   http.post("*/api/patients/patients/check-duplicates/", async ({ request }) => {
     patientMocks.checks += 1;

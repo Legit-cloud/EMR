@@ -69,7 +69,11 @@ export const identitySchema = z.object({
       "Date of birth is too far in the past.",
     ),
   sex: z.enum(["female", "male", "other", "unknown"]),
-  hospital_number: z.string().max(32, "Use 32 characters or fewer."),
+  hospital_number: z
+    .string()
+    .trim()
+    .min(1, "Enter the patient's number from the book, or use the next number.")
+    .max(32, "Use 32 characters or fewer."),
   national_id: z
     .string()
     .max(32, "Use 32 characters or fewer.")

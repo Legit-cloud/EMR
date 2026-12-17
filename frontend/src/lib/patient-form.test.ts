@@ -17,7 +17,26 @@ const identity = (over: Partial<typeof EMPTY_REGISTRATION> = {}) =>
 const messages = (result: ReturnType<typeof identity>) =>
   result.success ? [] : result.error.issues.map((i) => i.message);
 
-const VALID = { first_name: "Adaeze", last_name: "Okonkwo", date_of_birth: "1990-04-12" };
+const VALID = {
+  first_name: "Adaeze",
+  last_name: "Okonkwo",
+  date_of_birth: "1990-04-12",
+  hospital_number: "FH-0001",
+};
+
+describe("patient number", () => {
+  it("is needed: the number from the book, or the one the system suggests", () => {
+    expect(messages(identity({ ...VALID, hospital_number: "" }))).toEqual([
+      "Enter the patient's number from the book, or use the next number.",
+    ]);
+    expect(messages(identity({ ...VALID, hospital_number: "   " }))).toHaveLength(1);
+    expect(identity({ ...VALID, hospital_number: "OYO/2041" }).success).toBe(true);
+  });
+
+  it("is at most 32 characters", () => {
+    expect(identity({ ...VALID, hospital_number: "A".repeat(33) }).success).toBe(false);
+  });
+});
 
 describe("names (FR: letters, spaces, hyphens, apostrophes, accents)", () => {
   it.each(["José", "O'Brien", "D’Angelo", "Anne-Marie", "Mary Ann", "Zoë", "Ọlábísí", "Ngozi"])(

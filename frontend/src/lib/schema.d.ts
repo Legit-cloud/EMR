@@ -2591,6 +2591,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/allergies/next-number/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The next hospital number in the format already in use, for a new patient. A
+         *     suggestion only: two clerks may be offered the same one, and the second save is refused.
+         */
+        get: operations["patients_allergies_next_number_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/attachments/": {
         parameters: {
             query?: never;
@@ -2654,6 +2674,26 @@ export interface paths {
         put?: never;
         /** @description Files in private storage. Content is only reachable through a short-lived signed URL. */
         post: operations["patients_attachments_entered_in_error_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/attachments/next-number/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The next hospital number in the format already in use, for a new patient. A
+         *     suggestion only: two clerks may be offered the same one, and the second save is refused.
+         */
+        get: operations["patients_attachments_next_number_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2795,6 +2835,26 @@ export interface paths {
          *     clerk types. Nothing is saved; matches above the hold threshold say so.
          */
         post: operations["patients_patients_check_duplicates_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/patients/next-number/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The next hospital number in the format already in use, for a new patient. A
+         *     suggestion only: two clerks may be offered the same one, and the second save is refused.
+         */
+        get: operations["patients_patients_next_number_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6022,6 +6082,9 @@ export interface components {
             subject: string;
             body: string;
         };
+        NextNumber: {
+            readonly number: string;
+        };
         /**
          * @description * `open` - Open
          *     * `closed` - Closed
@@ -7186,7 +7249,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             readonly mrn: string;
-            hospital_number?: string;
+            hospital_number: string;
             first_name: string;
             middle_name?: string;
             last_name: string;
@@ -7215,7 +7278,7 @@ export interface components {
          *     duplicate review and is created later.
          */
         PatientRegistrationRequest: {
-            hospital_number?: string;
+            hospital_number: string;
             first_name: string;
             middle_name?: string;
             last_name: string;
@@ -12116,6 +12179,25 @@ export interface operations {
             };
         };
     };
+    patients_allergies_next_number_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NextNumber"];
+                };
+            };
+        };
+    };
     patients_attachments_list: {
         parameters: {
             query?: {
@@ -12232,6 +12314,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Attachment"];
+                };
+            };
+        };
+    };
+    patients_attachments_next_number_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NextNumber"];
                 };
             };
         };
@@ -12490,6 +12591,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DuplicateMatch"][];
+                };
+            };
+        };
+    };
+    patients_patients_next_number_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NextNumber"];
                 };
             };
         };

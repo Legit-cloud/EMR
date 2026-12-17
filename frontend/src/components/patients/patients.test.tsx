@@ -89,7 +89,7 @@ describe("patients register (mock layer)", () => {
     ).toEqual([
       "",
       "Patient",
-      "MRN",
+      "Patient no.",
       "Age and sex",
       "Phone",
       "Last visit",
@@ -115,7 +115,9 @@ describe("patients register (mock layer)", () => {
   it("searches by name after a short pause and says when nothing matches", async () => {
     renderPage();
     await table();
-    const search = screen.getByRole("searchbox", { name: "Search patients by name, MRN or phone" });
+    const search = screen.getByRole("searchbox", {
+      name: "Search patients by name, number or phone",
+    });
     // No pause between keys: each one re-renders the register, which is slow under load.
     const typist = userEvent.setup({ delay: null });
     await typist.type(search, "adeyemi");
@@ -133,7 +135,7 @@ describe("patients register (mock layer)", () => {
   it("sorts by a header and reverses it, and goes back to the default order", async () => {
     renderPage();
     await table();
-    const header = () => screen.getByRole("columnheader", { name: /Patient/ });
+    const header = () => screen.getByRole("columnheader", { name: /^Patient(?! no)/ });
     await userEvent.click(within(header()).getByRole("button"));
     await waitFor(() => expect(header()).toHaveAttribute("aria-sort", "ascending"));
     await waitFor(() => expect(names()[0]).toContain("Adeyemi"));
@@ -254,6 +256,7 @@ async function fillIdentity(first: string, last: string, dob: string) {
   await type("First name", first);
   await type("Last name", last);
   setDate(dob);
+  await type("Patient number", "FH-9001");
 }
 
 /** Next inside the open wizard (the register behind it has a pagination "Next" too). */
@@ -306,6 +309,26 @@ describe("registration wizard (mock layer)", () => {
     await next();
     expect(await screen.findByLabelText(/^Phone/)).toBeInTheDocument();
     expect(screen.getByLabelText("Country code")).toHaveTextContent("Nigeria (+234)");
+  });
+
+  it("needs the patient's number, and fills in the next one on request", async () => {
+    const dialog = await openWizard();
+    await type("First name", "Tola");
+    await type("Last name", "Ibe");
+    setDate("1992-02-02");
+    await next();
+    expect(
+      await within(dialog).findByText(
+        "Enter the patient's number from the book, or use the next number.",
+      ),
+    ).toBeInTheDocument();
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Use next number" }));
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText(/^Patient number/)).toHaveValue("FH-00042"),
+    );
+    await next();
+    expect(await screen.findByLabelText(/^Phone/)).toBeInTheDocument();
   });
 
   it("does not check for duplicates until the identity is complete, nor on the last step", async () => {
