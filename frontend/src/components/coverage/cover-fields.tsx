@@ -45,6 +45,12 @@ export function CoverFields({ value, onChange, note }: Props) {
               Cover can be added later on the patient&apos;s chart by front desk or billing.
             </Banner>
           )}
+          {insurers.isSuccess && choices.length === 0 && (
+            <Banner tone="warning" title="No HMOs or schemes have been added yet">
+              An administrator or billing officer can add the starter list, including the Oyo State
+              scheme, on the Insurers page. Cover can also be added later on the chart.
+            </Banner>
+          )}
           <Select
             label="HMO or NHIS"
             value={value.insurer}

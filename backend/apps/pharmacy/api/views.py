@@ -95,6 +95,7 @@ class PrescriptionViewSet(TenantModelViewSet):
 
     model = Prescription
     policy_resource = "pharmacy.prescription"
+    step_up_actions = {"authorise"}
     policy_actions = {
         "check": Action.UPDATE,
         "authorise": Action.UPDATE,

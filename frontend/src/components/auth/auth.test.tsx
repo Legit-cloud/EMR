@@ -11,7 +11,13 @@ import { ToastProvider } from "@/components/ui/toast";
 import { ApiRequestError } from "@/lib/api";
 import { createQueryClient } from "@/lib/query";
 import { safeNext } from "@/lib/safe-next";
-import { MOCK_OTP, MOCK_PASSWORD, MOCK_PATIENT_ID, resetAuthMocks } from "@/mocks/auth";
+import {
+  MOCK_OTP,
+  MOCK_PASSWORD,
+  MOCK_PATIENT_ID,
+  MOCK_SECRET,
+  resetAuthMocks,
+} from "@/mocks/auth";
 
 import { BANNER_TEXT, breakGlassPatient, PatientAccessNotice } from "./break-glass";
 import { IdleWarning } from "./idle-warning";
@@ -47,15 +53,15 @@ async function enterPassword(username: string, password = MOCK_PASSWORD) {
 }
 
 describe("sign-in (mock layer)", () => {
-  it("asks for the emailed code after the password, then opens the next page", async () => {
+  it("asks for the authenticator code after the password, then opens the next page", async () => {
     navigation.search = "next=/patients";
     renderWithApp(<LoginPage />);
     await enterPassword("ada.doctor");
 
-    const code = await screen.findByLabelText("Sign-in code");
+    const code = await screen.findByLabelText("Authenticator code");
     expect(code).toHaveFocus();
     expect(screen.getByRole("heading", { name: "Enter your code" })).toBeInTheDocument();
-    expect(screen.getByText(/We emailed a 6-digit code/)).toBeInTheDocument();
+    expect(screen.getByText(/Open your authenticator app/)).toBeInTheDocument();
     await userEvent.type(code, MOCK_OTP);
     await userEvent.click(screen.getByRole("button", { name: "Verify and sign in" }));
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/patients"));
@@ -64,10 +70,10 @@ describe("sign-in (mock layer)", () => {
   it("keeps the code step and explains a wrong code", async () => {
     renderWithApp(<LoginPage />);
     await enterPassword("ada.doctor");
-    await userEvent.type(await screen.findByLabelText("Sign-in code"), "000000");
+    await userEvent.type(await screen.findByLabelText("Authenticator code"), "000000");
     await userEvent.click(screen.getByRole("button", { name: "Verify and sign in" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("That code is not valid");
-    expect(screen.getByLabelText("Sign-in code")).toHaveValue("");
+    expect(screen.getByLabelText("Authenticator code")).toHaveValue("");
     expect(navigation.replace).not.toHaveBeenCalled();
   });
 
@@ -82,17 +88,41 @@ describe("sign-in (mock layer)", () => {
   it("asks every account for a code, not only clinicians", async () => {
     renderWithApp(<LoginPage />);
     await enterPassword("tunde.desk");
-    await userEvent.type(await screen.findByLabelText("Sign-in code"), MOCK_OTP);
+    await userEvent.type(await screen.findByLabelText("Authenticator code"), MOCK_OTP);
     await userEvent.click(screen.getByRole("button", { name: "Verify and sign in" }));
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/dashboard"));
   });
 
-  it("offers a new code without asking for the password again", async () => {
+  it("sets up an authenticator on a first sign-in and shows the recovery codes once", async () => {
+    navigation.search = "next=/patients";
     renderWithApp(<LoginPage />);
-    await enterPassword("ada.doctor");
-    await userEvent.click(await screen.findByRole("button", { name: "Send a new code" }));
-    expect(await screen.findByText(/a new code was due/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Sign-in code")).toBeInTheDocument();
+    await enterPassword("new.hire");
+
+    expect(await screen.findByRole("heading", { name: "Set up your authenticator" })).toBeVisible();
+    expect(screen.getByAltText(/QR code/)).toBeInTheDocument();
+    expect(screen.getByText(MOCK_SECRET)).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Authenticator code"), MOCK_OTP);
+    await userEvent.click(screen.getByRole("button", { name: "Verify and sign in" }));
+
+    expect(await screen.findByRole("heading", { name: "Save your recovery codes" })).toBeVisible();
+    expect(
+      within(screen.getByRole("list", { name: "Recovery codes" })).getAllByRole("listitem"),
+    ).toHaveLength(8);
+    expect(navigation.replace).not.toHaveBeenCalled();
+    const next = screen.getByRole("button", { name: "Continue" });
+    expect(next).toBeDisabled();
+    await userEvent.click(screen.getByLabelText(/I have saved these codes/));
+    await userEvent.click(next);
+    expect(navigation.replace).toHaveBeenCalledWith("/patients");
+  });
+
+  it("explains a wrong code during set-up and keeps the QR code on screen", async () => {
+    renderWithApp(<LoginPage />);
+    await enterPassword("new.hire");
+    await userEvent.type(await screen.findByLabelText("Authenticator code"), "000000");
+    await userEvent.click(screen.getByRole("button", { name: "Verify and sign in" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("That code is not valid");
+    expect(screen.getByAltText(/QR code/)).toBeInTheDocument();
   });
 
   it("says why the user was signed out", () => {

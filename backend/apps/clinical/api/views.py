@@ -34,6 +34,7 @@ class ChartViewSetMixin:
 
     http_method_names = ["get", "post", "patch", "head", "options"]
     policy_actions = {"entered_in_error": Action.DELETE}
+    step_up_actions = {"entered_in_error"}
 
     def get_base_queryset(self):
         queryset = super().get_base_queryset()

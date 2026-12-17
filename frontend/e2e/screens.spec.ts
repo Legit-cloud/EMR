@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-import { apiPost, authFile, emailedCode, lettersFrom, loadSeed, mailIdsFor } from "./helpers";
+import { apiPost, authenticatorCode, authFile, lettersFrom, loadSeed } from "./helpers";
 
 const seed = loadSeed();
 
@@ -40,17 +40,16 @@ async function dragTo(page: Page, name: RegExp, column: Locator, offset: number)
 }
 
 test.describe("sign-in", () => {
-  test("password then the emailed code @smoke", async ({ page }) => {
+  test("password then the authenticator code @smoke", async ({ page }) => {
     const user = seed.users.login;
-    const before = await mailIdsFor(user.email);
     await page.goto("/patients");
     await expect(page).toHaveURL(/\/login/);
     await page.getByLabel("Email address").fill(user.username);
     await page.getByLabel("Password").fill(seed.password);
     await page.getByRole("button", { name: "Continue" }).click();
-    const code = page.getByLabel("Sign-in code");
+    const code = page.getByLabel("Authenticator code");
     await expect(code).toBeFocused();
-    await code.fill(await emailedCode(user.email, before));
+    await code.fill(authenticatorCode(user.otp_key));
     await page.getByRole("button", { name: "Verify and sign in" }).click();
     await expect(page.getByRole("heading", { name: "Patients" })).toBeVisible();
     await expect(page.getByTestId("signed-in-user")).toHaveText("Login Tester");

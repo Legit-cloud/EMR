@@ -14,9 +14,11 @@ from apps.core.roles import Role
 from apps.core.tenancy import tenant_context
 from apps.onboarding.models import OnboardingProfile, Signup
 from apps.tenants.models import Department, Facility, Tenant
+from tests.otp import code_for
 
 pytestmark = pytest.mark.django_db
 
+LOGIN = "/api/accounts/auth/login/"
 SIGNUP = "/api/onboarding/signup/"
 VERIFY = "/api/onboarding/signup/verify/"
 RESEND = "/api/onboarding/signup/resend/"
@@ -62,6 +64,16 @@ def verified_client(django_capture_on_commit_callbacks):
         format="json",
     )
     assert response.status_code == 200, response.content
+    # The new administrator now signs in and sets up the authenticator, like everyone else.
+    credentials = {"username": FORM["email"].lower(), "password": PASSWORD}
+    assert client.post(LOGIN, credentials, format="json").json()["error"]["code"] == (
+        "mfa_setup_required"
+    )
+    user = User.objects.get(username=credentials["username"])
+    signed = client.post(
+        LOGIN, {**credentials, "otp_token": code_for(user, confirmed=False)}, format="json"
+    )
+    assert signed.status_code == 200 and len(signed.json()["recovery_codes"]) == 8
     return client
 
 
@@ -80,7 +92,9 @@ def test_the_code_and_password_are_stored_hashed(client, django_capture_on_commi
     assert PASSWORD not in row.password_hash and code_sent_to(row.email) not in row.code_hash
 
 
-def test_verifying_creates_the_organisation_admin_and_a_session(django_capture_on_commit_callbacks):
+def test_verifying_creates_the_organisation_and_admin_who_then_sets_up_the_authenticator(
+    django_capture_on_commit_callbacks,
+):
     client = verified_client(django_capture_on_commit_callbacks)
     tenant = Tenant.objects.get()
     assert tenant.name == "Sunrise Clinic" and tenant.slug == "sunrise-clinic"

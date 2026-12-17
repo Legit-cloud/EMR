@@ -31,10 +31,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * @description Sign in with the password, then the one-time code emailed to the account.
+         * @description Sign in with the password, then the code from the authenticator app.
          *
-         *     A request without ``otp_token`` emails a code and answers ``mfa_required``; send the same
-         *     credentials again with the code. Session or bearer token.
+         *     Without ``otp_token`` the answer is ``mfa_required``, or ``mfa_setup_required`` with the QR
+         *     code on a first sign-in; send the same credentials again with the code. A recovery code works
+         *     in place of an app code. Session or bearer token.
          */
         post: operations["accounts_auth_login_create"];
         delete?: never;
@@ -101,6 +102,23 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["accounts_auth_password_reset_confirm_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/auth/step-up/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Confirm the signed-in user's code again so risky actions are allowed for a while. */
+        post: operations["accounts_auth_step_up_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -338,6 +356,23 @@ export interface paths {
         put?: never;
         /** @description Tenant admins manage the users of their organisation. Users are deactivated, not deleted. */
         post: operations["accounts_users_deactivate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/users/{id}/reset-authenticator/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For a lost phone: they set up a new authenticator at their next sign-in. */
+        post: operations["accounts_users_reset_authenticator_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -664,6 +699,23 @@ export interface paths {
          *     Audit: reads of PHI resources, every write and every denied request are recorded.
          */
         patch: operations["billing_insurers_partial_update"];
+        trace?: never;
+    };
+    "/api/billing/insurers/load-starter/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Add the built-in HMOs and schemes this hospital does not have yet. */
+        post: operations["billing_insurers_load_starter_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/billing/invoices/": {
@@ -5771,6 +5823,8 @@ export interface components {
             /** Format: uuid */
             user_id: string;
             token?: string;
+            /** @description Shown once, only on the first sign-in, when the authenticator is set up. */
+            recovery_codes?: string[];
         };
         LoincCode: {
             code: string;
@@ -7982,6 +8036,9 @@ export interface components {
         StarterDrugsLoaded: {
             added: number;
         };
+        StarterInsurersLoaded: {
+            added: number;
+        };
         StarterLoaded: {
             added: number;
         };
@@ -8012,6 +8069,9 @@ export interface components {
             valid_until: string | null;
             /** Format: uuid */
             approval: string | null;
+        };
+        StepUpRequest: {
+            otp_token: string;
         };
         Stock: {
             currency: string;
@@ -8395,6 +8455,30 @@ export interface operations {
             };
         };
     };
+    accounts_auth_step_up_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepUpRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["StepUpRequest"];
+                "multipart/form-data": components["schemas"]["StepUpRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     accounts_break_glass_create: {
         parameters: {
             query?: never;
@@ -8695,6 +8779,27 @@ export interface operations {
         };
     };
     accounts_users_deactivate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+        };
+    };
+    accounts_users_reset_authenticator_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -9136,6 +9241,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Insurer"];
+                };
+            };
+        };
+    };
+    billing_insurers_load_starter_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StarterInsurersLoaded"];
                 };
             };
         };

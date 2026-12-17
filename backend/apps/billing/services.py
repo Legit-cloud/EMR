@@ -25,6 +25,7 @@ from apps.accounts import selectors as accounts
 from apps.core import events
 from apps.core.errors import DomainError
 from apps.core.money import Money
+from apps.core.payers import DEFAULT_APPROVAL_STEPS, DEFAULT_COVERAGE_BP, PayerKind
 from apps.core.roles import Role
 from apps.core.tenancy import get_current_user_id
 from apps.coverage import selectors as coverage
@@ -36,6 +37,7 @@ from . import ledger
 from .events import INVOICE_PAID
 from .models import (
     FULL_COVERAGE_BP,
+    Insurer,
     IntentStatus,
     Invoice,
     InvoiceLine,
@@ -47,6 +49,7 @@ from .models import (
     PaymentStatus,
     RevenueCategory,
 )
+from .starter import starter_insurers
 
 messages = notifications.messages  # the words of each email, kept in the notifications module
 
@@ -704,3 +707,24 @@ def reverse_entry(entry, *, reason: str):
         idempotency_key=f"reversal:{entry.pk}",
         lines=lines,
     )
+
+
+@transaction.atomic
+def load_starter_insurers() -> int:
+    """Add the built-in payers this hospital does not have yet. Returns how many were added.
+
+    Each starts with the usual share and approval steps for its kind. Payers already there,
+    by code or by name, are left exactly as they are.
+    """
+    added = 0
+    for row in starter_insurers():
+        if Insurer.objects.filter(Q(code=row["code"]) | Q(name__iexact=row["name"])).exists():
+            continue
+        kind = PayerKind(row["kind"])
+        Insurer.objects.create(
+            **row,
+            default_coverage_bp=DEFAULT_COVERAGE_BP[kind],
+            approval_steps=[str(step) for step in DEFAULT_APPROVAL_STEPS[kind]],
+        )
+        added += 1
+    return added

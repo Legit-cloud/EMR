@@ -21,6 +21,10 @@ from ..models import (
 )
 
 
+class StarterInsurersLoadedSerializer(serializers.Serializer):
+    added = serializers.IntegerField()
+
+
 class InsurerSerializer(CleanModelSerializer):
     class Meta:
         model = Insurer

@@ -22,10 +22,11 @@ paths:
     post:
       operationId: accounts_auth_login_create
       description: |-
-        Sign in with the password, then the one-time code emailed to the account.
+        Sign in with the password, then the code from the authenticator app.
 
-        A request without ``otp_token`` emails a code and answers ``mfa_required``; send the same
-        credentials again with the code. Session or bearer token.
+        Without ``otp_token`` the answer is ``mfa_required``, or ``mfa_setup_required`` with the QR
+        code on a first sign-in; send the same credentials again with the code. A recovery code works
+        in place of an app code. Session or bearer token.
       tags:
       - accounts
       requestBody:
@@ -116,6 +117,31 @@ paths:
         required: true
       security:
       - {}
+      responses:
+        '204':
+          description: No response body
+  /api/accounts/auth/step-up/:
+    post:
+      operationId: accounts_auth_step_up_create
+      description: Confirm the signed-in user's code again so risky actions are allowed
+        for a while.
+      tags:
+      - accounts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StepUpRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StepUpRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StepUpRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -515,6 +541,30 @@ paths:
       operationId: accounts_users_deactivate_create
       description: Tenant admins manage the users of their organisation. Users are
         deactivated, not deleted.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^[0-9a-fA-F-]{36}$
+        required: true
+      tags:
+      - accounts
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/accounts/users/{id}/reset-authenticator/:
+    post:
+      operationId: accounts_users_reset_authenticator_create
+      description: 'For a lost phone: they set up a new authenticator at their next
+        sign-in.'
       parameters:
       - in: path
         name: id
@@ -1158,6 +1208,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Insurer'
+          description: ''
+  /api/billing/insurers/load-starter/:
+    post:
+      operationId: billing_insurers_load_starter_create
+      description: Add the built-in HMOs and schemes this hospital does not have yet.
+      tags:
+      - billing
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StarterInsurersLoaded'
           description: ''
   /api/billing/invoices/:
     get:
@@ -11516,6 +11582,12 @@ components:
           format: uuid
         token:
           type: string
+        recovery_codes:
+          type: array
+          items:
+            type: string
+          description: Shown once, only on the first sign-in, when the authenticator
+            is set up.
       required:
       - user_id
     LoincCode:
@@ -16283,6 +16355,13 @@ components:
           type: integer
       required:
       - added
+    StarterInsurersLoaded:
+      type: object
+      properties:
+        added:
+          type: integer
+      required:
+      - added
     StarterLoaded:
       type: object
       properties:
@@ -16353,6 +16432,15 @@ components:
       - state
       - step
       - valid_until
+    StepUpRequest:
+      type: object
+      properties:
+        otp_token:
+          type: string
+          minLength: 1
+          maxLength: 32
+      required:
+      - otp_token
     Stock:
       type: object
       properties:

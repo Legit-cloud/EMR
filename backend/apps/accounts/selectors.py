@@ -1,10 +1,12 @@
 """Read-only account queries used by the policy layer and other modules."""
 
+import time
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.utils import timezone
-from django_otp.plugins.otp_email.models import EmailDevice
+from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from apps.core.policy import PATIENT_RESOURCE, Assignment
 from apps.core.roles import Role
@@ -60,19 +62,14 @@ def active_patient_grant(user_id, patient_id) -> BreakGlassGrant | None:
     )
 
 
-def confirmed_device(user) -> EmailDevice | None:
-    return EmailDevice.objects.filter(user=user, confirmed=True).first()
+def confirmed_device(user) -> TOTPDevice | None:
+    return TOTPDevice.objects.filter(user=user, confirmed=True).first()
 
 
 def mfa_required(user) -> bool:
-    """MFA applies once a device is confirmed, and always for roles that must use it.
-
-    It does not apply while sign-in codes are switched off (``SIGNIN_CODE_REQUIRED``)."""
-    if not settings.SIGNIN_CODE_REQUIRED:
-        return False
-    if confirmed_device(user) is not None:
-        return True
-    return bool(roles_of(user.pk) & set(settings.MFA_REQUIRED_ROLES))
+    """Every account needs its authenticator code, unless the second step is switched off
+    for local development (``SIGNIN_CODE_REQUIRED``)."""
+    return settings.SIGNIN_CODE_REQUIRED
 
 
 def is_mfa_verified(request) -> bool:
@@ -80,6 +77,25 @@ def is_mfa_verified(request) -> bool:
         return request.auth.mfa_verified
     is_verified = getattr(request.user, "is_verified", None)
     return bool(is_verified and is_verified())
+
+
+STEP_UP_SESSION_KEY = "stepped_up_at"
+
+
+def is_stepped_up(request) -> bool:
+    """Whether the user confirmed an authenticator code recently enough for a risky action."""
+    if not settings.SIGNIN_CODE_REQUIRED:
+        return True
+    if isinstance(request.auth, ApiToken):
+        when = request.auth.stepped_up_at
+        seconds = (timezone.now() - when).total_seconds() if when else None
+    else:
+        at = request.session.get(STEP_UP_SESSION_KEY) if hasattr(request, "session") else None
+        seconds = time.time() - at if at else None
+    return (
+        seconds is not None
+        and 0 <= seconds < timedelta(minutes=settings.STEP_UP_MINUTES).total_seconds()
+    )
 
 
 def emails_of_role_holders(roles) -> list[str]:

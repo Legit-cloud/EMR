@@ -130,9 +130,9 @@ def test_sec_06_session_sign_in_requires_csrf(user_a):
     response = client.post(
         "/api/accounts/auth/login/", credentials, format="json", HTTP_X_CSRFTOKEN=token
     )
-    # Past the CSRF check and the password: the emailed code is the next step.
+    # Past the CSRF check and the password: setting up the authenticator is the next step.
     assert response.status_code == 401
-    assert response.json()["error"]["code"] == "mfa_required"
+    assert response.json()["error"]["code"] == "mfa_setup_required"
 
 
 @pytest.mark.django_db
@@ -144,7 +144,7 @@ def test_sec_06_token_sign_in_needs_no_csrf(user_a):
         format="json",
     )
     assert response.status_code == 401
-    assert response.json()["error"]["code"] == "mfa_required"
+    assert response.json()["error"]["code"] == "mfa_setup_required"
 
 
 @pytest.mark.django_db
