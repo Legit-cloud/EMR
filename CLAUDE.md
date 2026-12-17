@@ -39,7 +39,7 @@ A healthcare platform with two layers. The **EMR** is the clinical record: patie
 | Architecture | **Modular monolith**: one Django project, one app per domain module, one deployable. Microservices only later, only on measured need. |
 | Backend | Python, Django, Django REST Framework |
 | Database | PostgreSQL, single instance. Relational schema, FHIR-aligned fields, JSONB for flexible clinical content. No separate FHIR server. A FHIR API may be added later. |
-| Auth | Django authentication (session for web, token for API clients), emailed one-time sign-in code for every user via django-otp (decided 2026-10-21, ADR 0017) |
+| Auth | Django authentication (session for web, token for API clients), a code from an authenticator app for every user via django-otp, set up at first sign-in, with recovery codes (decided 2026-12-09, ADR 0030; replaces the emailed code of ADR 0017) |
 | Notifications | **Email only** (decided 2026-10-23). No SMS and no push. Messages are queued and delivered by Celery through the mail backend. |
 | Payments | **Paystack** (decided 2026-10-23, ADR 0023). The platform records a payment only after Paystack confirms it (verified webhook or verify call); nothing a client sends can mark a bill paid. |
 | Authorisation | RBAC plus object-level ABAC on every request, enforced server-side |

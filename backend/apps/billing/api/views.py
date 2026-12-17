@@ -39,6 +39,7 @@ STATUSES = (PaymentStatus.UNPAID, PaymentStatus.PARTIALLY_PAID, PaymentStatus.PA
 class InsurerViewSet(TenantModelViewSet):
     model = Insurer
     policy_resource = "billing.insurer"
+    step_up_actions = {"create", "partial_update", "load_starter"}
     policy_actions = {"load_starter": Action.CREATE}
     serializer_class = s.InsurerSerializer
     http_method_names = ["get", "post", "patch", "head", "options"]
@@ -75,6 +76,7 @@ class InvoiceViewSet(TenantReadOnlyViewSet):
 
     model = Invoice
     policy_resource = "billing.invoice"
+    step_up_actions = {"pay"}
     policy_actions = {
         "coverage": Action.UPDATE,
         "pay": Action.UPDATE,
@@ -333,6 +335,7 @@ class JournalEntryViewSet(TenantReadOnlyViewSet):
     model = JournalEntry
     policy_resource = "billing.journalentry"
     policy_actions = {"reverse": Action.CREATE}
+    step_up_actions = {"reverse"}
     serializer_class = s.JournalEntrySerializer
 
     @extend_schema(request=s.ManualEntrySerializer, responses={201: s.JournalEntrySerializer})

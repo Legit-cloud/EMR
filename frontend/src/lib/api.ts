@@ -9,6 +9,7 @@
 import createClient, { type Middleware } from "openapi-fetch";
 
 import type { components, paths } from "./schema";
+import { askForCode } from "./step-up";
 
 export type Schemas = components["schemas"];
 
@@ -28,6 +29,30 @@ const csrf: Middleware = {
       if (token) request.headers.set("X-CSRFToken", decodeURIComponent(token));
     }
     return request;
+  },
+};
+
+/**
+ * A risky action answers 403 `step_up_required` when no authenticator code was confirmed
+ * recently. Ask for one, then send the same request again, so the screen that made it just
+ * sees the result. Without a dialog on screen (or if the person cancels) the 403 stands.
+ */
+const copies = new WeakMap<Request, Request>();
+const stepUp: Middleware = {
+  onRequest({ request }) {
+    if (!["GET", "HEAD", "OPTIONS"].includes(request.method)) copies.set(request, request.clone());
+    return request;
+  },
+  async onResponse({ request, response }) {
+    if (response.status !== 403) return;
+    const body = await response
+      .clone()
+      .json()
+      .catch(() => null);
+    if ((body as { error?: ApiError } | null)?.error?.code !== "step_up_required") return;
+    const again = copies.get(request);
+    if (!again || !(await askForCode())) return;
+    return globalThis.fetch(again);
   },
 };
 
@@ -64,7 +89,7 @@ export const api = createClient<paths>({
   // Look fetch up per request, so mock layers installed after this module loads apply.
   fetch: (request) => globalThis.fetch(request),
 });
-api.use(csrf, signedOut);
+api.use(csrf, stepUp, signedOut);
 
 /** The standard error body of the API: {"error": {"code", "message", "details"}}. */
 export type ApiError = {

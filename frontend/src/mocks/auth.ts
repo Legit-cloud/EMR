@@ -4,8 +4,8 @@ import type { Schemas } from "@/lib/api";
 
 /**
  * Sign-in, password recovery and break-glass, shaped like the real API (apps/accounts).
- * Every account signs in with its password and an emailed code (123456). Synthetic accounts
- * only:
+ * Every account signs in with its password and an authenticator code (123456). Synthetic
+ * accounts only:
  *
  *   ada.doctor / synthetic-password-1
  *   tunde.desk / synthetic-password-1
@@ -13,6 +13,17 @@ import type { Schemas } from "@/lib/api";
  */
 export const MOCK_PASSWORD = "synthetic-password-1";
 export const MOCK_OTP = "123456";
+export const MOCK_SECRET = "JBSWY3DPEHPK3PXP";
+export const MOCK_RECOVERY_CODES = [
+  "k3m9xq2a",
+  "p7d4wz8c",
+  "h2v6nt5b",
+  "r9f3jy7e",
+  "m4c8gs1x",
+  "z5b2qk6d",
+  "t8w1ha3n",
+  "e6y9lp4u",
+];
 export const MOCK_PATIENT_ID = "8a5e2f8c-0000-4000-8000-000000000001";
 
 const TENANT = "8a5e2f8c-0000-4000-8000-0000000000aa";
@@ -129,6 +140,19 @@ export const MOCK_USERS: Record<string, Schemas["Me"]> = {
     on_duty: false,
     can_break_glass: false,
   },
+  "new.hire": {
+    id: "8a5e2f8c-0000-4000-8000-000000000030",
+    username: "new.hire",
+    email: "new.hire@example.test",
+    first_name: "New",
+    last_name: "Hire",
+    tenant: TENANT,
+    roles: ["nurse"],
+    mfa_enabled: false, // has not set up an authenticator yet
+    assignments: [{ role: "nurse", facility: FACILITY, department: null }],
+    on_duty: false,
+    can_break_glass: false,
+  },
   "tunde.desk": {
     id: "8a5e2f8c-0000-4000-8000-000000000011",
     username: "tunde.desk",
@@ -172,10 +196,29 @@ export const authHandlers = [
     if (!user || body.password !== MOCK_PASSWORD) {
       return error(401, "invalid_credentials", "Invalid credentials.");
     }
-    if (!body.otp_token) return error(401, "mfa_required", "A one-time code is required.");
+    if (!user.mfa_enabled) {
+      // First sign-in: the QR code to scan, then the first code confirms it.
+      if (!body.otp_token) {
+        return error(401, "mfa_setup_required", "Set up your authenticator.", {
+          secret: MOCK_SECRET,
+          qr: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'/>",
+        });
+      }
+      if (body.otp_token !== MOCK_OTP) return error(401, "invalid_otp", "Invalid code.");
+      state.user = body.username;
+      return HttpResponse.json({ user_id: user.id, recovery_codes: MOCK_RECOVERY_CODES });
+    }
+    if (!body.otp_token) return error(401, "mfa_required", "A code is required.");
     if (body.otp_token !== MOCK_OTP) return error(401, "invalid_otp", "Invalid code.");
     state.user = body.username;
     return HttpResponse.json({ user_id: user.id });
+  }),
+
+  http.post("*/api/accounts/auth/step-up/", async ({ request }) => {
+    const body = (await request.json()) as { otp_token: string };
+    return body.otp_token === MOCK_OTP
+      ? new HttpResponse(null, { status: 204 })
+      : error(400, "invalid_otp", "That code is not valid.");
   }),
 
   http.post("*/api/accounts/auth/logout/", () => {

@@ -15,12 +15,15 @@ x-app: &app
     # The browser reaches Django through the edge proxy (http://localhost:8080 or http://edge).
     ALLOWED_HOSTS: localhost,127.0.0.1,0.0.0.0,web,edge
     CSRF_TRUSTED_ORIGINS: http://localhost:8080,http://edge
-    # Sign-in is two requests (password, then the emailed code). `make e2e` raises this so the
+    # Sign-in is two requests (password, then the authenticator code). `make e2e` raises this so the
     # test run can sign in every role in one minute; normal use keeps the default of 10/min.
     AUTH_THROTTLE_RATE: ${AUTH_THROTTLE_RATE:-10/min}
-    # Password-only sign-in for now. Set SIGNIN_CODE_REQUIRED=true to ask for the emailed code
-    # (`make e2e` does, because the browser tests sign in with it).
-    SIGNIN_CODE_REQUIRED: ${SIGNIN_CODE_REQUIRED:-false}
+    # Everyone signs in with a code from an authenticator app and sets it up on first sign-in.
+    # Set SIGNIN_CODE_REQUIRED=false to skip the code for local work only.
+    SIGNIN_CODE_REQUIRED: ${SIGNIN_CODE_REQUIRED:-true}
+    # How long a confirmed code allows risky actions; `make e2e` lengthens it so a long browser run
+    # is not interrupted.
+    STEP_UP_MINUTES: ${STEP_UP_MINUTES:-10}
   volumes:
     - ./backend:/app
     - ./frontend:/frontend
@@ -128,7 +131,7 @@ services:
       COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
       npm_config_store_dir: /pnpm-store
     command: sh -c "corepack enable && pnpm install --frozen-lockfile >/dev/null && pnpm e2e"
-    # The worker delivers the sign-in codes the tests read from Mailpit.
+    # The worker delivers the emails (invitations, reminders) the tests read from Mailpit.
     depends_on:
       - edge
       - worker

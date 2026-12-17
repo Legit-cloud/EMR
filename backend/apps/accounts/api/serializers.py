@@ -6,16 +6,25 @@ from apps.core.roles import Role
 from ..models import BreakGlassGrant, BreakGlassReview, RoleAssignment, User
 
 
-class LoginResultSerializer(serializers.Serializer):
-    user_id = serializers.UUIDField()
-    token = serializers.CharField(required=False)
-
-
 class LoginSerializer(serializers.Serializer):
     username = serializers.CharField(max_length=150)
     password = serializers.CharField(max_length=128, trim_whitespace=False)
     otp_token = serializers.CharField(max_length=12, required=False, allow_blank=True)
     mode = serializers.ChoiceField(choices=["session", "token"], default="session")
+
+
+class LoginResultSerializer(serializers.Serializer):
+    user_id = serializers.UUIDField()
+    token = serializers.CharField(required=False)
+    recovery_codes = serializers.ListField(
+        child=serializers.CharField(),
+        required=False,
+        help_text="Shown once, only on the first sign-in, when the authenticator is set up.",
+    )
+
+
+class StepUpSerializer(serializers.Serializer):
+    otp_token = serializers.CharField(max_length=32)
 
 
 class PasswordResetRequestSerializer(serializers.Serializer):

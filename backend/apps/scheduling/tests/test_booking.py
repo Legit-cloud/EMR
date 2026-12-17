@@ -220,3 +220,16 @@ def test_a_deadlocked_colliding_insert_is_reported_as_slot_taken(desk, booking, 
         response = desk.post(APPOINTMENTS, booking(), format="json")
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "slot_taken"
+
+
+def test_front_desk_checks_a_patient_in_but_cannot_start_or_finish_a_consultation(
+    desk, physician, booking, window
+):
+    made = desk.post(APPOINTMENTS, booking(), format="json").json()
+    url = f"{APPOINTMENTS}{made['id']}/status/"
+    checked_in = desk.post(url, {"status": "checked_in"}, format="json")
+    assert checked_in.status_code == 200
+    assert checked_in.json()["status"] == "checked_in"
+    assert checked_in.json()["checked_in_at"]
+    for clinical in ("in_consultation", "completed"):
+        assert desk.post(url, {"status": clinical}, format="json").status_code == 403

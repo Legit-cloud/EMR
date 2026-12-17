@@ -80,28 +80,35 @@ def api_client():
 
 @pytest.fixture
 def otp_device(db):
-    from django_otp.plugins.otp_email.models import EmailDevice
+    from django_otp.plugins.otp_totp.models import TOTPDevice
 
     def make(user):
-        return EmailDevice.objects.create(user=user, name="test device", confirmed=True)
+        return TOTPDevice.objects.create(user=user, name="test device", confirmed=True)
 
     return make
 
 
 @pytest.fixture
 def signed_in(otp_device):
-    """``signed_in(user)``: a session client, with MFA satisfied unless ``mfa=False``."""
-    from django_otp import DEVICE_ID_SESSION_KEY
-    from django_otp.plugins.otp_email.models import EmailDevice
+    """``signed_in(user)``: a session client, with MFA satisfied unless ``mfa=False``.
 
-    def make(user, *, mfa=True):
+    The code counts as freshly confirmed, so risky actions go ahead; ``fresh=False`` is for the
+    tests of the "confirm your code again" rule."""
+    import time
+
+    from django_otp import DEVICE_ID_SESSION_KEY
+    from django_otp.plugins.otp_totp.models import TOTPDevice
+
+    def make(user, *, mfa=True, fresh=True):
         client = APIClient()
         client.force_login(user)
         if mfa:
-            device = EmailDevice.objects.filter(user=user, confirmed=True).first()
+            device = TOTPDevice.objects.filter(user=user, confirmed=True).first()
             device = device or otp_device(user)
             session = client.session
             session[DEVICE_ID_SESSION_KEY] = device.persistent_id
+            if fresh:
+                session["stepped_up_at"] = time.time()
             session.save()
         return client
 
@@ -113,8 +120,10 @@ def token_client(db):
     """``token_client(user)``: a bearer-token client, MFA-verified unless ``mfa=False``."""
     from apps.accounts.models import ApiToken
 
-    def make(user, *, mfa=True, ttl=timedelta(hours=1)):
-        _, key = ApiToken.issue(user, ttl=ttl, mfa_verified=mfa)
+    def make(user, *, mfa=True, ttl=timedelta(hours=1), fresh=True):
+        token, key = ApiToken.issue(user, ttl=ttl, mfa_verified=mfa)
+        if not fresh:
+            ApiToken.objects.filter(pk=token.pk).update(stepped_up_at=None)
         client = APIClient()
         client.credentials(HTTP_AUTHORIZATION=f"Bearer {key}")
         return client

@@ -83,6 +83,8 @@ class ApiToken(TimestampedModel):
     last_used_at = models.DateTimeField(null=True, blank=True)
     revoked_at = models.DateTimeField(null=True, blank=True)
     mfa_verified = models.BooleanField(default=False)
+    # When the holder last proved their authenticator code; risky actions need it recent.
+    stepped_up_at = models.DateTimeField(null=True, blank=True)
 
     objects = ApiTokenQuerySet.as_manager()
 
@@ -98,6 +100,7 @@ class ApiToken(TimestampedModel):
             prefix=raw_key[:8],
             expires_at=timezone.now() + ttl,
             mfa_verified=mfa_verified,
+            stepped_up_at=timezone.now() if mfa_verified else None,
         )
         return token, raw_key
 

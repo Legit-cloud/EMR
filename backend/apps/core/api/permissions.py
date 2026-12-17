@@ -1,7 +1,7 @@
 from rest_framework import exceptions
 from rest_framework.permissions import BasePermission
 
-from apps.accounts.selectors import is_mfa_verified, mfa_required
+from apps.accounts.selectors import is_mfa_verified, is_stepped_up, mfa_required
 from apps.core import policy
 from apps.core.errors import DomainError
 
@@ -9,6 +9,11 @@ from apps.core.errors import DomainError
 class MFARequired(exceptions.PermissionDenied):
     default_detail = "Multi-factor authentication is required."
     default_code = "mfa_required"
+
+
+class StepUpRequired(exceptions.PermissionDenied):
+    default_detail = "Confirm your authenticator code to do this."
+    default_code = "step_up_required"
 
 
 class NoTenant(exceptions.PermissionDenied):
@@ -49,7 +54,15 @@ class PolicyPermission(BasePermission):
         if request.method.lower() not in view.http_method_names or view.action is None:
             raise exceptions.MethodNotAllowed(request.method)
         require_verified_tenant_user(request)
-        return policy.can(view.policy_subject(), view.get_policy_resource(), view.policy_action)
+        allowed = policy.can(view.policy_subject(), view.get_policy_resource(), view.policy_action)
+        # Risky actions need a code confirmed recently, on top of being allowed at all.
+        if (
+            allowed
+            and view.action in getattr(view, "step_up_actions", ())
+            and not is_stepped_up(request)
+        ):
+            raise StepUpRequired()
+        return allowed
 
     def has_object_permission(self, request, view, obj):
         subject, resource = view.policy_subject(), view.get_policy_resource()

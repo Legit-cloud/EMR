@@ -1,8 +1,12 @@
 """Account operations: sign-in, tokens, password recovery, break-glass, invitations."""
 
+import base64
+import re
+import time
 from datetime import timedelta
 
 import django_otp
+import segno
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.password_validation import validate_password
@@ -11,7 +15,8 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
-from django_otp.plugins.otp_email.models import EmailDevice
+from django_otp.plugins.otp_static.models import StaticDevice, StaticToken
+from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from apps.audit import services as audit
 from apps.core import policy
@@ -34,7 +39,7 @@ class AuthError(DomainError):
 
 
 class MFARequiredError(AuthError):
-    """A sign-in code has been emailed and must be sent back with the password."""
+    """The authenticator code must be sent back with the password."""
 
     code = "mfa_required"
 
@@ -45,10 +50,17 @@ class InvalidOTP(AuthError):
     code = "invalid_otp"
 
 
-class NoSignInEmail(AuthError):
-    """The account has no email address to send a sign-in code to."""
+class MFASetupRequired(AuthError):
+    """First sign-in: the authenticator is not set up yet. Details carry the QR code."""
 
-    code = "no_email"
+    code = "mfa_setup_required"
+
+
+class InvalidStepUp(DomainError):
+    """The code given to confirm a risky action is not valid (400, so it is not a sign-out)."""
+
+    code = "invalid_otp"
+    status_code = 400
 
 
 class BreakGlassError(DomainError):
@@ -59,34 +71,51 @@ class BreakGlassError(DomainError):
 # -- sign-in ---------------------------------------------------------------------
 
 
-def _sign_in_device(user: User) -> EmailDevice:
-    """The user's email device, created on first sign-in so every account uses a code."""
-    if not user.email:
-        raise NoSignInEmail("This account has no email address for sign-in codes.")
-    device = selectors.confirmed_device(user)
-    if device is None:
-        device = EmailDevice.objects.create(user=user, name="Email", confirmed=True)
-    return device
+def _clean_code(value: str) -> str:
+    """Authenticator apps show ``123 456`` and recovery codes may be typed with dashes."""
+    return re.sub(r"[\s-]", "", value or "").lower()
 
 
-def _send_sign_in_code(user: User, device: EmailDevice) -> None:
-    """Email a fresh code. Does nothing while the previous code is still recent."""
-    allowed, _ = device.generate_is_allowed()
-    if not allowed:
-        return
-    device.cooldown_set(commit=False)
-    device.generate_token(valid_secs=settings.OTP_EMAIL_TOKEN_VALIDITY, commit=True)
-    minutes = max(1, settings.OTP_EMAIL_TOKEN_VALIDITY // 60)
-    _queue_message(
-        user, messages.sign_in_code(user.first_name, device.token, minutes), purpose="login_code"
+def _pending_device(user: User) -> TOTPDevice:
+    """The authenticator being set up: made on the first sign-in, kept until it is confirmed."""
+    device = TOTPDevice.objects.filter(user=user, confirmed=False).first()
+    return device or TOTPDevice.objects.create(user=user, name="Authenticator", confirmed=False)
+
+
+def _setup_details(device: TOTPDevice) -> dict:
+    """What the sign-in screen shows: the QR code and the same secret typed by hand."""
+    return {
+        "secret": base64.b32encode(device.bin_key).decode().rstrip("="),
+        "qr": segno.make(device.config_url, error="m").svg_data_uri(scale=5, border=2),
+    }
+
+
+def _new_recovery_codes(user: User) -> list[str]:
+    """Replace the user's recovery codes with a fresh set; the codes are shown once."""
+    StaticDevice.objects.filter(user=user).delete()
+    device = StaticDevice.objects.create(user=user, name="Recovery codes", confirmed=True)
+    codes = [StaticToken.random_token() for _ in range(settings.RECOVERY_CODE_COUNT)]
+    StaticToken.objects.bulk_create([StaticToken(device=device, token=c) for c in codes])
+    return codes
+
+
+def _refuse_code(request, user: User, *, reason: str = "invalid_otp") -> None:
+    audit.record(
+        action=audit.AuditAction.LOGIN_FAILED,
+        outcome=audit.AuditOutcome.FAILED,
+        request=request,
+        actor=user,
+        reason=reason,
     )
 
 
 def sign_in(request, *, username: str, password: str, otp_token: str = "", mode: str):
-    """Check the password, then the emailed code. Returns (user, raw_token or None).
+    """Check the password, then the authenticator code. Returns (user, raw_token, recovery_codes).
 
-    Without a code, one is emailed and ``MFARequiredError`` is raised; the client then
-    sends the password again together with the code.
+    Without a code the answer is ``mfa_required`` (the account has an authenticator) or
+    ``mfa_setup_required`` with the QR code (it has none yet); the client then sends the same
+    credentials again with the code. The first correct code confirms the new authenticator, and
+    the recovery codes are returned once. A recovery code works in place of an app code.
     """
     user = authenticate(request, username=username, password=password)
     if user is None:
@@ -100,22 +129,34 @@ def sign_in(request, *, username: str, password: str, otp_token: str = "", mode:
         raise AuthError("Invalid username or password.")
 
     if not settings.SIGNIN_CODE_REQUIRED:
-        return _finish_sign_in(request, user, mode=mode, device=None)
+        return (*_finish_sign_in(request, user, mode=mode, device=None), [])
 
-    device = _sign_in_device(user)
-    if not otp_token:
-        _send_sign_in_code(user, device)
+    code = _clean_code(otp_token)
+    if selectors.confirmed_device(user) is None:
+        return _enrol(request, user, code, mode)
+    if not code:
         raise MFARequiredError()
-    if not device.verify_token(otp_token.strip()):
-        audit.record(
-            action=audit.AuditAction.LOGIN_FAILED,
-            outcome=audit.AuditOutcome.FAILED,
-            request=request,
-            actor=user,
-            reason="invalid_otp",
-        )
+    device = django_otp.match_token(user, code)
+    if device is None:
+        _refuse_code(request, user)
         raise InvalidOTP()
-    return _finish_sign_in(request, user, mode=mode, device=device)
+    return (*_finish_sign_in(request, user, mode=mode, device=device), [])
+
+
+def _enrol(request, user: User, code: str, mode: str):
+    """First sign-in: set up the authenticator, confirm it with its first code."""
+    device = _pending_device(user)
+    if not code:
+        raise MFASetupRequired(details=_setup_details(device))
+    if not device.verify_token(code):
+        _refuse_code(request, user)
+        raise InvalidOTP()
+    with transaction.atomic():
+        device.confirmed = True
+        device.save(update_fields=["confirmed"])
+        recovery_codes = _new_recovery_codes(user)
+    audit.record(action=audit.AuditAction.MFA_CONFIRM, request=request, actor=user)
+    return (*_finish_sign_in(request, user, mode=mode, device=device), recovery_codes)
 
 
 def _finish_sign_in(request, user, *, mode: str, device):
@@ -129,13 +170,43 @@ def _finish_sign_in(request, user, *, mode: str, device):
         login(request, user)
         if device is not None:
             django_otp.login(request, device)
+            request.session[selectors.STEP_UP_SESSION_KEY] = time.time()
     audit.record(
         action=audit.AuditAction.LOGIN,
         request=request,
         actor=user,
-        details={"mode": mode, "mfa": device is not None},
+        details={
+            "mode": mode,
+            "mfa": device is not None,
+            "recovery_code": isinstance(device, StaticDevice),
+        },
     )
     return user, raw_token
+
+
+def step_up(request, *, otp_token: str) -> None:
+    """Confirm the signed-in user's code again, so risky actions are allowed for a while."""
+    code = _clean_code(otp_token)
+    device = django_otp.match_token(request.user, code) if code else None
+    if device is None:
+        _refuse_code(request, request.user, reason="invalid_step_up")
+        raise InvalidStepUp("That code is not valid. Check the app and try again.")
+    if isinstance(request.auth, ApiToken):
+        ApiToken.objects.filter(pk=request.auth.pk).update(stepped_up_at=timezone.now())
+    else:
+        request.session[selectors.STEP_UP_SESSION_KEY] = time.time()
+    audit.record(action=audit.AuditAction.MFA_CONFIRM, request=request, details={"step_up": True})
+
+
+def reset_authenticator(user: User) -> None:
+    """Forget a user's authenticator and recovery codes, for a lost phone.
+
+    They sign in with their password and set up a new one. Their bearer tokens stop working; a
+    browser session loses its verified state straight away because its device is gone.
+    """
+    TOTPDevice.objects.filter(user=user).delete()
+    StaticDevice.objects.filter(user=user).delete()
+    ApiToken.objects.filter(user=user, revoked_at__isnull=True).update(revoked_at=timezone.now())
 
 
 def sign_out(request) -> None:
@@ -181,16 +252,20 @@ def email_in_use(email: str) -> bool:
 
 def start_session(request, user: User, *, how: str) -> None:
     """Sign a user in without a password, because the caller has just proved the mailbox with a
-    one-time code (account sign-up). The session counts as code-verified."""
-    device = _sign_in_device(user)
+    one-time code (account sign-up).
+
+    While the authenticator is required nobody is signed in here: the new administrator signs in
+    next and sets it up, like everyone else.
+    """
+    if settings.SIGNIN_CODE_REQUIRED:
+        return
     login(request, user, backend="apps.accounts.backends.EmailOrUsernameBackend")
-    django_otp.login(request, device)
     audit.record(
         action=audit.AuditAction.LOGIN,
         request=request,
         actor=user,
         tenant_id=user.tenant_id,
-        details={"mode": "session", "mfa": True, "how": how},
+        details={"mode": "session", "mfa": False, "how": how},
     )
 
 

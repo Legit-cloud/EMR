@@ -81,6 +81,26 @@ export default function ManageUsersPage() {
     load();
   }
 
+  async function resetAuthenticator(user: User) {
+    if (
+      !window.confirm(
+        `Reset the authenticator for ${user.username}? They will set up a new one the next time they sign in.`,
+      )
+    )
+      return;
+    const { error } = await api.POST("/api/accounts/users/{id}/reset-authenticator/", {
+      params: { path: { id: user.id } },
+    });
+    setMessage(
+      error
+        ? { tone: "error", text: apiError(error).message }
+        : {
+            tone: "success",
+            text: `${user.username} will set up a new authenticator at their next sign-in.`,
+          },
+    );
+  }
+
   async function deactivate(user: User) {
     if (!window.confirm(`Deactivate ${user.username}? They will be signed out everywhere.`)) return;
     const { error } = await api.POST("/api/accounts/users/{id}/deactivate/", {
@@ -133,6 +153,11 @@ export default function ManageUsersPage() {
                   {user.is_active && own.length === 0 && (
                     <Button variant="secondary" onClick={() => setAssigning(user)}>
                       Add role
+                    </Button>
+                  )}
+                  {user.is_active && (
+                    <Button variant="secondary" onClick={() => resetAuthenticator(user)}>
+                      Reset authenticator
                     </Button>
                   )}
                   {user.is_active && (

@@ -243,6 +243,9 @@ export const NEXT_STATUSES: Record<Status, Status[]> = {
   cancelled: [],
 };
 
+/** What the front desk may set (the server enforces it): arrive, confirm, cancel, no-show. */
+export const FRONT_DESK_STATUSES: Status[] = ["confirmed", "checked_in", "cancelled", "no_show"];
+
 /** Only an appointment that has not started can be moved. */
 export const canMove = (status: Status) => status === "booked" || status === "confirmed";
 
