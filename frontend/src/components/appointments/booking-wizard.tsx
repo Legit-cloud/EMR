@@ -4,6 +4,7 @@ import { CalendarPlus, Clock, UserCircle } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
+import { TermPicker } from "@/components/terms/term-picker";
 import { Avatar } from "@/components/ui/avatar";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ import {
 import { addDays, clock, instantAt, SNAP_MINUTES } from "@/lib/calendar";
 import { lagosToday } from "@/lib/format";
 import { patientNumber } from "@/lib/patient-number";
+import { appendSentence } from "@/lib/terms";
 import { useDebounced } from "@/lib/use-debounced";
 
 const STEPS = [
@@ -269,6 +271,11 @@ function Wizard({ onOpenChange, physicians, initial }: Props) {
               showCount
               value={reason}
               onChange={(e) => setReason(e.target.value)}
+            />
+            <TermPicker
+              category="visit_reason"
+              label="Reasons for a visit"
+              onPick={(term) => setReason((current) => appendSentence(current, term).slice(0, 500))}
             />
           </fieldset>
         )}

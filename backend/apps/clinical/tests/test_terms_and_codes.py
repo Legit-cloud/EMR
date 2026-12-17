@@ -70,7 +70,21 @@ def test_the_working_list_is_loaded_into_the_database():
 
 def test_the_starter_vocabulary_has_every_category():
     terms = starter_terms()
-    assert set(terms) == {"complaint", "sign", "history", "procedure", "advice"}
+    assert set(terms) == {
+        "complaint",
+        "sign",
+        "history",
+        "procedure",
+        "advice",
+        "allergen",
+        "reaction",
+        "direction",
+        "test_reason",
+        "visit_reason",
+        "cancel_reason",
+        "admission_reason",
+        "stock_reason",
+    }
     assert all(len(v) >= 10 for v in terms.values())
     for category, items in terms.items():
         assert len(items) == len(set(items)), category
@@ -81,6 +95,36 @@ def test_a_tenant_with_no_terms_gets_the_starter_list_when_a_doctor_first_looks(
         assert ClinicalTerm.objects.count() == 0
     complaints = names(doctor.get(TERMS, {"category": "complaint"}))
     assert "Fever" in complaints and "Headache" in complaints
+
+
+def test_a_hospital_that_already_has_terms_gets_a_category_added_later(doctor, tenant_a):
+    with tenant_context(tenant_a.id):
+        ClinicalTerm.objects.create(category="complaint", term="Own complaint")
+    allergens = names(doctor.get(TERMS, {"category": "allergen"}))
+    assert "Penicillin" in allergens and "Peanut" in allergens
+    with tenant_context(tenant_a.id):
+        # The category it already had is left exactly as it was.
+        assert list(
+            ClinicalTerm.objects.filter(category="complaint").values_list("term", flat=True)
+        ) == ["Own complaint"]
+
+
+def test_medicine_allergens_use_the_names_the_prescribing_check_looks_for():
+    """An allergy is matched to a drug by its ingredients and classes, so the picker's names for
+    medicines must be ones the starter drug list actually uses."""
+    from apps.pharmacy.starter import starter_drugs
+
+    known = set()
+    for drug in starter_drugs():
+        known |= {t.casefold() for t in drug["ingredients"] + drug["classes"]}
+    medicines = [
+        "Penicillin", "Amoxicillin", "Beta-lactam", "Cephalosporin", "Sulfonamide", "Macrolide",
+        "Fluoroquinolone", "Tetracycline", "Metronidazole", "Artesunate", "Quinine", "NSAID",
+        "Diclofenac", "Paracetamol", "Opioid", "Morphine", "Tramadol",
+    ]  # fmt: skip
+    offered = set(starter_terms()["allergen"])
+    assert set(medicines) <= offered
+    assert [m for m in medicines if m.casefold() not in known] == []
 
 
 def test_terms_can_be_searched_and_filtered_by_category(doctor):
@@ -144,3 +188,17 @@ def test_sec_07_each_tenant_has_its_own_vocabulary(admin, make_user, signed_in, 
 def test_sec_02_finance_has_no_use_for_the_vocabulary(make_user, signed_in, tenant_a):
     finance = signed_in(make_user("fin-tm", tenant_a, [Role.FINANCE]))
     assert finance.get(TERMS).status_code == 403
+
+
+@pytest.mark.parametrize(
+    ("role", "category"),
+    [(Role.FRONT_DESK, "visit_reason"), (Role.PHARMACIST, "stock_reason")],
+)
+def test_the_front_desk_and_pharmacy_can_read_the_vocabulary_but_not_change_it(
+    make_user, signed_in, tenant_a, role, category
+):
+    reader = signed_in(make_user(f"reader-{role}", tenant_a, [role]))
+    assert names(reader.get(TERMS, {"category": category}))
+    assert (
+        reader.post(TERMS, {"category": category, "term": "Own"}, format="json").status_code == 403
+    )

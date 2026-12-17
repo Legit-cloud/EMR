@@ -9,7 +9,7 @@ import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { createQueryClient } from "@/lib/query";
 import { SessionContext } from "@/lib/session";
-import { appendTerm } from "@/lib/terms";
+import { appendSentence, appendTerm } from "@/lib/terms";
 import { MOCK_USERS, resetAuthMocks } from "@/mocks/auth";
 import { resetTermMocks, termMocks, terms } from "@/mocks/terms";
 
@@ -114,5 +114,20 @@ describe("clinical terms screen", () => {
     );
     await waitFor(() => expect(termMocks.starterLoaded).toBe(1));
     expect(await screen.findByText("The starter list is already here")).toBeInTheDocument();
+  });
+});
+
+describe("appendSentence", () => {
+  it("starts a sentence list, adds sentences and does not repeat itself", () => {
+    expect(appendSentence("", "Take after meals")).toBe("Take after meals");
+    expect(appendSentence("Take after meals", "Take at night")).toBe(
+      "Take after meals. Take at night",
+    );
+    expect(appendSentence("Take after meals.", "Take at night")).toBe(
+      "Take after meals. Take at night",
+    );
+    expect(appendSentence("Take after meals. Take at night", "take at night")).toBe(
+      "Take after meals. Take at night",
+    );
   });
 });

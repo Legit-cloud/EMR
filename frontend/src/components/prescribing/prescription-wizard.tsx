@@ -4,6 +4,7 @@ import { ClipboardText, Lock, Pill, Plus, ShieldCheck, Trash } from "@phosphor-i
 import { useState } from "react";
 
 import { AllergyPills } from "@/components/chart/allergy-pills";
+import { TermPicker } from "@/components/terms/term-picker";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
@@ -36,6 +37,7 @@ import {
   useSign,
   MIN_OVERRIDE_REASON,
 } from "@/lib/prescribing";
+import { appendSentence } from "@/lib/terms";
 import { useDebounced } from "@/lib/use-debounced";
 
 const STEPS = [
@@ -444,6 +446,13 @@ function ItemFields({
         showCount
         value={item.instructions}
         onChange={(e) => onChange({ instructions: e.target.value })}
+      />
+      <TermPicker
+        category="direction"
+        label={`Directions ${n}`}
+        onPick={(term) =>
+          onChange({ instructions: appendSentence(item.instructions, term).slice(0, 500) })
+        }
       />
       {removable && (
         <div>

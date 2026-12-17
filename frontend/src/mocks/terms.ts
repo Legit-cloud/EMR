@@ -12,6 +12,14 @@ const LABELS: Record<Term["category"], string> = {
   history: "History",
   procedure: "Procedure",
   advice: "Advice and plan",
+  allergen: "Allergen",
+  reaction: "Allergic reaction",
+  direction: "Prescription directions",
+  test_reason: "Reason for a test",
+  visit_reason: "Reason for a visit",
+  cancel_reason: "Reason for cancelling",
+  admission_reason: "Reason for admission",
+  stock_reason: "Reason for a stock change",
 };
 
 function seeded(): Mutable<Term>[] {
@@ -30,6 +38,22 @@ function seeded(): Mutable<Term>[] {
     make("complaint", "Hiccups", 4, false),
     make("sign", "Pallor", 5),
     make("advice", "Rest and plenty of fluids", 6),
+    make("allergen", "Penicillin", 7),
+    make("allergen", "Peanut", 8),
+    make("reaction", "Hives (urticaria)", 9),
+    make("reaction", "Wheezing", 10),
+    make("direction", "Take after meals", 11),
+    make("direction", "Complete the full course, even if you feel better", 12),
+    make("test_reason", "Fever, to exclude malaria", 13),
+    make("test_reason", "Screening for diabetes", 14),
+    make("visit_reason", "Follow-up visit", 15),
+    make("visit_reason", "Antenatal visit", 16),
+    make("cancel_reason", "Patient asked to cancel", 17),
+    make("cancel_reason", "Doctor unavailable", 18),
+    make("admission_reason", "Severe malaria", 19),
+    make("admission_reason", "Labour and delivery", 20),
+    make("stock_reason", "Expired", 21),
+    make("stock_reason", "Stock count correction", 22),
   ];
 }
 

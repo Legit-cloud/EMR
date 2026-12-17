@@ -1795,6 +1795,23 @@ export interface paths {
         patch: operations["diagnostics_investigations_partial_update"];
         trace?: never;
     };
+    "/api/diagnostics/investigations/load-starter/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Add the built-in tests and scans (unpriced, switched off) to this facility. */
+        post: operations["diagnostics_investigations_load_starter_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/diagnostics/orders/": {
         parameters: {
             query?: never;
@@ -4965,9 +4982,17 @@ export interface components {
          *     * `history` - History
          *     * `procedure` - Procedure
          *     * `advice` - Advice and plan
+         *     * `allergen` - Allergen
+         *     * `reaction` - Allergic reaction
+         *     * `direction` - Prescription directions
+         *     * `test_reason` - Reason for a test
+         *     * `visit_reason` - Reason for a visit
+         *     * `cancel_reason` - Reason for cancelling
+         *     * `admission_reason` - Reason for admission
+         *     * `stock_reason` - Reason for a stock change
          * @enum {string}
          */
-        ClinicalTermCategoryEnum: "complaint" | "sign" | "history" | "procedure" | "advice";
+        ClinicalTermCategoryEnum: "complaint" | "sign" | "history" | "procedure" | "advice" | "allergen" | "reaction" | "direction" | "test_reason" | "visit_reason" | "cancel_reason" | "admission_reason" | "stock_reason";
         /**
          * @description ModelSerializer that runs the model's ``full_clean`` before every save.
          *
@@ -8105,6 +8130,9 @@ export interface components {
         StarterLoaded: {
             added: number;
         };
+        StarterTestsLoaded: {
+            added: number;
+        };
         /**
          * @description * `approved` - approved
          *     * `emergency` - emergency
@@ -10975,6 +11003,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Investigation"];
+                };
+            };
+        };
+    };
+    diagnostics_investigations_load_starter_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StarterTestsLoaded"];
                 };
             };
         };

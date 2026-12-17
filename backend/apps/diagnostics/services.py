@@ -25,6 +25,7 @@ from .models import (
     Kind,
     OrderStatus,
 )
+from .starter import starter_tests
 
 
 class OrderRefused(DomainError):
@@ -231,3 +232,18 @@ def mark_seen(result_id, *, patient_id) -> bool:
         result.patient_seen_at = timezone.now()
         result.save(update_fields=["patient_seen_at", "updated_at", "updated_by"])
     return True
+
+
+def load_starter_tests() -> int:
+    """Add the built-in tests and scans this facility does not have yet.
+
+    They arrive with no price and switched off: finance prices each one and switches it on when
+    the facility offers it. Returns how many were added.
+    """
+    added = 0
+    for row in starter_tests():
+        if Investigation.objects.filter(kind=row["kind"], name__iexact=row["name"]).exists():
+            continue
+        Investigation.objects.create(price_minor=0, active=False, **row)
+        added += 1
+    return added

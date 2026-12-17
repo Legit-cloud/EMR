@@ -370,6 +370,14 @@ class TermCategory(models.TextChoices):
     HISTORY = "history", "History"
     PROCEDURE = "procedure", "Procedure"
     ADVICE = "advice", "Advice and plan"
+    ALLERGEN = "allergen", "Allergen"
+    REACTION = "reaction", "Allergic reaction"
+    DIRECTION = "direction", "Prescription directions"
+    TEST_REASON = "test_reason", "Reason for a test"
+    VISIT_REASON = "visit_reason", "Reason for a visit"
+    CANCEL_REASON = "cancel_reason", "Reason for cancelling"
+    ADMISSION_REASON = "admission_reason", "Reason for admission"
+    STOCK_REASON = "stock_reason", "Reason for a stock change"
 
 
 class ClinicalTerm(TenantModel):
@@ -379,7 +387,7 @@ class ClinicalTerm(TenantModel):
     and switch terms off. Nothing is deleted, so notes that used a term stay readable.
     """
 
-    category = models.CharField(max_length=10, choices=TermCategory.choices)
+    category = models.CharField(max_length=20, choices=TermCategory.choices)
     term = models.CharField(max_length=120)
     # An optional SNOMED CT code, for facilities that code their notes.
     code = models.CharField(max_length=20, blank=True)

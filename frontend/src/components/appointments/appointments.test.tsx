@@ -270,7 +270,10 @@ describe("appointment drawer (FR-3.x)", () => {
     await user.click(within(dialog).getByRole("combobox", { name: /Status/ }));
     await user.click(await screen.findByRole("option", { name: "Cancelled" }));
     const reason = await screen.findByRole("dialog", { name: /Cancel/ });
-    await user.type(within(reason).getByLabelText(/Reason/), "Patient called to cancel");
+    await user.type(
+      within(reason).getByRole("textbox", { name: /^Reason/ }),
+      "Patient called to cancel",
+    );
     await user.click(within(reason).getByRole("button", { name: /Cancel appointment|Confirm/ }));
     await waitFor(() =>
       expect(appointments.calls).toContainEqual({

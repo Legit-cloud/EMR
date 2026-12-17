@@ -3,6 +3,7 @@
 import { Bed as BedIcon, ArrowsLeftRight, SignOut, User, UserPlus } from "@phosphor-icons/react";
 import { type FormEvent, useState } from "react";
 
+import { TermPicker } from "@/components/terms/term-picker";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
@@ -30,6 +31,7 @@ import {
 } from "@/lib/inpatient";
 import { patientNumber } from "@/lib/patient-number";
 import { BED_STATUS } from "@/lib/status-map";
+import { appendSentence } from "@/lib/terms";
 import { useDebounced } from "@/lib/use-debounced";
 
 type Props = {
@@ -209,6 +211,11 @@ function AdmitForm({ bed, onDone }: { bed: Bed; onDone: () => void }) {
             : undefined
         }
         onChange={(e) => setReason(e.target.value)}
+      />
+      <TermPicker
+        category="admission_reason"
+        label="Reasons for admission"
+        onPick={(term) => setReason((current) => appendSentence(current, term).slice(0, 300))}
       />
       <div>
         <Button type="submit" loading={admit.isPending}>

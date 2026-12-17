@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
+import { TermPicker } from "@/components/terms/term-picker";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -124,6 +125,7 @@ function MovementForm({ target, onDone }: { target: MovementTarget; onDone: () =
         maxLength={300}
         onChange={(e) => setReason(e.target.value)}
       />
+      <TermPicker category="stock_reason" label="Reasons for a stock change" onPick={setReason} />
     </form>
   );
 }

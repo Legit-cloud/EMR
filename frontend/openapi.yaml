@@ -3295,6 +3295,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/Investigation'
           description: ''
+  /api/diagnostics/investigations/load-starter/:
+    post:
+      operationId: diagnostics_investigations_load_starter_create
+      description: Add the built-in tests and scans (unpriced, switched off) to this
+        facility.
+      tags:
+      - diagnostics
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StarterTestsLoaded'
+          description: ''
   /api/diagnostics/orders/:
     get:
       operationId: diagnostics_orders_list
@@ -9560,6 +9577,14 @@ components:
       - history
       - procedure
       - advice
+      - allergen
+      - reaction
+      - direction
+      - test_reason
+      - visit_reason
+      - cancel_reason
+      - admission_reason
+      - stock_reason
       type: string
       description: |-
         * `complaint` - Presenting complaint
@@ -9567,6 +9592,14 @@ components:
         * `history` - History
         * `procedure` - Procedure
         * `advice` - Advice and plan
+        * `allergen` - Allergen
+        * `reaction` - Allergic reaction
+        * `direction` - Prescription directions
+        * `test_reason` - Reason for a test
+        * `visit_reason` - Reason for a visit
+        * `cancel_reason` - Reason for cancelling
+        * `admission_reason` - Reason for admission
+        * `stock_reason` - Reason for a stock change
     ClinicalTermRequest:
       type: object
       description: |-
@@ -16428,6 +16461,13 @@ components:
       required:
       - added
     StarterLoaded:
+      type: object
+      properties:
+        added:
+          type: integer
+      required:
+      - added
+    StarterTestsLoaded:
       type: object
       properties:
         added:

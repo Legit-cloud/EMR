@@ -159,6 +159,11 @@ export const diagnosticsHandlers = [
     );
   }),
 
+  http.post("*/api/diagnostics/investigations/load-starter/", () => {
+    diagnostics.calls.push({ path: "investigations/load-starter", body: {} });
+    return HttpResponse.json({ added: 5 });
+  }),
+
   http.post("*/api/diagnostics/investigations/", async ({ request }) => {
     const { refused } = who(["tenant_admin"]);
     if (refused) return refused;

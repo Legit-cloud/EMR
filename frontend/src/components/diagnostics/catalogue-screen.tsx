@@ -18,6 +18,7 @@ import {
   KIND_LABEL,
   refusalMessage,
   useCatalogue,
+  useLoadStarterTests,
   useSaveInvestigation,
 } from "@/lib/diagnostics";
 import { formatMoney, toMajorText, toMinor } from "@/lib/money";
@@ -29,6 +30,22 @@ export function CatalogueScreen() {
   const list = useCatalogue();
   const [editing, setEditing] = useState<Investigation | "new" | null>(null);
   const isAdmin = me.roles.includes("tenant_admin");
+  const loadStarter = useLoadStarterTests();
+  const [starter, setStarter] = useState<string | null>(null);
+
+  async function addStarterList() {
+    setStarter(null);
+    try {
+      const { added } = await loadStarter.mutateAsync();
+      setStarter(
+        added === 0
+          ? "The starter list is already here."
+          : `Added ${added} tests and scans. They are switched off and unpriced: set each price and switch it on when it is offered.`,
+      );
+    } catch (failure) {
+      setStarter(refusalMessage(failure));
+    }
+  }
 
   const columns: Column<Investigation>[] = [
     {
@@ -89,11 +106,17 @@ export function CatalogueScreen() {
       <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <h1 className="text-page-title text-ink-900">Test catalogue</h1>
         {isAdmin && (
-          <Button icon={Plus} onClick={() => setEditing("new")} className="ml-auto">
-            Add a test or scan
-          </Button>
+          <div className="ml-auto flex flex-wrap gap-2">
+            <Button variant="outline" loading={loadStarter.isPending} onClick={addStarterList}>
+              Add the starter test list
+            </Button>
+            <Button icon={Plus} onClick={() => setEditing("new")}>
+              Add a test or scan
+            </Button>
+          </div>
         )}
       </header>
+      {starter && <Banner tone="info" title={starter} />}
       <p className="text-body text-ink-600">
         What can be ordered, and what it costs. A price change applies to new orders only.
       </p>

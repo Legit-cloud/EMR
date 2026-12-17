@@ -1,0 +1,67 @@
+# Starter catalogue of common tests and scans: kind|name|LOINC code|UCUM unit|reference range
+# Reference ranges are typical adult ranges. Laboratories differ by method and population, so the
+# laboratory lead should confirm each one. A blank code means the test is not coded here; add the
+# LOINC code if your laboratory uses one. Prices are not included: finance sets each price and
+# switches the test on.
+lab|Full blood count|58410-2||
+lab|Haemoglobin|718-7|g/dL|Men 13.0-17.0, women 12.0-15.5
+lab|Packed cell volume (haematocrit)|4544-3|%|Men 40-50, women 36-46
+lab|White blood cell count|6690-2|10*3/uL|4.0-11.0
+lab|Red blood cell count|789-8|10*6/uL|Men 4.5-5.9, women 4.1-5.1
+lab|Platelet count|777-3|10*3/uL|150-400
+lab|Erythrocyte sedimentation rate|4537-7|mm/h|Men 0-15, women 0-20
+lab|Malaria parasite test (blood film)|||Negative
+lab|Malaria rapid diagnostic test|||Negative
+lab|Widal test|||
+lab|Blood group (ABO)|883-9||
+lab|Rhesus factor|10331-7||
+lab|Haemoglobin genotype|||
+lab|Fasting blood glucose|1558-6|mg/dL|70-99
+lab|Random blood glucose|2345-7|mg/dL|70-140
+lab|HbA1c|4548-4|%|Below 5.7
+lab|Urea|3091-6|mg/dL|15-40
+lab|Creatinine|2160-0|mg/dL|Men 0.7-1.3, women 0.6-1.1
+lab|Sodium|2951-2|mmol/L|135-145
+lab|Potassium|2823-3|mmol/L|3.5-5.1
+lab|Chloride|2075-0|mmol/L|98-107
+lab|Bicarbonate|1963-8|mmol/L|22-29
+lab|Alanine aminotransferase (ALT)|1742-6|U/L|7-56
+lab|Aspartate aminotransferase (AST)|1920-8|U/L|10-40
+lab|Alkaline phosphatase|6768-6|U/L|44-147
+lab|Total bilirubin|1975-2|mg/dL|0.1-1.2
+lab|Albumin|1751-7|g/dL|3.5-5.0
+lab|Total protein|2885-2|g/dL|6.0-8.3
+lab|Total cholesterol|2093-3|mg/dL|Below 200
+lab|HDL cholesterol|2085-9|mg/dL|Above 40
+lab|LDL cholesterol|13457-7|mg/dL|Below 100
+lab|Triglycerides|2571-8|mg/dL|Below 150
+lab|Uric acid|3084-1|mg/dL|Men 3.4-7.0, women 2.4-6.0
+lab|C-reactive protein|1988-5|mg/L|Below 10
+lab|Thyroid stimulating hormone|3016-3|mIU/L|0.4-4.0
+lab|Prostate specific antigen|2857-1|ng/mL|Below 4.0
+lab|Pregnancy test (urine)|2106-3||Negative
+lab|Urinalysis (dipstick)|||
+lab|Urine microscopy, culture and sensitivity|630-4||
+lab|Stool microscopy|||
+lab|Blood culture|600-7||
+lab|Sputum for acid-fast bacilli|||Negative
+lab|HIV screening test|||Non-reactive
+lab|Hepatitis B surface antigen|5196-1||Non-reactive
+lab|Hepatitis C antibody|16128-1||Non-reactive
+imaging|Chest X-ray|||
+imaging|X-ray of the limb|||
+imaging|X-ray of the spine|||
+imaging|X-ray of the abdomen|||
+imaging|Obstetric ultrasound|||
+imaging|Abdominal ultrasound|||
+imaging|Pelvic ultrasound|||
+imaging|Breast ultrasound|||
+imaging|Thyroid ultrasound|||
+imaging|Doppler ultrasound of the legs|||
+imaging|Echocardiogram|||
+imaging|Mammogram|||
+imaging|CT scan of the head|||
+imaging|CT scan of the chest|||
+imaging|CT scan of the abdomen and pelvis|||
+imaging|MRI of the brain|||
+imaging|MRI of the spine|||

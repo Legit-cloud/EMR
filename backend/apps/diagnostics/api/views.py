@@ -18,6 +18,7 @@ class InvestigationViewSet(TenantModelViewSet):
 
     model = Investigation
     policy_resource = "diagnostics.investigation"
+    policy_actions = {"load_starter": Action.CREATE}
     serializer_class = s.InvestigationSerializer
     http_method_names = ["get", "post", "patch", "head", "options"]
 
@@ -26,6 +27,14 @@ class InvestigationViewSet(TenantModelViewSet):
         if self.request.query_params.get("kind"):
             queryset = queryset.filter(kind=self.request.query_params["kind"])
         return queryset
+
+    @extend_schema(request=None, responses=s.StarterTestsLoadedSerializer)
+    @action(detail=False, methods=["post"], url_path="load-starter")
+    def load_starter(self, request):
+        """Add the built-in tests and scans (unpriced, switched off) to this facility."""
+        with transaction.atomic():
+            added = services.load_starter_tests()
+        return Response({"added": added})
 
 
 def _with_names(orders):

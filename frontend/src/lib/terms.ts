@@ -15,6 +15,14 @@ export const TERM_CATEGORIES: { value: TermCategory; label: string }[] = [
   { value: "history", label: "History" },
   { value: "procedure", label: "Procedures" },
   { value: "advice", label: "Advice and plan" },
+  { value: "allergen", label: "Allergens" },
+  { value: "reaction", label: "Allergic reactions" },
+  { value: "direction", label: "Prescription directions" },
+  { value: "test_reason", label: "Reasons for a test" },
+  { value: "visit_reason", label: "Reasons for a visit" },
+  { value: "cancel_reason", label: "Reasons for cancelling" },
+  { value: "admission_reason", label: "Reasons for admission" },
+  { value: "stock_reason", label: "Reasons for a stock change" },
 ];
 
 /** Which vocabulary suits each part of a SOAP note. */
@@ -90,6 +98,14 @@ export function useLoadStarterTerms() {
 }
 
 /** Add a picked term to what has been typed, on its own line or after a comma. */
+/** Add a sentence-style phrase after what is written, as its own sentence. */
+export function appendSentence(text: string, term: string): string {
+  const trimmed = text.trimEnd();
+  if (!trimmed) return term;
+  if (trimmed.toLowerCase().includes(term.toLowerCase())) return text; // already written
+  return `${trimmed}${/[.!?]$/.test(trimmed) ? " " : ". "}${term}`;
+}
+
 export function appendTerm(text: string, term: string): string {
   const trimmed = text.trimEnd();
   if (!trimmed) return term;

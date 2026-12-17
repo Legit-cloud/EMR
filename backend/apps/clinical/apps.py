@@ -67,8 +67,18 @@ class ClinicalConfig(AppConfig):
             "clinical.term",
             model=ClinicalTerm,
             grants=[
+                # Doctors and nurses use all of it. The front desk picks visit and cancellation
+                # reasons and the pharmacy picks stock reasons.
                 policy.grant(
-                    {Role.DOCTOR, Role.NURSE, Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR}, {view}
+                    {
+                        Role.DOCTOR,
+                        Role.NURSE,
+                        Role.FRONT_DESK,
+                        Role.PHARMACIST,
+                        Role.TENANT_ADMIN,
+                        Role.CLINICAL_DIRECTOR,
+                    },
+                    {view},
                 ),
                 policy.grant({Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR}, {create, update}),
             ],
