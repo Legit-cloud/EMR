@@ -423,8 +423,8 @@ export function Landing() {
               intro="Health data is the most sensitive data you hold. The system treats it that way from the first sign-in."
             />
             <Reveal>
-              <LinkButton href="/security" variant="outline">
-                Read the full security and data protection details
+              <LinkButton href="/data-protection" variant="outline">
+                Read our data protection statement
               </LinkButton>
             </Reveal>
             <Stagger as="ul" className="grid gap-8 sm:grid-cols-2">
