@@ -5,10 +5,8 @@ import { animate, motion, useInView, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { StatusPill } from "@/components/ui/status-pill";
-import { APPOINTMENT_STATUS } from "@/lib/status-map";
-
 import { Reveal } from "./motion";
+import { CareScene } from "./people";
 
 /**
  * A licensed photograph for the hero, such as a clinician greeting a patient. Put the file in
@@ -20,71 +18,43 @@ const HERO_PHOTO: string | null = null;
 const HERO_PILL =
   "rounded-pill inline-flex h-12 items-center gap-3 pr-1.5 pl-5 text-body font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-surface";
 
-/** A small, static picture of the day's queue, so the hero shows the product rather than describes it. */
-function HeroPreview() {
+/** The hero picture: the care team, with a few cards from the product floating over it. */
+function HeroVisual() {
   const still = useReducedMotion();
-  const rows = [
-    { name: "Amara Okafor", time: "09:00", status: APPOINTMENT_STATUS.in_consultation },
-    { name: "Tunde Bello", time: "09:20", status: APPOINTMENT_STATUS.checked_in },
-    { name: "Ngozi Eze", time: "09:40", status: APPOINTMENT_STATUS.confirmed },
-    { name: "Ibrahim Musa", time: "10:00", status: APPOINTMENT_STATUS.booked },
-  ];
   return (
     <motion.div
       initial={still ? false : { opacity: 0, y: 32 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.7, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-      className="relative w-full min-w-0 max-w-[460px]"
+      className="border-surface/25 bg-surface/10 relative isolate h-[440px] w-full max-w-[480px] min-w-0 overflow-hidden rounded-[24px] border sm:h-[470px]"
     >
       <div
+        aria-hidden
+        className="bg-surface/15 absolute top-24 left-1/2 -z-10 size-[320px] -translate-x-1/2 rounded-full"
+      />
+      <CareScene className="absolute bottom-0 left-1/2 h-auto w-[118%] max-w-none -translate-x-1/2" />
+
+      <motion.div
+        animate={still ? undefined : { y: [0, -6, 0] }}
+        transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+        className="bg-surface shadow-pop rounded-control absolute top-4 left-4 flex max-w-[270px] items-start gap-3 p-3"
         role="img"
-        aria-label="Illustration of the appointment queue, with four sample patients at different stages"
-        className="bg-surface border-line shadow-card rounded-card w-full border p-5"
+        aria-label="Illustration of an allergy alert on a prescription"
       >
-        <div className="flex items-center justify-between">
-          <p className="text-card-title text-ink-900">Today&apos;s queue</p>
-          <span className="text-small text-ink-500">Sample data</span>
+        <ShieldCheck aria-hidden size={20} weight="fill" className="text-pink mt-0.5 shrink-0" />
+        <div aria-hidden>
+          <p className="text-small text-pink-text font-semibold">Allergy alert</p>
+          <p className="text-small text-ink-900">
+            Penicillin allergy on file. A reason is needed to continue.
+          </p>
         </div>
-        <ul className="mt-4 flex flex-col gap-2" aria-hidden>
-          {rows.map((r, i) => (
-            <motion.li
-              key={r.name}
-              initial={still ? false : { opacity: 0, x: -16 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.45, delay: 0.5 + i * 0.12 }}
-              className="bg-surface-muted rounded-control flex items-center justify-between gap-3 px-3 py-2.5"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="bg-blue-100 text-blue-600 text-small grid size-8 shrink-0 place-items-center rounded-full font-bold">
-                  {r.name
-                    .split(" ")
-                    .map((p) => p[0])
-                    .join("")}
-                </span>
-                <div className="min-w-0">
-                  <p className="text-body text-ink-900 truncate">{r.name}</p>
-                  <p className="text-small text-ink-500 tnum">{r.time}</p>
-                </div>
-              </div>
-              <StatusPill status={r.status} />
-            </motion.li>
-          ))}
-        </ul>
-        <div className="bg-pink-tint border-pink/40 rounded-control mt-4 flex items-start gap-3 border p-3">
-          <ShieldCheck aria-hidden size={20} weight="fill" className="text-pink mt-0.5 shrink-0" />
-          <div>
-            <p className="text-small text-pink-text font-semibold">Allergy alert</p>
-            <p className="text-small text-ink-900">
-              Penicillin allergy on file. The prescription needs a reason to continue.
-            </p>
-          </div>
-        </div>
-      </div>
+      </motion.div>
+
       <motion.div
         aria-hidden
-        animate={still ? undefined : { y: [0, -8, 0] }}
+        animate={still ? undefined : { y: [0, 6, 0] }}
         transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-        className="bg-surface border-line shadow-pop rounded-control absolute -right-3 -bottom-5 hidden items-center gap-2 border px-3 py-2 sm:flex"
+        className="bg-surface shadow-pop rounded-control absolute top-[96px] right-4 flex items-center gap-2 px-3 py-2"
       >
         <CheckCircle size={20} weight="fill" className="text-green" />
         <span className="text-small text-ink-900 font-semibold">Invoice updated automatically</span>
@@ -179,7 +149,7 @@ export function Hero() {
             </motion.div>
           </div>
           <div className="flex min-w-0 justify-center lg:justify-end">
-            <HeroPreview />
+            <HeroVisual />
           </div>
         </div>
       </div>
@@ -223,7 +193,7 @@ export function StatsBand() {
   return (
     <section aria-label="The system in numbers" className="mx-auto w-full max-w-[1280px] px-4 pt-4">
       <Reveal>
-        <dl className="bg-ink-900 text-surface rounded-[28px] grid grid-cols-2 gap-y-10 px-6 py-12 lg:grid-cols-4 lg:px-14">
+        <dl className="rounded-[28px] grid bg-linear-to-tr from-blue-700 to-blue-600 text-surface grid-cols-2 gap-y-10 px-6 py-12 lg:grid-cols-4 lg:px-14">
           {STATS.map((s, i) => (
             <div
               key={s.label}
@@ -232,7 +202,7 @@ export function StatsBand() {
               <dd className="tnum text-[44px] leading-[50px] font-bold md:text-[60px] md:leading-[66px]">
                 <CountUp to={s.value} />
               </dd>
-              <dt className="text-small text-ink-300 max-w-[200px]">{s.label}</dt>
+              <dt className="text-small text-blue-100 max-w-[200px]">{s.label}</dt>
             </div>
           ))}
         </dl>

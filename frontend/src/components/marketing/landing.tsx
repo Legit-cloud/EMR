@@ -24,6 +24,7 @@ import { Faq } from "./faq";
 import { Footer } from "./footer";
 import { Hero, StatsBand } from "./hero";
 import { Reveal, Stagger, StaggerItem } from "./motion";
+import { PortraitAvatar, type PortraitName } from "./people";
 import { CONTAINER, SiteHeader } from "./site-header";
 
 type Feature = { icon: Icon; tone: Tone; title: string; body: string };
@@ -94,24 +95,29 @@ const FEATURES: Feature[] = [
   },
 ];
 
-const TEAMS = [
+const TEAMS: { role: string; body: string; person: PortraitName }[] = [
   {
+    person: "frontDesk",
     role: "Front desk",
     body: "Register in under a minute, with cover and your own patient number. Check patients in and keep the waiting room moving.",
   },
   {
+    person: "doctor",
     role: "Doctors and nurses",
     body: "A live queue, a complete chart and safe prescribing. More time with patients, less with forms.",
   },
   {
+    person: "pharmacist",
     role: "Pharmacy",
     body: "See what is authorised, what is in stock and what is dispensed, without a phone call.",
   },
   {
+    person: "finance",
     role: "Billing and finance",
     body: "Invoices that build themselves, claims that are ready to send and accounts that reconcile.",
   },
   {
+    person: "director",
     role: "Hospital leaders",
     body: "See the whole facility in one view, from beds and queues to billing and the audit trail.",
   },
@@ -277,7 +283,8 @@ export function Landing() {
                   key={t.role}
                   className="bg-surface border-line shadow-card rounded-card border p-6"
                 >
-                  <h3 className="text-card-title text-blue-600">{t.role}</h3>
+                  <PortraitAvatar name={t.person} size={64} />
+                  <h3 className="text-card-title mt-4 text-blue-600">{t.role}</h3>
                   <p className="text-body-regular text-ink-600 mt-2">{t.body}</p>
                 </StaggerItem>
               ))}

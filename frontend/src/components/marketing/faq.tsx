@@ -1,6 +1,6 @@
 "use client";
 
-import { ChatsCircle, Minus, Plus } from "@phosphor-icons/react";
+import { Minus, Plus } from "@phosphor-icons/react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useId, useState } from "react";
 
@@ -9,6 +9,7 @@ import { LinkButton } from "@/components/ui/link-button";
 import { cx } from "@/lib/cx";
 
 import { Reveal } from "./motion";
+import { AvatarStack } from "./people";
 
 export const FAQS = [
   {
@@ -120,9 +121,7 @@ export function Faq() {
         <Reveal>
           <aside className="rounded-modal flex h-full flex-col justify-between gap-8 bg-linear-to-br from-blue-600 to-blue-700 p-8 text-surface">
             <div className="flex flex-col gap-4">
-              <span className="bg-surface/15 rounded-control grid size-12 place-items-center">
-                <ChatsCircle aria-hidden size={28} weight="fill" />
-              </span>
+              <AvatarStack names={["nurse", "doctor", "frontDesk", "youngMan"]} size={52} />
               <h3 className="text-display">Still have questions?</h3>
               <p className="text-body-regular">
                 Tell us about your facility and we will show you how it would run on the system.
