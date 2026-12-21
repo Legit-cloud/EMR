@@ -132,6 +132,7 @@ Smallest text is 10.5 px, used only for uppercase pills. Body never below 12.5 p
 - **Icon tiles:** 36 to 44 px rounded squares (radius 10) with a tint fill and a solid icon, used for KPI headers (a coin tile on "Total asset value"), file types (blue doc, teal image, red PDF) and drawer detail rows.
 - **Avatars:** staff and patients use photos where provided, otherwise **initials on a coloured circle** (pink, amber, blue, green from the accent set) 32 px; large 40 px in headers and drawers. Patients default to initials only.
 - No stock photography in the product UI. Illustrations only on empty states, flat, using the accent palette.
+- **Public site photographs.** The landing page uses licensed photographs of clinicians, staff and patients so it feels human. They are optimised files in `frontend/public/images`, each with its source and licence recorded in `docs/photo-credits.md`. Never present the people shown as real staff, patients or customers, never use a photo without a licence on file, and keep stock photography out of the signed-in product.
 
 ## 6. App shell and layout
 
