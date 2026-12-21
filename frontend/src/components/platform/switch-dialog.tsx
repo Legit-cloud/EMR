@@ -1,32 +1,51 @@
 "use client";
 
+import { type FormEvent, useState } from "react";
+
+import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/input";
 import { Modal, ModalFooter } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
-import type { Hospital } from "@/lib/platform-demo";
+import { apiError } from "@/lib/api";
+import { type Hospital, useSwitch } from "@/lib/platform";
 
-import { usePlatform } from "./platform-state";
+const FORM_ID = "switch-form";
 
-type Props = {
-  hospital: Hospital | null;
-  onClose: () => void;
-};
+type Props = { hospital: Pick<Hospital, "id" | "name" | "is_active"> | null; onClose: () => void };
 
-/** Confirms switching a hospital off or on; switching off locks everyone out of it. */
+/** Switching off or on needs a reason, which is kept on record with who did it. */
 export function SwitchDialog({ hospital, onClose }: Props) {
-  const { setActive } = usePlatform();
-  const toast = useToast();
   if (!hospital) return null;
-  const turningOff = hospital.active;
+  return <Form key={hospital.id} hospital={hospital} onClose={onClose} />;
+}
 
-  function confirm() {
-    if (!hospital) return;
-    setActive(hospital.id, !turningOff);
-    toast({
-      title: turningOff ? `${hospital.name} switched off` : `${hospital.name} switched on`,
-      tone: "success",
-    });
-    onClose();
+function Form({
+  hospital,
+  onClose,
+}: {
+  hospital: Pick<Hospital, "id" | "name" | "is_active">;
+  onClose: () => void;
+}) {
+  const toast = useToast();
+  const mutation = useSwitch(hospital.id);
+  const [reason, setReason] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const turningOff = hospital.is_active;
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setProblem(null);
+    try {
+      await mutation.mutateAsync({ on: !turningOff, reason });
+      toast({
+        title: turningOff ? `${hospital.name} switched off` : `${hospital.name} switched on`,
+        tone: "success",
+      });
+      onClose();
+    } catch (error) {
+      setProblem(apiError(error).message);
+    }
   }
 
   return (
@@ -37,8 +56,8 @@ export function SwitchDialog({ hospital, onClose }: Props) {
       title={turningOff ? `Switch off ${hospital.name}?` : `Switch on ${hospital.name}?`}
       description={
         turningOff
-          ? "Nobody at this hospital can sign in until you switch it back on."
-          : "Staff at this hospital can sign in again straight away."
+          ? "Nobody at this hospital can sign in until you switch it back on. Nothing is deleted."
+          : "Staff at this hospital can sign in again within a minute."
       }
       footer={
         <ModalFooter
@@ -47,15 +66,25 @@ export function SwitchDialog({ hospital, onClose }: Props) {
               Cancel
             </Button>
           }
-          end={<Button onClick={confirm}>{turningOff ? "Switch off" : "Switch on"}</Button>}
+          end={
+            <Button type="submit" form={FORM_ID} loading={mutation.isPending}>
+              {turningOff ? "Switch off" : "Switch on"}
+            </Button>
+          }
         />
       }
     >
-      <p className="text-body-regular text-ink-600">
-        {turningOff
-          ? "Their records are kept and nothing is deleted. Use this for an unpaid account or a request from the hospital."
-          : "Their records and settings are exactly as they were left."}
-      </p>
+      <form id={FORM_ID} noValidate onSubmit={submit} className="flex flex-col gap-4">
+        {problem && <Banner tone="danger" live title={problem} />}
+        <Textarea
+          label="Reason"
+          hint="For example: unpaid for 90 days, or the hospital asked us to. It is kept on record."
+          rows={3}
+          maxLength={500}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+        />
+      </form>
     </Modal>
   );
 }

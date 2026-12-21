@@ -18,6 +18,7 @@ import { onboardingHandlers } from "./onboarding";
 import { patientHandlers } from "./patients";
 import { peopleHandlers } from "./people";
 import { pharmacyHandlers } from "./pharmacy";
+import { platformHandlers } from "./platform";
 import { portalHandlers } from "./portal";
 import { staffHandlers } from "./staff";
 import { stockHandlers } from "./stock";
@@ -50,6 +51,7 @@ export const handlers: HttpHandler[] = [
   ...patientHandlers,
   ...portalHandlers,
   ...pharmacyHandlers,
+  ...platformHandlers,
   ...staffHandlers,
   ...stockHandlers,
   ...termHandlers,

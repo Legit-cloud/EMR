@@ -3363,6 +3363,134 @@ export interface paths {
         patch: operations["pharmacy_vendors_partial_update"];
         trace?: never;
     };
+    "/api/platform/activity/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_activity_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/hospitals/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_hospitals_list"];
+        put?: never;
+        post: operations["platform_hospitals_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/hospitals/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_hospitals_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/hospitals/{id}/administrators/{user_id}/resend-invite/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["platform_hospitals_administrators_resend_invite_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/hospitals/{id}/notes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_hospitals_notes_list"];
+        put?: never;
+        post: operations["platform_hospitals_notes_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/hospitals/{id}/switch-off/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["platform_hospitals_switch_off_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/hospitals/{id}/switch-on/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["platform_hospitals_switch_on_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/overview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_overview_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/portal/accounts/": {
         parameters: {
             query?: never;
@@ -4411,6 +4539,28 @@ export interface components {
          * @enum {string}
          */
         ActionEnum: "read" | "create" | "update" | "delete" | "access" | "login" | "login_failed" | "logout" | "mfa_enrol" | "mfa_confirm" | "password_reset_request" | "password_reset" | "break_glass" | "break_glass_review";
+        Activity: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            actor: string;
+            readonly what: string;
+            hospital_id: string;
+            reason: string;
+            details: {
+                [key: string]: unknown;
+            };
+        };
+        Administrator: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+            is_active: boolean;
+            /** Format: date-time */
+            last_login: string | null;
+        };
         /** @description The record of a stay, for history and audit. */
         Admission: {
             /** Format: uuid */
@@ -5544,6 +5694,45 @@ export interface components {
          * @enum {string}
          */
         FrequencyEnum: "daily" | "weekly";
+        Hospital: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
+            city: string;
+            facility_type: string;
+            is_active: boolean;
+            stage: components["schemas"]["StageEnum"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_active: string | null;
+            staff: number;
+            patients: number;
+            appointments_30d: number;
+            departments: number;
+            modules: string[];
+        };
+        HospitalDetail: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
+            city: string;
+            facility_type: string;
+            is_active: boolean;
+            stage: components["schemas"]["StageEnum"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_active: string | null;
+            staff: number;
+            patients: number;
+            appointments_30d: number;
+            departments: number;
+            modules: string[];
+            administrators: components["schemas"]["Administrator"][];
+        };
         Icd10Code: {
             code: string;
             display: string;
@@ -5980,6 +6169,7 @@ export interface components {
             readonly assignments: components["schemas"]["Assignment"][];
             readonly on_duty: boolean;
             readonly can_break_glass: boolean;
+            readonly is_platform_admin: boolean;
         };
         Membership: {
             /** Format: uuid */
@@ -6110,6 +6300,17 @@ export interface components {
         NextNumber: {
             readonly number: string;
         };
+        Note: {
+            /** Format: uuid */
+            readonly id: string;
+            body: string;
+            readonly author: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        NoteInputRequest: {
+            body: string;
+        };
         /**
          * @description * `open` - Open
          *     * `closed` - Closed
@@ -6212,6 +6413,13 @@ export interface components {
             readonly expiry_date: string;
             /** Format: date-time */
             readonly created_at: string;
+        };
+        Overview: {
+            totals: components["schemas"]["Totals"];
+            stages: components["schemas"]["StageCount"][];
+            signups: components["schemas"]["SignupMonth"][];
+            needs_attention: components["schemas"]["Hospital"][];
+            pending_signups: components["schemas"]["PendingSignup"][];
         };
         PaginatedAccountList: {
             /** @example 123 */
@@ -7432,6 +7640,14 @@ export interface components {
          * @enum {string}
          */
         PaymentStatusEnum: "unpaid" | "partially_paid" | "paid";
+        PendingSignup: {
+            organisation_name: string;
+            contact_name: string;
+            email: string;
+            /** Format: date-time */
+            requested_at: string;
+            code_expired: boolean;
+        };
         PermissionLine: {
             resource: string;
             label: string;
@@ -7734,6 +7950,13 @@ export interface components {
             readonly department_choices: string[];
             readonly module_choices: string[];
         };
+        ProvisionRequest: {
+            name: string;
+            /** Format: email */
+            admin_email: string;
+            admin_first_name: string;
+            admin_last_name: string;
+        };
         /**
          * @description * `pending` - Pending
          *     * `partially_received` - Partially received
@@ -8018,6 +8241,10 @@ export interface components {
             valid: boolean;
             signing_key_id: string;
         };
+        SignupMonth: {
+            month: string;
+            count: number;
+        };
         SignupRequest: {
             organisation_name: string;
             first_name: string;
@@ -8121,6 +8348,17 @@ export interface components {
          * @enum {string}
          */
         StaffTypeEnum: "physician" | "nurse" | "pharmacist" | "lab_scientist" | "radiographer" | "other_clinical" | "non_clinical";
+        StageCount: {
+            stage: string;
+            count: number;
+        };
+        /**
+         * @description * `not_started` - not_started
+         *     * `setting_up` - setting_up
+         *     * `live` - live
+         * @enum {string}
+         */
+        StageEnum: "not_started" | "setting_up" | "live";
         StarterDrugsLoaded: {
             added: number;
         };
@@ -8238,6 +8476,10 @@ export interface components {
             value_minor: number;
             currency: string;
         };
+        SwitchReasonRequest: {
+            /** @default  */
+            reason: string;
+        };
         Thread: {
             /** Format: uuid */
             id: string;
@@ -8258,6 +8500,16 @@ export interface components {
             unread: number;
             members: string[];
             messages: components["schemas"]["Message"][];
+        };
+        Totals: {
+            hospitals: number;
+            live: number;
+            setting_up: number;
+            switched_off: number;
+            staff: number;
+            patients: number;
+            appointments_30d: number;
+            pending_signups: number;
         };
         TransferRequest: {
             /** Format: uuid */
@@ -13357,6 +13609,237 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Vendor"];
+                };
+            };
+        };
+    };
+    platform_activity_list: {
+        parameters: {
+            query?: {
+                hospital?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activity"][];
+                };
+            };
+        };
+    };
+    platform_hospitals_list: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: "live" | "off" | "setup";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Hospital"][];
+                };
+            };
+        };
+    };
+    platform_hospitals_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ProvisionRequest"];
+                "multipart/form-data": components["schemas"]["ProvisionRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HospitalDetail"];
+                };
+            };
+        };
+    };
+    platform_hospitals_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HospitalDetail"];
+                };
+            };
+        };
+    };
+    platform_hospitals_administrators_resend_invite_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    platform_hospitals_notes_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Note"][];
+                };
+            };
+        };
+    };
+    platform_hospitals_notes_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["NoteInputRequest"];
+                "multipart/form-data": components["schemas"]["NoteInputRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Note"];
+                };
+            };
+        };
+    };
+    platform_hospitals_switch_off_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SwitchReasonRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SwitchReasonRequest"];
+                "multipart/form-data": components["schemas"]["SwitchReasonRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HospitalDetail"];
+                };
+            };
+        };
+    };
+    platform_hospitals_switch_on_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SwitchReasonRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SwitchReasonRequest"];
+                "multipart/form-data": components["schemas"]["SwitchReasonRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HospitalDetail"];
+                };
+            };
+        };
+    };
+    platform_overview_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overview"];
                 };
             };
         };

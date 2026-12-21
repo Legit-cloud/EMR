@@ -6278,6 +6278,269 @@ paths:
               schema:
                 $ref: '#/components/schemas/Vendor'
           description: ''
+  /api/platform/activity/:
+    get:
+      operationId: platform_activity_list
+      parameters:
+      - in: query
+        name: hospital
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Activity'
+          description: ''
+  /api/platform/hospitals/:
+    get:
+      operationId: platform_hospitals_list
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - live
+          - 'off'
+          - setup
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Hospital'
+          description: ''
+    post:
+      operationId: platform_hospitals_create
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProvisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProvisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProvisionRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HospitalDetail'
+          description: ''
+  /api/platform/hospitals/{id}/:
+    get:
+      operationId: platform_hospitals_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HospitalDetail'
+          description: ''
+  /api/platform/hospitals/{id}/administrators/{user_id}/resend-invite/:
+    post:
+      operationId: platform_hospitals_administrators_resend_invite_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: user_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/platform/hospitals/{id}/notes/:
+    get:
+      operationId: platform_hospitals_notes_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Note'
+          description: ''
+    post:
+      operationId: platform_hospitals_notes_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NoteInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NoteInputRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+          description: ''
+  /api/platform/hospitals/{id}/switch-off/:
+    post:
+      operationId: platform_hospitals_switch_off_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SwitchReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SwitchReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SwitchReasonRequest'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HospitalDetail'
+          description: ''
+  /api/platform/hospitals/{id}/switch-on/:
+    post:
+      operationId: platform_hospitals_switch_on_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SwitchReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SwitchReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SwitchReasonRequest'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HospitalDetail'
+          description: ''
+  /api/platform/overview/:
+    get:
+      operationId: platform_overview_retrieve
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+          description: ''
   /api/portal/accounts/:
     get:
       operationId: portal_accounts_list
@@ -8220,6 +8483,57 @@ components:
         * `password_reset` - Password reset
         * `break_glass` - Break-glass access
         * `break_glass_review` - Break-glass review
+    Activity:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        actor:
+          type: string
+        what:
+          type: string
+          readOnly: true
+        hospital_id:
+          type: string
+        reason:
+          type: string
+        details:
+          type: object
+          additionalProperties: {}
+      required:
+      - actor
+      - details
+      - hospital_id
+      - id
+      - occurred_at
+      - reason
+      - what
+    Administrator:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+        is_active:
+          type: boolean
+        last_login:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - email
+      - id
+      - is_active
+      - last_login
+      - name
     Admission:
       type: object
       description: The record of a stay, for history and audit.
@@ -10777,6 +11091,115 @@ components:
       description: |-
         * `daily` - daily
         * `weekly` - weekly
+    Hospital:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        city:
+          type: string
+        facility_type:
+          type: string
+        is_active:
+          type: boolean
+        stage:
+          $ref: '#/components/schemas/StageEnum'
+        created_at:
+          type: string
+          format: date-time
+        last_active:
+          type: string
+          format: date-time
+          nullable: true
+        staff:
+          type: integer
+        patients:
+          type: integer
+        appointments_30d:
+          type: integer
+        departments:
+          type: integer
+        modules:
+          type: array
+          items:
+            type: string
+      required:
+      - appointments_30d
+      - city
+      - created_at
+      - departments
+      - facility_type
+      - id
+      - is_active
+      - last_active
+      - modules
+      - name
+      - patients
+      - slug
+      - staff
+      - stage
+    HospitalDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        city:
+          type: string
+        facility_type:
+          type: string
+        is_active:
+          type: boolean
+        stage:
+          $ref: '#/components/schemas/StageEnum'
+        created_at:
+          type: string
+          format: date-time
+        last_active:
+          type: string
+          format: date-time
+          nullable: true
+        staff:
+          type: integer
+        patients:
+          type: integer
+        appointments_30d:
+          type: integer
+        departments:
+          type: integer
+        modules:
+          type: array
+          items:
+            type: string
+        administrators:
+          type: array
+          items:
+            $ref: '#/components/schemas/Administrator'
+      required:
+      - administrators
+      - appointments_30d
+      - city
+      - created_at
+      - departments
+      - facility_type
+      - id
+      - is_active
+      - last_active
+      - modules
+      - name
+      - patients
+      - slug
+      - staff
+      - stage
     Icd10Code:
       type: object
       properties:
@@ -11858,10 +12281,14 @@ components:
         can_break_glass:
           type: boolean
           readOnly: true
+        is_platform_admin:
+          type: boolean
+          readOnly: true
       required:
       - assignments
       - can_break_glass
       - id
+      - is_platform_admin
       - mfa_enabled
       - on_duty
       - roles
@@ -12193,6 +12620,37 @@ components:
           readOnly: true
       required:
       - number
+    Note:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        body:
+          type: string
+          maxLength: 2000
+        author:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author
+      - body
+      - created_at
+      - id
+    NoteInputRequest:
+      type: object
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - body
     NoteStatusEnum:
       enum:
       - open
@@ -12480,6 +12938,33 @@ components:
       - id
       - line
       - quantity
+    Overview:
+      type: object
+      properties:
+        totals:
+          $ref: '#/components/schemas/Totals'
+        stages:
+          type: array
+          items:
+            $ref: '#/components/schemas/StageCount'
+        signups:
+          type: array
+          items:
+            $ref: '#/components/schemas/SignupMonth'
+        needs_attention:
+          type: array
+          items:
+            $ref: '#/components/schemas/Hospital'
+        pending_signups:
+          type: array
+          items:
+            $ref: '#/components/schemas/PendingSignup'
+      required:
+      - needs_attention
+      - pending_signups
+      - signups
+      - stages
+      - totals
     PaginatedAccountList:
       type: object
       required:
@@ -14738,6 +15223,26 @@ components:
         * `unpaid` - Unpaid
         * `partially_paid` - Partially paid
         * `paid` - Paid
+    PendingSignup:
+      type: object
+      properties:
+        organisation_name:
+          type: string
+        contact_name:
+          type: string
+        email:
+          type: string
+        requested_at:
+          type: string
+          format: date-time
+        code_expired:
+          type: boolean
+      required:
+      - code_expired
+      - contact_name
+      - email
+      - organisation_name
+      - requested_at
     PermissionLine:
       type: object
       properties:
@@ -15525,6 +16030,30 @@ components:
       - module_choices
       - modules
       - organisation_name
+    ProvisionRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        admin_email:
+          type: string
+          format: email
+          minLength: 1
+        admin_first_name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        admin_last_name:
+          type: string
+          minLength: 1
+          maxLength: 80
+      required:
+      - admin_email
+      - admin_first_name
+      - admin_last_name
+      - name
     PurchaseOrderStatusEnum:
       enum:
       - pending
@@ -16186,6 +16715,16 @@ components:
       - signed
       - signing_key_id
       - valid
+    SignupMonth:
+      type: object
+      properties:
+        month:
+          type: string
+        count:
+          type: integer
+      required:
+      - count
+      - month
     SignupRequest:
       type: object
       properties:
@@ -16446,6 +16985,26 @@ components:
         * `radiographer` - Radiographer
         * `other_clinical` - Other clinical
         * `non_clinical` - Non-clinical
+    StageCount:
+      type: object
+      properties:
+        stage:
+          type: string
+        count:
+          type: integer
+      required:
+      - count
+      - stage
+    StageEnum:
+      enum:
+      - not_started
+      - setting_up
+      - live
+      type: string
+      description: |-
+        * `not_started` - not_started
+        * `setting_up` - setting_up
+        * `live` - live
     StarterDrugsLoaded:
       type: object
       properties:
@@ -16709,6 +17268,13 @@ components:
       - out
       - units
       - value_minor
+    SwitchReasonRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          default: ''
+          maxLength: 500
     Thread:
       type: object
       properties:
@@ -16768,6 +17334,34 @@ components:
       - subject
       - unread
       - updated_at
+    Totals:
+      type: object
+      properties:
+        hospitals:
+          type: integer
+        live:
+          type: integer
+        setting_up:
+          type: integer
+        switched_off:
+          type: integer
+        staff:
+          type: integer
+        patients:
+          type: integer
+        appointments_30d:
+          type: integer
+        pending_signups:
+          type: integer
+      required:
+      - appointments_30d
+      - hospitals
+      - live
+      - patients
+      - pending_signups
+      - setting_up
+      - staff
+      - switched_off
     TransferRequest:
       type: object
       properties:

@@ -1,8 +1,8 @@
 "use client";
 
-import { Power } from "@phosphor-icons/react";
+import { DownloadSimple, Plus, Power } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -10,44 +10,43 @@ import { type Column, DataTable } from "@/components/ui/data-table";
 import { SearchPill } from "@/components/ui/search-pill";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatusPill } from "@/components/ui/status-pill";
-import type { Hospital } from "@/lib/platform-demo";
+import {
+  ago,
+  type Hospital,
+  type HospitalFilter,
+  hospitalsCsv,
+  useHospitals,
+} from "@/lib/platform";
 
-import { usePlatform } from "./platform-state";
+import { AddHospitalDialog } from "./add-hospital-dialog";
 import { statusOf } from "./status";
 import { SwitchDialog } from "./switch-dialog";
 
-type Filter = "all" | "live" | "setup" | "off";
-
-const FILTERS: { value: Filter; label: string }[] = [
-  { value: "all", label: "All" },
+const FILTERS: { value: HospitalFilter; label: string }[] = [
+  { value: "", label: "All" },
   { value: "live", label: "Live" },
   { value: "setup", label: "Setting up" },
   { value: "off", label: "Off" },
 ];
 
-function matches(h: Hospital, filter: Filter): boolean {
-  if (filter === "all") return true;
-  if (filter === "off") return !h.active;
-  if (!h.active) return false;
-  return filter === "live" ? h.stage === "live" : h.stage !== "live";
-}
-
 const number = new Intl.NumberFormat("en-NG");
 
-export function HospitalList() {
-  const { hospitals } = usePlatform();
-  const [filter, setFilter] = useState<Filter>("all");
-  const [query, setQuery] = useState("");
-  const [switching, setSwitching] = useState<string | null>(null);
+function download(rows: Hospital[]) {
+  const blob = new Blob([hospitalsCsv(rows)], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "hospitals.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
-  const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return hospitals.filter(
-      (h) =>
-        matches(h, filter) &&
-        (!q || [h.name, h.city, h.admin].some((text) => text.toLowerCase().includes(q))),
-    );
-  }, [hospitals, filter, query]);
+export function HospitalList() {
+  const [filter, setFilter] = useState<HospitalFilter>("");
+  const [query, setQuery] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [switching, setSwitching] = useState<Hospital | null>(null);
+  const hospitals = useHospitals({ status: filter, q: query });
 
   const columns: Column<Hospital>[] = [
     {
@@ -61,19 +60,18 @@ export function HospitalList() {
           >
             {h.name}
           </Link>
-          <span className="text-small text-ink-500">{h.city}</span>
+          <span className="text-small text-ink-500">{h.city || "No city yet"}</span>
         </div>
       ),
     },
     { id: "status", header: "Status", cell: (h) => <StatusPill status={statusOf(h)} /> },
-    { id: "admin", header: "Administrator", cell: (h) => h.admin },
-    { id: "users", header: "Staff", cell: (h) => <span className="tnum">{h.users}</span> },
+    { id: "staff", header: "Staff", cell: (h) => <span className="tnum">{h.staff}</span> },
     {
       id: "patients",
       header: "Patients",
       cell: (h) => <span className="tnum">{number.format(h.patients)}</span>,
     },
-    { id: "last", header: "Last active", cell: (h) => h.lastActive ?? "Never" },
+    { id: "last", header: "Last active", cell: (h) => ago(h.last_active) },
     {
       id: "switch",
       header: "Access",
@@ -81,10 +79,10 @@ export function HospitalList() {
         <Button
           variant="neutral"
           icon={Power}
-          aria-label={`${h.active ? "Switch off" : "Switch on"} ${h.name}`}
-          onClick={() => setSwitching(h.id)}
+          aria-label={`${h.is_active ? "Switch off" : "Switch on"} ${h.name}`}
+          onClick={() => setSwitching(h)}
         >
-          {h.active ? "Switch off" : "Switch on"}
+          {h.is_active ? "Switch off" : "Switch on"}
         </Button>
       ),
     },
@@ -92,11 +90,26 @@ export function HospitalList() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-page-title text-ink-900">Hospitals</h1>
-        <p className="text-body-regular text-ink-600">
-          Switch a hospital off or on, and see who has not finished setting up.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-page-title text-ink-900">Hospitals</h1>
+          <p className="text-body-regular text-ink-600">
+            Add a hospital, switch one off or on, and see who has not finished setting up.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            variant="neutral"
+            icon={DownloadSimple}
+            disabled={!hospitals.data?.length}
+            onClick={() => hospitals.data && download(hospitals.data)}
+          >
+            Export
+          </Button>
+          <Button icon={Plus} onClick={() => setAdding(true)}>
+            Add hospital
+          </Button>
+        </div>
       </div>
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -108,7 +121,7 @@ export function HospitalList() {
           />
           <SearchPill
             label="Search hospitals"
-            placeholder="Search by name, city or administrator"
+            placeholder="Search by name or city"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="w-full sm:w-80"
@@ -117,17 +130,17 @@ export function HospitalList() {
         <DataTable
           caption="Hospitals"
           columns={columns}
-          rows={rows}
+          rows={hospitals.data}
           rowId={(h) => h.id}
+          error={hospitals.isError}
+          onRetry={() => hospitals.refetch()}
           empty={
             <p className="text-body-regular text-ink-600 p-6 text-center">No hospitals match.</p>
           }
         />
       </Card>
-      <SwitchDialog
-        hospital={hospitals.find((h) => h.id === switching) ?? null}
-        onClose={() => setSwitching(null)}
-      />
+      <AddHospitalDialog open={adding} onClose={() => setAdding(false)} />
+      <SwitchDialog hospital={switching} onClose={() => setSwitching(null)} />
     </div>
   );
 }
