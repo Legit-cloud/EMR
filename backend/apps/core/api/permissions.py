@@ -84,3 +84,20 @@ class PolicyPermission(BasePermission):
                 else {"resource": resource.name, "object_id": str(obj.pk)}
             )
         return decision.allowed
+
+
+class PlatformAdminPermission(BasePermission):
+    """The platform team's console: a super admin (no organisation), with the authenticator code
+    satisfied. Anything that changes something also needs a recently confirmed code."""
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not user or not user.is_authenticated:
+            raise exceptions.NotAuthenticated()
+        if not (user.is_superuser and getattr(user, "tenant_id", None) is None):
+            raise exceptions.PermissionDenied("This area is for the platform team.")
+        if not is_mfa_verified(request) and mfa_required(user):
+            raise MFARequired()
+        if request.method not in ("GET", "HEAD", "OPTIONS") and not is_stepped_up(request):
+            raise StepUpRequired()
+        return True

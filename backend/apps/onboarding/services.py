@@ -192,3 +192,9 @@ def complete(profile: OnboardingProfile) -> OnboardingProfile:
         profile.completed_at = timezone.now()
         profile.save()
     return profile
+
+
+def start_profile(*, tenant_id, organisation_name: str) -> OnboardingProfile:
+    """Give an organisation made by hand the same setup questions a self-service one gets."""
+    with tenant_context(tenant_id):
+        return OnboardingProfile.objects.create(facility_name=organisation_name.strip())

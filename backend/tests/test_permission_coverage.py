@@ -9,7 +9,18 @@ from apps.core.api.permissions import PolicyPermission, TenantUserPermission
 
 # Endpoints that cannot use a policy resource, with the reason.
 PORTAL = "PortalPermission: the patient is the one the signed-in user's portal account names"
+PLATFORM = (
+    "PlatformAdminPermission: super admin only, MFA, step-up to change; counts, no patient data"
+)
 NOT_POLICY_CHECKED = {
+    "platform-overview": PLATFORM,
+    "platform-hospitals": PLATFORM,
+    "platform-hospital": PLATFORM,
+    "platform-switch-off": PLATFORM,
+    "platform-switch-on": PLATFORM,
+    "platform-resend-invite": PLATFORM,
+    "platform-notes": PLATFORM,
+    "platform-activity": PLATFORM,
     "auth-login": "anonymous sign-in, throttled, CSRF-checked for sessions",
     "auth-csrf": "sets the CSRF cookie only, no data",
     "auth-password-reset": "anonymous, throttled, never reveals accounts",

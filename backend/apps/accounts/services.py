@@ -450,3 +450,32 @@ def review_break_glass(request, grant: BreakGlassGrant, *, outcome: str, note: s
             details={"outcome": outcome},
         )
     return grant
+
+
+def invite_first_administrator(*, tenant_id, email: str, first_name: str, last_name: str) -> User:
+    """The first administrator of an organisation set up by the platform team: no password,
+    an emailed link to choose one."""
+    from django.contrib.auth.hashers import make_password
+
+    user = create_tenant_admin(
+        tenant_id=tenant_id,
+        email=email,
+        first_name=first_name,
+        last_name=last_name,
+        password_hash=make_password(None),
+    )
+    with tenant_context(tenant_id, user.pk):
+        invite_user(user)
+    return user
+
+
+def resend_administrator_invite(*, tenant_id, user_id) -> User:
+    """Send the password link again to an administrator who has not signed in yet."""
+    user = User.objects.filter(pk=user_id, tenant_id=tenant_id).first()
+    if user is None:
+        raise DomainError("That administrator does not exist.")
+    if user.last_login is not None:
+        raise DomainError("This administrator has already signed in.")
+    with tenant_context(tenant_id, user.pk):
+        invite_user(user)
+    return user

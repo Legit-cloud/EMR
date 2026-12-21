@@ -50,6 +50,7 @@ LOCAL_APPS = [
     "apps.portal",
     "apps.notifications",
     "apps.reports",
+    "apps.platform_admin",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
