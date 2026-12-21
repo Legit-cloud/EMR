@@ -106,6 +106,19 @@ class StepUpView(AuthThrottleMixin, APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+class ChangePasswordView(AuthThrottleMixin, APIView):
+    """Change your own password. Needs the current password and a fresh authenticator code."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    @extend_schema(request=s.ChangePasswordSerializer, responses={204: None})
+    def post(self, request):
+        data = s.ChangePasswordSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.change_password(request, **data.validated_data)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 class PasswordResetRequestView(AuthThrottleMixin, APIView):
     authentication_classes = []
     permission_classes = [permissions.AllowAny]

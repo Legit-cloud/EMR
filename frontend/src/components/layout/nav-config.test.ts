@@ -17,7 +17,6 @@ describe("visibleNav", () => {
     );
     expect(seen).not.toContain("Pharmacy");
     expect(seen).not.toContain("Users and roles");
-    expect(seen).not.toContain("Audit log");
   });
 
   it("shows a compliance officer the admin group and staff messages", () => {
@@ -28,7 +27,6 @@ describe("visibleNav", () => {
       "Messages",
       "Leave",
       "Break-glass review",
-      "Audit log",
       "Data requests",
     ]);
   });
@@ -56,7 +54,6 @@ describe("visibleNav", () => {
       "Facilities and departments",
       "Clinical terms",
       "Break-glass review",
-      "Audit log",
       "Data requests",
     ]);
   });
@@ -71,9 +68,7 @@ describe("visibleNav", () => {
 
   it("gives the clinical director the oversight screens but not user management", () => {
     const seen = labels(["clinical_director"]);
-    expect(seen).toEqual(
-      expect.arrayContaining(["Patients", "Staff list", "Invoices", "Audit log"]),
-    );
+    expect(seen).toEqual(expect.arrayContaining(["Patients", "Staff list", "Invoices"]));
     expect(seen).not.toContain("Users and roles");
   });
 

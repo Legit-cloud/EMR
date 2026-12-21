@@ -5,7 +5,7 @@ import { animate, motion, useInView, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { Reveal } from "./motion";
+import { Parallax, Reveal, WordReveal } from "./motion";
 import { Photo, PHOTOS } from "./photos";
 
 const HERO_PILL =
@@ -66,14 +66,12 @@ export function Hero() {
     <section className="mx-auto w-full max-w-[1280px] px-4 pt-4">
       <div className="rounded-[28px] relative isolate overflow-hidden bg-linear-to-br from-blue-600 to-blue-700 text-surface">
         <>
-          <div
-            aria-hidden
-            className="bg-sky-400/40 absolute -top-32 -right-24 -z-10 size-[420px] rounded-full blur-3xl"
-          />
-          <div
-            aria-hidden
-            className="bg-blue-500/60 absolute -bottom-40 -left-32 -z-10 size-[420px] rounded-full blur-3xl"
-          />
+          <Parallax distance={80} className="absolute -top-32 -right-24 -z-10">
+            <div aria-hidden className="bg-sky-400/40 size-[420px] rounded-full blur-3xl" />
+          </Parallax>
+          <Parallax distance={-60} className="absolute -bottom-40 -left-32 -z-10">
+            <div aria-hidden className="bg-blue-500/60 size-[420px] rounded-full blur-3xl" />
+          </Parallax>
         </>
 
         <div className="grid items-end gap-12 px-6 py-12 sm:px-10 lg:grid-cols-[1.15fr_1fr] lg:px-14 lg:py-20">
@@ -86,14 +84,9 @@ export function Hero() {
               <CheckCircle aria-hidden size={16} weight="fill" className="text-blue-600" />
               The all-in-one system for clinics and hospitals
             </motion.span>
-            <motion.h1
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.05 }}
-              className="text-surface max-w-[640px] text-[44px] leading-[50px] font-bold tracking-[-0.02em] md:text-[64px] md:leading-[70px]"
-            >
-              Run a safer, faster and more profitable hospital.
-            </motion.h1>
+            <h1 className="text-surface max-w-[640px] text-[44px] leading-[50px] font-bold tracking-[-0.02em] md:text-[64px] md:leading-[70px]">
+              <WordReveal text="Run a safer, faster and more profitable hospital." />
+            </h1>
             <motion.p
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}

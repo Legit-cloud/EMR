@@ -58,4 +58,17 @@ describe("Landing page", () => {
     expect(link(container.querySelector("header")!)).toBeNull();
     expect(link(container.querySelector("footer")!)).not.toBeNull();
   });
+
+  it("explains HMO and NHIS cover, and switches between the two examples", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Landing />);
+    const cover = container.querySelector("#cover")!;
+    expect(cover).toBeTruthy();
+    expect(cover.textContent).toMatch(/HMO/);
+    expect(cover.textContent).toMatch(/NHIS/);
+    expect(screen.getByRole("link", { name: "HMO and NHIS" })).toHaveAttribute("href", "/#cover");
+    expect(cover.textContent).not.toMatch(/Referral/);
+    await user.click(screen.getByRole("radio", { name: "NHIS patient" }));
+    expect(cover.textContent).toMatch(/Referral/);
+  });
 });

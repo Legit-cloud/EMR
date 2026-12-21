@@ -9,13 +9,38 @@ from apps.core.api.permissions import PolicyPermission, TenantUserPermission
 
 # Endpoints that cannot use a policy resource, with the reason.
 PORTAL = "PortalPermission: the patient is the one the signed-in user's portal account names"
+PLATFORM = (
+    "PlatformAdminPermission: super admin only, MFA, step-up to change; counts, no patient data"
+)
 NOT_POLICY_CHECKED = {
+    "platform-overview": PLATFORM,
+    "platform-hospitals": PLATFORM,
+    "platform-settings": PLATFORM,
+    "platform-team-resend": PLATFORM,
+    "platform-hospital": PLATFORM,
+    "platform-switch-off": PLATFORM,
+    "platform-switch-on": PLATFORM,
+    "platform-resend-invite": PLATFORM,
+    "platform-notes": PLATFORM,
+    "platform-activity": PLATFORM,
+    "platform-subscription": PLATFORM,
+    "platform-regions": PLATFORM,
+    "platform-countries": PLATFORM,
+    "platform-plans": PLATFORM,
+    "platform-plan": PLATFORM,
+    "platform-renewals": PLATFORM,
+    "platform-announcements": PLATFORM,
+    "platform-announcement-end": PLATFORM,
+    "platform-health": PLATFORM,
+    "platform-team": PLATFORM,
+    "platform-announcements-current": "TenantUserPermission: platform notices only",
     "auth-login": "anonymous sign-in, throttled, CSRF-checked for sessions",
     "auth-csrf": "sets the CSRF cookie only, no data",
     "auth-password-reset": "anonymous, throttled, never reveals accounts",
     "auth-password-reset-confirm": "anonymous, needs a signed one-time token",
     "auth-logout": "acts only on the caller's own session or token",
     "auth-me": "returns only the caller's own profile",
+    "auth-change-password": "own account only; password and code; throttled",
     "auth-step-up": "acts only on the caller's own session or token; throttled",
     "break-glass-request": "TenantUserPermission plus business checks in the service",
     "break-glass-patient": "TenantUserPermission; reports only the caller's own access and grants",

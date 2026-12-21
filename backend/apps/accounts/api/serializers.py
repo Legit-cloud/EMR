@@ -27,6 +27,12 @@ class StepUpSerializer(serializers.Serializer):
     otp_token = serializers.CharField(max_length=32)
 
 
+class ChangePasswordSerializer(serializers.Serializer):
+    current_password = serializers.CharField(max_length=128, trim_whitespace=False)
+    new_password = serializers.CharField(max_length=128, trim_whitespace=False)
+    otp_token = serializers.CharField(max_length=32)
+
+
 class PasswordResetRequestSerializer(serializers.Serializer):
     email = serializers.EmailField()
 
@@ -54,11 +60,12 @@ class MeSerializer(serializers.ModelSerializer):
     assignments = serializers.SerializerMethodField()
     on_duty = serializers.SerializerMethodField()
     can_break_glass = serializers.SerializerMethodField()
+    is_platform_admin = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         fields = ["id", "username", "email", "first_name", "last_name", "tenant", "roles"]
-        fields += ["mfa_enabled", "assignments", "on_duty", "can_break_glass"]
+        fields += ["mfa_enabled", "assignments", "on_duty", "can_break_glass", "is_platform_admin"]
 
     def get_roles(self, user) -> list[str]:
         return sorted(self.context["subject"].roles)
@@ -75,6 +82,9 @@ class MeSerializer(serializers.ModelSerializer):
 
     def get_can_break_glass(self, user) -> bool:
         return self.context["subject"].can_break_glass()
+
+    def get_is_platform_admin(self, user) -> bool:
+        return bool(user.is_superuser and user.tenant_id is None)
 
 
 # Roles an administrator can invite someone as. The patient role comes from the portal.

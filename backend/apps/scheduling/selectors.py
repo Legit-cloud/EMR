@@ -68,3 +68,15 @@ def patient_appointments(patient_id) -> list[dict]:
         (r for r in rows if r["start_at"] < now), key=lambda r: r["start_at"], reverse=True
     )
     return upcoming + past
+
+
+def appointment_counts(since) -> dict:
+    """Appointments that started on or after ``since``, per organisation. A count only."""
+    from django.db.models import Count
+
+    rows = (
+        Appointment.all_tenants.filter(start_at__gte=since)
+        .values("tenant_id")
+        .annotate(n=Count("id"))
+    )
+    return {row["tenant_id"]: row["n"] for row in rows}

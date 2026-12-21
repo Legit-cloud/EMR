@@ -19,11 +19,12 @@ import type { Icon } from "@phosphor-icons/react";
 import { IconTile } from "@/components/ui/icon-tile";
 import type { Tone } from "@/lib/status-map";
 
+import { CoverSection } from "./cover";
 import { CtaBand } from "./cta-band";
 import { Faq } from "./faq";
 import { Footer } from "./footer";
 import { Hero, StatsBand } from "./hero";
-import { Reveal, Stagger, StaggerItem } from "./motion";
+import { Lift, Reveal, ScrollProgress, Stagger, StaggerItem } from "./motion";
 import { Photo, PHOTOS } from "./photos";
 import { CONTAINER, SiteHeader } from "./site-header";
 
@@ -194,6 +195,7 @@ export function Landing() {
         Skip to content
       </a>
 
+      <ScrollProgress />
       <SiteHeader />
 
       <main id="main">
@@ -231,19 +233,21 @@ export function Landing() {
             />
             <Stagger as="ul" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {FEATURES.map((f) => (
-                <StaggerItem
-                  as="li"
-                  key={f.title}
-                  className="bg-surface border-line shadow-card rounded-card flex flex-col gap-3 border p-5 transition-transform duration-200 hover:-translate-y-1"
-                >
-                  <IconTile icon={f.icon} tone={f.tone} size={44} />
-                  <h3 className="text-card-title text-ink-900">{f.title}</h3>
-                  <p className="text-body-regular text-ink-600">{f.body}</p>
+                <StaggerItem as="li" key={f.title}>
+                  <Lift className="bg-surface border-line shadow-card rounded-card flex h-full flex-col gap-3 border p-5">
+                    <IconTile icon={f.icon} tone={f.tone} size={44} />
+                    <h3 className="text-card-title text-ink-900">{f.title}</h3>
+                    <p className="text-body-regular text-ink-600">{f.body}</p>
+                  </Lift>
                 </StaggerItem>
               ))}
             </Stagger>
           </div>
         </section>
+
+        <div className="border-line border-y bg-blue-50">
+          <CoverSection />
+        </div>
 
         <section id="how" className="bg-surface border-line scroll-mt-16 border-y py-16 lg:py-24">
           <div className={`${CONTAINER} flex flex-col gap-10`}>

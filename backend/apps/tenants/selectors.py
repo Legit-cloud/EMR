@@ -6,7 +6,7 @@ from django.core.cache import cache
 
 from apps.core.errors import CrossTenantAccess, TenantInactive
 
-from .models import Tenant
+from .models import Department, Tenant
 
 
 def _host_without_port(host: str) -> str:
@@ -82,3 +82,34 @@ def active_tenant_ids() -> list[uuid.UUID]:
 def tenant_name(tenant_id) -> str:
     """The organisation's name, for notices addressed to its patients."""
     return Tenant.objects.filter(pk=tenant_id).values_list("name", flat=True).first() or ""
+
+
+ORG_FIELDS = (
+    "id",
+    "name",
+    "slug",
+    "domain",
+    "is_active",
+    "created_at",
+    "country",
+    "timezone",
+    "currency",
+)
+
+
+def organisations() -> list[dict]:
+    """Every customer organisation, for the platform console. No tenant data beyond identity."""
+    rows = Tenant.objects.values(*ORG_FIELDS)
+    return list(rows.order_by("-created_at"))
+
+
+def organisation(tenant_id) -> dict | None:
+    return Tenant.objects.filter(pk=tenant_id).values(*ORG_FIELDS).first()
+
+
+def department_counts() -> dict:
+    """Departments per organisation."""
+    from django.db.models import Count
+
+    rows = Department.all_tenants.values("tenant_id").annotate(n=Count("id"))
+    return {row["tenant_id"]: row["n"] for row in rows}

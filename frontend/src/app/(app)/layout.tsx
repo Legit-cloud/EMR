@@ -11,6 +11,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { PageContainer } from "@/components/layout/page-container";
 import type { Facility } from "@/components/layout/sidebar";
 import { Loading } from "@/components/legacy-ui";
+import { PlatformNotices } from "@/components/platform/notice-banner";
 import { api, setSignedOutHandler } from "@/lib/api";
 import { useOnboarding } from "@/lib/onboarding";
 import { SessionContext } from "@/lib/session";
@@ -76,8 +77,15 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     if (needsOnboarding) router.replace("/onboarding");
   }, [needsOnboarding, router]);
 
+  // The platform team's back office is its own app, not a hospital's.
+  const platformAdmin = !!me.data?.is_platform_admin;
+  useEffect(() => {
+    if (platformAdmin) router.replace("/platform");
+  }, [platformAdmin, router]);
+
   // A patient belongs in the portal, not the staff app (the API refuses them staff data anyway).
-  const patientOnly = !!me.data && me.data.roles.every((role) => role === "patient");
+  const patientOnly =
+    !!me.data && !me.data.is_platform_admin && me.data.roles.every((role) => role === "patient");
   useEffect(() => {
     if (patientOnly) router.replace("/portal");
   }, [patientOnly, router]);
@@ -113,7 +121,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   );
   const idle = useIdleTimeout({ onTimeout: () => signOut("idle") });
 
-  if (!me.data || patientOnly || needsOnboarding) {
+  if (!me.data || patientOnly || needsOnboarding || platformAdmin) {
     return (
       <main className="p-6">
         <Loading label="Checking your session" />
@@ -140,7 +148,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         }}
         onSignOut={() => signOut()}
       >
-        <PageContainer>{children}</PageContainer>
+        <PageContainer>
+          <PlatformNotices enabled />
+          {children}
+        </PageContainer>
       </AppShell>
       <ApprovalDialog />
       <StepUpDialog />

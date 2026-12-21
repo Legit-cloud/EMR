@@ -2,7 +2,6 @@ import type { HttpHandler } from "msw";
 
 import { accountingHandlers } from "./accounting";
 import { appointmentHandlers } from "./appointments";
-import { auditHandlers } from "./audit";
 import { authHandlers } from "./auth";
 import { billingHandlers } from "./billing";
 import { chartHandlers } from "./chart";
@@ -19,6 +18,7 @@ import { onboardingHandlers } from "./onboarding";
 import { patientHandlers } from "./patients";
 import { peopleHandlers } from "./people";
 import { pharmacyHandlers } from "./pharmacy";
+import { platformHandlers } from "./platform";
 import { portalHandlers } from "./portal";
 import { staffHandlers } from "./staff";
 import { stockHandlers } from "./stock";
@@ -34,7 +34,6 @@ import { termHandlers } from "./terms";
 export const handlers: HttpHandler[] = [
   ...accountingHandlers,
   ...appointmentHandlers,
-  ...auditHandlers,
   ...authHandlers,
   ...billingHandlers,
   ...claimHandlers,
@@ -52,6 +51,7 @@ export const handlers: HttpHandler[] = [
   ...patientHandlers,
   ...portalHandlers,
   ...pharmacyHandlers,
+  ...platformHandlers,
   ...staffHandlers,
   ...stockHandlers,
   ...termHandlers,

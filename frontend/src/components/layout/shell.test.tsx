@@ -64,7 +64,6 @@ describe("AppShell", () => {
       "Messages",
       "Leave",
       "Break-glass review",
-      "Audit log",
       "Data requests",
     ]);
   });

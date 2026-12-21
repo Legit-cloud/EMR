@@ -316,6 +316,49 @@ def request_password_reset(request, email: str) -> None:
     )
 
 
+class WrongPassword(DomainError):
+    code = "wrong_password"
+    status_code = 400
+
+
+def change_password(request, *, current_password: str, new_password: str, otp_token: str) -> None:
+    """Change the signed-in user's own password.
+
+    Needs the current password and a fresh authenticator code sent with this request, so a
+    borrowed session cannot change it. The user stays signed in here; every other bearer token
+    and browser session stops working.
+    """
+    user = request.user
+    code = _clean_code(otp_token)
+    device = django_otp.match_token(user, code) if code else None
+    if device is None:
+        _refuse_code(request, user, reason="invalid_password_change_code")
+        raise InvalidStepUp("That code is not valid. Check the app and try again.")
+    if not user.check_password(current_password):
+        audit.record(
+            action=audit.AuditAction.LOGIN_FAILED,
+            request=request,
+            actor=user,
+            details={"reason": "wrong_current_password"},
+        )
+        raise WrongPassword("Your current password is not right.")
+    if current_password == new_password:
+        raise DomainError("Choose a password you have not used just now.")
+    validate_password(new_password, user)
+    with transaction.atomic():
+        user.set_password(new_password)
+        user.save(update_fields=["password"])
+        others = ApiToken.objects.filter(user=user, revoked_at__isnull=True)
+        if isinstance(request.auth, ApiToken):
+            others = others.exclude(pk=request.auth.pk)
+        others.update(revoked_at=timezone.now())
+        audit.record(action=audit.AuditAction.PASSWORD_CHANGE, request=request, actor=user)
+    if not isinstance(request.auth, ApiToken):
+        from django.contrib.auth import update_session_auth_hash
+
+        update_session_auth_hash(request, user)
+
+
 def reset_password(request, *, uid: str, token: str, new_password: str) -> User:
     try:
         user = User.objects.get(pk=force_str(urlsafe_base64_decode(uid)), is_active=True)
@@ -350,6 +393,48 @@ def invite_user(user: User) -> None:
         message = messages.staff_invitation(
             user.first_name, organisation, label, _password_link(user), _valid_hours()
         )
+    _queue_message(user, message, purpose="password_link")
+
+
+def invite_platform_member(*, email: str, first_name: str, last_name: str) -> User:
+    """A new member of the platform team: a super admin with no organisation and no password.
+
+    They set a password through the emailed link, then set up their authenticator at first
+    sign-in like everyone else.
+    """
+    email = email.strip().lower()
+    if not email:
+        raise DomainError("Enter an email address.")
+    if not first_name.strip() or not last_name.strip():
+        raise DomainError("Enter their first and last name.")
+    if (
+        User.objects.filter(email__iexact=email).exists()
+        or User.objects.filter(username__iexact=email).exists()
+    ):
+        raise DomainError("That email address already belongs to another account.")
+    user = User(
+        username=email,
+        email=email,
+        first_name=first_name.strip(),
+        last_name=last_name.strip(),
+        tenant=None,
+        is_staff=False,
+        is_superuser=True,
+    )
+    user.set_unusable_password()
+    user.save()
+    send_platform_invite(user)
+    return user
+
+
+def send_platform_invite(user: User) -> None:
+    message = messages.staff_invitation(
+        user.first_name,
+        "the platform team",
+        "Platform administrator",
+        _password_link(user),
+        _valid_hours(),
+    )
     _queue_message(user, message, purpose="password_link")
 
 
@@ -450,3 +535,32 @@ def review_break_glass(request, grant: BreakGlassGrant, *, outcome: str, note: s
             details={"outcome": outcome},
         )
     return grant
+
+
+def invite_first_administrator(*, tenant_id, email: str, first_name: str, last_name: str) -> User:
+    """The first administrator of an organisation set up by the platform team: no password,
+    an emailed link to choose one."""
+    from django.contrib.auth.hashers import make_password
+
+    user = create_tenant_admin(
+        tenant_id=tenant_id,
+        email=email,
+        first_name=first_name,
+        last_name=last_name,
+        password_hash=make_password(None),
+    )
+    with tenant_context(tenant_id, user.pk):
+        invite_user(user)
+    return user
+
+
+def resend_administrator_invite(*, tenant_id, user_id) -> User:
+    """Send the password link again to an administrator who has not signed in yet."""
+    user = User.objects.filter(pk=user_id, tenant_id=tenant_id).first()
+    if user is None:
+        raise DomainError("That administrator does not exist.")
+    if user.last_login is not None:
+        raise DomainError("This administrator has already signed in.")
+    with tenant_context(tenant_id, user.pk):
+        invite_user(user)
+    return user

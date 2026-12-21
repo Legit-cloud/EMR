@@ -153,3 +153,76 @@ def role_catalogue() -> list[dict]:
     from .role_info import catalogue
 
     return catalogue()
+
+
+def staff_counts() -> dict:
+    """Active staff accounts per organisation (everyone with a role other than patient)."""
+    from django.db.models import Count
+
+    rows = (
+        RoleAssignment.all_tenants.exclude(role=Role.PATIENT)
+        .filter(user__is_active=True)
+        .values("tenant_id")
+        .annotate(n=Count("user_id", distinct=True))
+    )
+    return {row["tenant_id"]: row["n"] for row in rows}
+
+
+def last_sign_ins() -> dict:
+    """The latest sign-in per organisation."""
+    from django.db.models import Max
+
+    from .models import User
+
+    rows = (
+        User.objects.filter(tenant__isnull=False, last_login__isnull=False)
+        .values("tenant_id")
+        .annotate(at=Max("last_login"))
+    )
+    return {row["tenant_id"]: row["at"] for row in rows}
+
+
+def tenant_administrators(tenant_id) -> list[dict]:
+    """The people who hold the tenant admin role: name, email and whether they ever signed in."""
+    ids = RoleAssignment.all_tenants.filter(tenant_id=tenant_id, role=Role.TENANT_ADMIN).values(
+        "user_id"
+    )
+    from .models import User
+
+    rows = User.objects.filter(pk__in=ids).order_by("date_joined")
+    return [
+        {
+            "id": u.pk,
+            "name": f"{u.first_name} {u.last_name}".strip() or u.username,
+            "email": u.email,
+            "is_active": u.is_active,
+            "last_login": u.last_login,
+        }
+        for u in rows
+    ]
+
+
+def platform_member(user_id):
+    """One platform team member, or None."""
+    from .models import User
+
+    return User.objects.filter(pk=user_id, is_superuser=True, tenant__isnull=True).first()
+
+
+def platform_staff() -> list[dict]:
+    """The platform team: super admins, who belong to no organisation."""
+    from .models import User
+
+    rows = User.objects.filter(is_superuser=True, tenant__isnull=True).order_by("date_joined")
+    return [
+        {
+            "id": u.pk,
+            "name": f"{u.first_name} {u.last_name}".strip() or u.username,
+            "username": u.username,
+            "email": u.email,
+            "is_active": u.is_active,
+            "last_login": u.last_login,
+            "has_authenticator": confirmed_device(u) is not None,
+        }
+        for u in rows
+    ]

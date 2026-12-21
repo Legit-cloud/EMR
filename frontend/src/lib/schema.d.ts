@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/accounts/auth/change-password/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Change your own password. Needs the current password and a fresh authenticator code. */
+        post: operations["accounts_auth_change_password_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/auth/csrf/": {
         parameters: {
             query?: never;
@@ -3363,6 +3380,343 @@ export interface paths {
         patch: operations["pharmacy_vendors_partial_update"];
         trace?: never;
     };
+    "/api/platform/activity/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_activity_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/announcements/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_announcements_list"];
+        put?: never;
+        post: operations["platform_announcements_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/announcements/{id}/end/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["platform_announcements_end_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/announcements/current/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What a signed-in person at a hospital sees: the platform's notices for their country. */
+        get: operations["platform_announcements_current_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/countries/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_countries_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/health/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_health_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/hospitals/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_hospitals_list"];
+        put?: never;
+        post: operations["platform_hospitals_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/hospitals/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_hospitals_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/hospitals/{id}/administrators/{user_id}/resend-invite/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["platform_hospitals_administrators_resend_invite_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/hospitals/{id}/notes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_hospitals_notes_list"];
+        put?: never;
+        post: operations["platform_hospitals_notes_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/hospitals/{id}/subscription/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["platform_hospitals_subscription_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/hospitals/{id}/switch-off/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["platform_hospitals_switch_off_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/hospitals/{id}/switch-on/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["platform_hospitals_switch_on_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/overview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_overview_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/plans/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_plans_list"];
+        put?: never;
+        post: operations["platform_plans_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/plans/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["platform_plans_partial_update"];
+        trace?: never;
+    };
+    "/api/platform/regions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_regions_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/renewals/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_renewals_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_settings_retrieve"];
+        put: operations["platform_settings_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/team/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_team_list"];
+        put?: never;
+        post: operations["platform_team_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/team/{id}/resend-invite/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["platform_team_resend_invite_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/portal/accounts/": {
         parameters: {
             query?: never;
@@ -4406,11 +4760,34 @@ export interface components {
          *     * `mfa_confirm` - MFA device confirmed
          *     * `password_reset_request` - Password reset requested
          *     * `password_reset` - Password reset
+         *     * `password_change` - Password changed
          *     * `break_glass` - Break-glass access
          *     * `break_glass_review` - Break-glass review
          * @enum {string}
          */
-        ActionEnum: "read" | "create" | "update" | "delete" | "access" | "login" | "login_failed" | "logout" | "mfa_enrol" | "mfa_confirm" | "password_reset_request" | "password_reset" | "break_glass" | "break_glass_review";
+        ActionEnum: "read" | "create" | "update" | "delete" | "access" | "login" | "login_failed" | "logout" | "mfa_enrol" | "mfa_confirm" | "password_reset_request" | "password_reset" | "password_change" | "break_glass" | "break_glass_review";
+        Activity: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            actor: string;
+            readonly what: string;
+            hospital_id: string;
+            reason: string;
+            details: {
+                [key: string]: unknown;
+            };
+        };
+        Administrator: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+            is_active: boolean;
+            /** Format: date-time */
+            last_login: string | null;
+        };
         /** @description The record of a stay, for history and audit. */
         Admission: {
             /** Format: uuid */
@@ -4489,6 +4866,47 @@ export interface components {
          * @enum {string}
          */
         AllergySeverityEnum: "mild" | "moderate" | "severe";
+        Announcement: {
+            /** Format: uuid */
+            readonly id: string;
+            title: string;
+            body: string;
+            severity?: components["schemas"]["AnnouncementSeverityEnum"];
+            country?: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at?: string | null;
+            /** Format: date-time */
+            readonly ended_at: string | null;
+            readonly live: boolean;
+        };
+        AnnouncementInputRequest: {
+            title: string;
+            body: string;
+            /** @default info */
+            severity: components["schemas"]["AnnouncementInputSeverityEnum"];
+            /** @default  */
+            country: string;
+            /** Format: date-time */
+            starts_at?: string | null;
+            /** Format: date-time */
+            ends_at?: string | null;
+        };
+        /**
+         * @description * `info` - info
+         *     * `maintenance` - maintenance
+         *     * `warning` - warning
+         * @enum {string}
+         */
+        AnnouncementInputSeverityEnum: "info" | "maintenance" | "warning";
+        /**
+         * @description * `info` - Information
+         *     * `maintenance` - Planned maintenance
+         *     * `warning` - Important
+         * @enum {string}
+         */
+        AnnouncementSeverityEnum: "info" | "maintenance" | "warning";
         /** @description Any subset of the answers, saved as the person moves between steps. */
         AnswersRequest: {
             facility_name?: string;
@@ -4898,6 +5316,11 @@ export interface components {
         CancelRequest: {
             reason: string;
         };
+        ChangePasswordRequest: {
+            current_password: string;
+            new_password: string;
+            otp_token: string;
+        };
         Claim: {
             /** Format: uuid */
             readonly id: string;
@@ -5063,6 +5486,12 @@ export interface components {
             report: string;
             flag: components["schemas"]["ResultFlagEnum"];
         };
+        Country: {
+            code: string;
+            name: string;
+            currency: string;
+            timezone: string;
+        };
         CoverageRequest: {
             /** Format: uuid */
             insurer?: string | null;
@@ -5081,6 +5510,13 @@ export interface components {
         };
         CsrfToken: {
             csrf_token: string;
+        };
+        CurrentAnnouncement: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            body: string;
+            severity: string;
         };
         /** @description Each card is null when the user's role does not see its data tenant-wide. */
         Dashboard: {
@@ -5544,6 +5980,86 @@ export interface components {
          * @enum {string}
          */
         FrequencyEnum: "daily" | "weekly";
+        Growth: {
+            month: string;
+            new: number;
+            total: number;
+        };
+        HealthCheck: {
+            name: string;
+            status: string;
+            detail: string;
+            ms: number | null;
+        };
+        /**
+         * @description * `healthy` - healthy
+         *     * `steady` - steady
+         *     * `at_risk` - at_risk
+         *     * `onboarding` - onboarding
+         *     * `off` - off
+         * @enum {string}
+         */
+        HealthLabelEnum: "healthy" | "steady" | "at_risk" | "onboarding" | "off";
+        Hospital: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
+            city: string;
+            facility_type: string;
+            is_active: boolean;
+            stage: components["schemas"]["StageEnum"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_active: string | null;
+            staff: number;
+            patients: number;
+            appointments_30d: number;
+            departments: number;
+            modules: string[];
+            country: string;
+            country_name: string;
+            timezone: string;
+            currency: string;
+            plan_name: string;
+            subscription_status: string;
+            /** Format: date */
+            renews_on: string | null;
+            health: number;
+            health_label: components["schemas"]["HealthLabelEnum"];
+        };
+        HospitalDetail: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
+            city: string;
+            facility_type: string;
+            is_active: boolean;
+            stage: components["schemas"]["StageEnum"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_active: string | null;
+            staff: number;
+            patients: number;
+            appointments_30d: number;
+            departments: number;
+            modules: string[];
+            country: string;
+            country_name: string;
+            timezone: string;
+            currency: string;
+            plan_name: string;
+            subscription_status: string;
+            /** Format: date */
+            renews_on: string | null;
+            health: number;
+            health_label: components["schemas"]["HealthLabelEnum"];
+            administrators: components["schemas"]["Administrator"][];
+            subscription: components["schemas"]["Subscription"] | null;
+        };
         Icd10Code: {
             code: string;
             display: string;
@@ -5664,6 +6180,12 @@ export interface components {
         InviteRequest: {
             /** Format: uuid */
             patient: string;
+        };
+        InviteTeamMemberRequest: {
+            /** Format: email */
+            email: string;
+            first_name: string;
+            last_name: string;
         };
         /**
          * @description The invoice number and the patient's name and MRN, which live in other modules.
@@ -5980,6 +6502,7 @@ export interface components {
             readonly assignments: components["schemas"]["Assignment"][];
             readonly on_duty: boolean;
             readonly can_break_glass: boolean;
+            readonly is_platform_admin: boolean;
         };
         Membership: {
             /** Format: uuid */
@@ -6047,6 +6570,10 @@ export interface components {
          * @enum {string}
          */
         ModulesEnum: "appointments" | "patient_records" | "pharmacy" | "inpatient" | "diagnostics" | "billing" | "insurance_claims" | "patient_portal" | "inventory" | "hr";
+        Money: {
+            currency: string;
+            minor: number;
+        };
         Movement: {
             /** Format: uuid */
             readonly id: string;
@@ -6109,6 +6636,17 @@ export interface components {
         };
         NextNumber: {
             readonly number: string;
+        };
+        Note: {
+            /** Format: uuid */
+            readonly id: string;
+            body: string;
+            readonly author: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        NoteInputRequest: {
+            body: string;
         };
         /**
          * @description * `open` - Open
@@ -6212,6 +6750,16 @@ export interface components {
             readonly expiry_date: string;
             /** Format: date-time */
             readonly created_at: string;
+        };
+        Overview: {
+            totals: components["schemas"]["Totals"];
+            revenue: components["schemas"]["Revenue"];
+            stages: components["schemas"]["StageCount"][];
+            growth: components["schemas"]["Growth"][];
+            needs_attention: components["schemas"]["Hospital"][];
+            at_risk: components["schemas"]["Hospital"][];
+            pending_signups: components["schemas"]["PendingSignup"][];
+            regions: components["schemas"]["Region"][];
         };
         PaginatedAccountList: {
             /** @example 123 */
@@ -7114,6 +7662,13 @@ export interface components {
             state?: string;
             country?: string;
         };
+        PatchedPlanUpdateRequest: {
+            name?: string;
+            description?: string;
+            monthly_price_minor?: number;
+            included_staff?: number | null;
+            is_active?: boolean;
+        };
         PatchedPrescriptionRequest: {
             /** Format: uuid */
             encounter?: string;
@@ -7432,6 +7987,14 @@ export interface components {
          * @enum {string}
          */
         PaymentStatusEnum: "unpaid" | "partially_paid" | "paid";
+        PendingSignup: {
+            organisation_name: string;
+            contact_name: string;
+            email: string;
+            /** Format: date-time */
+            requested_at: string;
+            code_expired: boolean;
+        };
         PermissionLine: {
             resource: string;
             label: string;
@@ -7464,6 +8027,42 @@ export interface components {
             /** @default  */
             note: string;
             lines: components["schemas"]["PlaceOrderLineRequest"][];
+        };
+        Plan: {
+            /** Format: uuid */
+            readonly id: string;
+            code: string;
+            name: string;
+            /** @default  */
+            description: string;
+            monthly_price_minor: number;
+            currency: string;
+            included_staff?: number | null;
+            readonly is_active: boolean;
+            readonly hospitals: number;
+        };
+        PlanRequest: {
+            code: string;
+            name: string;
+            /** @default  */
+            description: string;
+            monthly_price_minor: number;
+            currency: string;
+            included_staff?: number | null;
+        };
+        PlatformSettings: {
+            support_email: string;
+            default_country: string;
+            default_trial_days: number;
+            self_signup_open: boolean;
+            /** Format: date-time */
+            readonly updated_at: string | null;
+        };
+        PlatformSettingsRequest: {
+            support_email: string;
+            default_country: string;
+            default_trial_days: number;
+            self_signup_open: boolean;
         };
         /** @description What staff see of a patient's portal access. */
         PortalAccount: {
@@ -7734,6 +8333,15 @@ export interface components {
             readonly department_choices: string[];
             readonly module_choices: string[];
         };
+        ProvisionRequest: {
+            name: string;
+            /** Format: email */
+            admin_email: string;
+            admin_first_name: string;
+            admin_last_name: string;
+            /** @default NG */
+            country: string;
+        };
         /**
          * @description * `pending` - Pending
          *     * `partially_received` - Partially received
@@ -7814,6 +8422,18 @@ export interface components {
             frequency: components["schemas"]["FrequencyEnum"];
             count: number;
         };
+        Region: {
+            country: string;
+            name: string;
+            currency: string;
+            timezone: string;
+            hospitals: number;
+            live: number;
+            switched_off: number;
+            staff: number;
+            patients: number;
+            appointments_30d: number;
+        };
         /** @description An allergy recorded while registering, saved with the patient in one transaction. */
         RegistrationAllergy: {
             substance: string;
@@ -7844,6 +8464,17 @@ export interface components {
             channels: string[];
             /** Format: date-time */
             last_reminder_at: string;
+        };
+        Renewal: {
+            /** Format: uuid */
+            hospital_id: string;
+            hospital: string;
+            plan_name: string;
+            status: string;
+            /** Format: date */
+            renews_on: string;
+            monthly_price_minor: number;
+            currency: string;
         };
         ReplyRequest: {
             body: string;
@@ -7912,6 +8543,14 @@ export interface components {
          * @enum {string}
          */
         ResultFlagEnum: "normal" | "abnormal" | "critical";
+        Revenue: {
+            mrr: components["schemas"]["Money"][];
+            past_due_value: components["schemas"]["Money"][];
+            active: number;
+            trialing: number;
+            past_due: number;
+            without_plan: number;
+        };
         /**
          * @description * `pharmacy` - Pharmacy
          *     * `consultation` - Consultations
@@ -8121,6 +8760,17 @@ export interface components {
          * @enum {string}
          */
         StaffTypeEnum: "physician" | "nurse" | "pharmacist" | "lab_scientist" | "radiographer" | "other_clinical" | "non_clinical";
+        StageCount: {
+            stage: string;
+            count: number;
+        };
+        /**
+         * @description * `not_started` - not_started
+         *     * `setting_up` - setting_up
+         *     * `live` - live
+         * @enum {string}
+         */
+        StageEnum: "not_started" | "setting_up" | "live";
         StarterDrugsLoaded: {
             added: number;
         };
@@ -8226,6 +8876,25 @@ export interface components {
             /** @default  */
             insurer_reference: string;
         };
+        Subscription: {
+            /** Format: uuid */
+            plan: string;
+            plan_name: string;
+            status: string;
+            /** Format: date */
+            started_on: string;
+            /** Format: date */
+            renews_on: string | null;
+            monthly_price_minor: number;
+            currency: string;
+        };
+        SubscriptionInputRequest: {
+            /** Format: uuid */
+            plan: string;
+            status: string;
+            /** Format: date */
+            renews_on?: string | null;
+        };
         /**
          * @description Drops money fields (``billing_fields``) from the output for users who may not see
          *     them, so doctors never receive a price, charge or fee.
@@ -8237,6 +8906,27 @@ export interface components {
             units: number;
             value_minor: number;
             currency: string;
+        };
+        SwitchReasonRequest: {
+            /** @default  */
+            reason: string;
+        };
+        SystemHealth: {
+            status: string;
+            /** Format: date-time */
+            checked_at: string;
+            checks: components["schemas"]["HealthCheck"][];
+        };
+        TeamMember: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            username: string;
+            email: string;
+            is_active: boolean;
+            /** Format: date-time */
+            last_login: string | null;
+            has_authenticator: boolean;
         };
         Thread: {
             /** Format: uuid */
@@ -8258,6 +8948,17 @@ export interface components {
             unread: number;
             members: string[];
             messages: components["schemas"]["Message"][];
+        };
+        Totals: {
+            hospitals: number;
+            live: number;
+            setting_up: number;
+            switched_off: number;
+            staff: number;
+            patients: number;
+            appointments_30d: number;
+            pending_signups: number;
+            countries: number;
         };
         TransferRequest: {
             /** Format: uuid */
@@ -8417,6 +9118,30 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    accounts_auth_change_password_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChangePasswordRequest"];
+                "multipart/form-data": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     accounts_auth_csrf_retrieve: {
         parameters: {
             query?: never;
@@ -13358,6 +14083,604 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Vendor"];
                 };
+            };
+        };
+    };
+    platform_activity_list: {
+        parameters: {
+            query?: {
+                hospital?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activity"][];
+                };
+            };
+        };
+    };
+    platform_announcements_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Announcement"][];
+                };
+            };
+        };
+    };
+    platform_announcements_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnouncementInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AnnouncementInputRequest"];
+                "multipart/form-data": components["schemas"]["AnnouncementInputRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Announcement"];
+                };
+            };
+        };
+    };
+    platform_announcements_end_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Announcement"];
+                };
+            };
+        };
+    };
+    platform_announcements_current_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentAnnouncement"][];
+                };
+            };
+        };
+    };
+    platform_countries_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Country"][];
+                };
+            };
+        };
+    };
+    platform_health_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemHealth"];
+                };
+            };
+        };
+    };
+    platform_hospitals_list: {
+        parameters: {
+            query?: {
+                country?: string;
+                q?: string;
+                status?: "live" | "off" | "setup";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Hospital"][];
+                };
+            };
+        };
+    };
+    platform_hospitals_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ProvisionRequest"];
+                "multipart/form-data": components["schemas"]["ProvisionRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HospitalDetail"];
+                };
+            };
+        };
+    };
+    platform_hospitals_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HospitalDetail"];
+                };
+            };
+        };
+    };
+    platform_hospitals_administrators_resend_invite_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    platform_hospitals_notes_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Note"][];
+                };
+            };
+        };
+    };
+    platform_hospitals_notes_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["NoteInputRequest"];
+                "multipart/form-data": components["schemas"]["NoteInputRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Note"];
+                };
+            };
+        };
+    };
+    platform_hospitals_subscription_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SubscriptionInputRequest"];
+                "multipart/form-data": components["schemas"]["SubscriptionInputRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HospitalDetail"];
+                };
+            };
+        };
+    };
+    platform_hospitals_switch_off_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SwitchReasonRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SwitchReasonRequest"];
+                "multipart/form-data": components["schemas"]["SwitchReasonRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HospitalDetail"];
+                };
+            };
+        };
+    };
+    platform_hospitals_switch_on_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SwitchReasonRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SwitchReasonRequest"];
+                "multipart/form-data": components["schemas"]["SwitchReasonRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HospitalDetail"];
+                };
+            };
+        };
+    };
+    platform_overview_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overview"];
+                };
+            };
+        };
+    };
+    platform_plans_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"][];
+                };
+            };
+        };
+    };
+    platform_plans_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PlanRequest"];
+                "multipart/form-data": components["schemas"]["PlanRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"];
+                };
+            };
+        };
+    };
+    platform_plans_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedPlanUpdateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedPlanUpdateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedPlanUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"];
+                };
+            };
+        };
+    };
+    platform_regions_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Region"][];
+                };
+            };
+        };
+    };
+    platform_renewals_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Renewal"][];
+                };
+            };
+        };
+    };
+    platform_settings_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformSettings"];
+                };
+            };
+        };
+    };
+    platform_settings_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformSettingsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PlatformSettingsRequest"];
+                "multipart/form-data": components["schemas"]["PlatformSettingsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformSettings"];
+                };
+            };
+        };
+    };
+    platform_team_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMember"][];
+                };
+            };
+        };
+    };
+    platform_team_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteTeamMemberRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["InviteTeamMemberRequest"];
+                "multipart/form-data": components["schemas"]["InviteTeamMemberRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMember"];
+                };
+            };
+        };
+    };
+    platform_team_resend_invite_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

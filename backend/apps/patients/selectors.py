@@ -112,3 +112,15 @@ def portal_profile(patient_id) -> dict | None:
         )
         .first()
     )
+
+
+def patient_counts() -> dict:
+    """Patients on the active chart per organisation. A count only, never a record."""
+    from django.db.models import Count
+
+    rows = (
+        Patient.all_tenants.filter(record_state=RecordState.ACTIVE)
+        .values("tenant_id")
+        .annotate(n=Count("id"))
+    )
+    return {row["tenant_id"]: row["n"] for row in rows}
