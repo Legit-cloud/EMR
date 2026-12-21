@@ -471,6 +471,8 @@ export function Landing() {
           </div>
         </section>
 
+        <Faq />
+
         <section className={`${CONTAINER} py-16 lg:py-24`}>
           <Reveal>
             <div className="rounded-modal flex flex-col items-start gap-6 bg-linear-to-br from-blue-600 to-blue-700 px-8 py-14 md:flex-row md:items-center md:justify-between md:px-14">
@@ -489,8 +491,6 @@ export function Landing() {
             </div>
           </Reveal>
         </section>
-
-        <Faq />
       </main>
 
       <Footer />

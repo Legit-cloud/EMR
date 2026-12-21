@@ -3,7 +3,6 @@ import Link from "next/link";
 
 import { LogoMark, PRODUCT_NAME } from "@/components/layout/logo";
 import { FOCUS_RING } from "@/components/ui/focus";
-import { LinkButton } from "@/components/ui/link-button";
 import { cx } from "@/lib/cx";
 
 const LINK = cx(
@@ -51,22 +50,8 @@ const ASSURANCES = [
 export function Footer() {
   return (
     <footer className="bg-linear-to-br from-blue-600 to-blue-700 text-surface">
-      <div className="mx-auto w-full max-w-[1152px] px-6 pt-16 pb-8">
-        <div className="border-surface/20 flex flex-col items-start justify-between gap-6 border-b pb-12 md:flex-row md:items-center">
-          <div className="max-w-[560px]">
-            <h2 className="text-display md:text-[32px] md:leading-[40px]">
-              Give your team one system they will actually enjoy using.
-            </h2>
-            <p className="text-body-regular text-blue-100 mt-2">
-              Open an account today and register your first patient in minutes.
-            </p>
-          </div>
-          <LinkButton href="/signup" variant="neutral">
-            Open your hospital account
-          </LinkButton>
-        </div>
-
-        <div className="grid gap-10 py-12 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+      <div className="mx-auto w-full max-w-[1152px] px-6 pt-14 pb-8">
+        <div className="grid gap-10 pb-12 md:grid-cols-[1.4fr_repeat(3,1fr)]">
           <div className="flex max-w-[320px] flex-col gap-4">
             <Link
               href="/"
