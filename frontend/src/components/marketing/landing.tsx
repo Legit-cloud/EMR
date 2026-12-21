@@ -3,7 +3,6 @@
 import {
   Bed,
   CalendarCheck,
-  CheckCircle,
   Coins,
   Flask,
   IdentificationBadge,
@@ -16,16 +15,14 @@ import {
   UsersThree,
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
-import { motion, useReducedMotion } from "framer-motion";
 
 import { IconTile } from "@/components/ui/icon-tile";
-import { LinkButton } from "@/components/ui/link-button";
-import { StatusPill } from "@/components/ui/status-pill";
-import { APPOINTMENT_STATUS, type Tone } from "@/lib/status-map";
+import type { Tone } from "@/lib/status-map";
 
 import { CtaBand } from "./cta-band";
 import { Faq } from "./faq";
 import { Footer } from "./footer";
+import { Hero, StatsBand } from "./hero";
 import { Reveal, Stagger, StaggerItem } from "./motion";
 import { CONTAINER, SiteHeader } from "./site-header";
 
@@ -180,79 +177,6 @@ function SectionHeading({
   );
 }
 
-/** A small, static picture of the day's queue, so the hero shows the product rather than describes it. */
-function HeroPreview() {
-  const still = useReducedMotion();
-  const rows = [
-    { name: "Amara Okafor", time: "09:00", status: APPOINTMENT_STATUS.in_consultation },
-    { name: "Tunde Bello", time: "09:20", status: APPOINTMENT_STATUS.checked_in },
-    { name: "Ngozi Eze", time: "09:40", status: APPOINTMENT_STATUS.confirmed },
-    { name: "Ibrahim Musa", time: "10:00", status: APPOINTMENT_STATUS.booked },
-  ];
-  return (
-    <motion.div
-      initial={still ? false : { opacity: 0, y: 32 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.7, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-      className="relative w-full max-w-[460px]"
-    >
-      <div
-        role="img"
-        aria-label="Illustration of the appointment queue, with four sample patients at different stages"
-        className="bg-surface border-line shadow-card rounded-card w-full border p-5"
-      >
-        <div className="flex items-center justify-between">
-          <p className="text-card-title text-ink-900">Today&apos;s queue</p>
-          <span className="text-small text-ink-500">Sample data</span>
-        </div>
-        <ul className="mt-4 flex flex-col gap-2" aria-hidden>
-          {rows.map((r, i) => (
-            <motion.li
-              key={r.name}
-              initial={still ? false : { opacity: 0, x: -16 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.45, delay: 0.5 + i * 0.12 }}
-              className="bg-surface-muted rounded-control flex items-center justify-between gap-3 px-3 py-2.5"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="bg-blue-100 text-blue-600 text-small grid size-8 shrink-0 place-items-center rounded-full font-bold">
-                  {r.name
-                    .split(" ")
-                    .map((p) => p[0])
-                    .join("")}
-                </span>
-                <div className="min-w-0">
-                  <p className="text-body text-ink-900 truncate">{r.name}</p>
-                  <p className="text-small text-ink-500 tnum">{r.time}</p>
-                </div>
-              </div>
-              <StatusPill status={r.status} />
-            </motion.li>
-          ))}
-        </ul>
-        <div className="bg-pink-tint border-pink/40 rounded-control mt-4 flex items-start gap-3 border p-3">
-          <ShieldCheck aria-hidden size={20} weight="fill" className="text-pink mt-0.5 shrink-0" />
-          <div>
-            <p className="text-small text-pink-text font-semibold">Allergy alert</p>
-            <p className="text-small text-ink-900">
-              Penicillin allergy on file. The prescription needs a reason to continue.
-            </p>
-          </div>
-        </div>
-      </div>
-      <motion.div
-        aria-hidden
-        animate={still ? undefined : { y: [0, -8, 0] }}
-        transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-        className="bg-surface border-line shadow-pop rounded-control absolute -bottom-5 -left-4 hidden items-center gap-2 border px-3 py-2 sm:flex"
-      >
-        <CheckCircle size={20} weight="fill" className="text-green" />
-        <span className="text-small text-ink-900 font-semibold">Invoice updated automatically</span>
-      </motion.div>
-    </motion.div>
-  );
-}
-
 /** The public front page for the product. */
 export function Landing() {
   return (
@@ -267,59 +191,8 @@ export function Landing() {
       <SiteHeader />
 
       <main id="main">
-        <section
-          className={`${CONTAINER} grid items-center gap-14 py-16 lg:grid-cols-[1.1fr_1fr] lg:py-24`}
-        >
-          <div className="flex flex-col items-start gap-6">
-            <motion.span
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-blue-100 text-blue-600 text-small rounded-pill px-3 py-1 font-semibold"
-            >
-              The all-in-one system for clinics and hospitals
-            </motion.span>
-            <motion.h1
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.05 }}
-              className="text-ink-900 text-[40px] leading-[48px] font-bold md:text-[52px] md:leading-[60px]"
-            >
-              Run a safer, faster and more profitable hospital.
-            </motion.h1>
-            <motion.p
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.15 }}
-              className="text-ink-600 max-w-[540px] text-[17px] leading-[27px] font-medium"
-            >
-              Every patient, prescription, test and payment in one connected system. Fewer mistakes
-              at the bedside, fewer missed charges at the till, and a team that finally stops
-              chasing paper.
-            </motion.p>
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.25 }}
-              className="flex flex-wrap items-center gap-3"
-            >
-              <LinkButton href="/signup">Open your hospital account</LinkButton>
-              <LinkButton href="/login" variant="neutral">
-                Sign in
-              </LinkButton>
-            </motion.div>
-            <ul className="text-small text-ink-600 flex flex-wrap gap-x-5 gap-y-2">
-              {["Two-step sign-in", "Tamper-proof audit trail", "Works on tablets"].map((t) => (
-                <li key={t} className="flex items-center gap-1.5">
-                  <CheckCircle aria-hidden size={16} weight="fill" className="text-green" />
-                  {t}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="flex justify-center lg:justify-end">
-            <HeroPreview />
-          </div>
-        </section>
+        <Hero />
+        <StatsBand />
 
         <section className="bg-surface border-line border-y py-16 lg:py-20">
           <div className={`${CONTAINER} flex flex-col gap-10`}>
