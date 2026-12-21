@@ -40,5 +40,10 @@ urlpatterns = [
     ),
     path("health/", views.HealthView.as_view(), name="platform-health"),
     path("team/", views.TeamView.as_view(), name="platform-team"),
+    path(
+        "team/<uuid:pk>/resend-invite/",
+        views.ResendTeamInviteView.as_view(),
+        name="platform-team-resend",
+    ),
     path("activity/", views.ActivityView.as_view(), name="platform-activity"),
 ]

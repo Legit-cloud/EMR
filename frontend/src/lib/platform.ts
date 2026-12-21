@@ -241,6 +241,24 @@ export function useHealth() {
   });
 }
 
+export function useInviteMember() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (body: Schemas["InviteTeamMemberRequest"]) =>
+      unwrap(api.POST("/api/platform/team/", { body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useResendTeamInvite() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(api.POST("/api/platform/team/{id}/resend-invite/", { params: { path: { id } } })),
+    onSuccess: refresh,
+  });
+}
+
 export function useSettings() {
   return useQuery({
     queryKey: [...ROOT, "settings"],

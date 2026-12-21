@@ -275,3 +275,9 @@ class PlatformSettingsSerializer(serializers.Serializer):
     default_trial_days = serializers.IntegerField(min_value=0, max_value=90)
     self_signup_open = serializers.BooleanField()
     updated_at = serializers.DateTimeField(read_only=True, allow_null=True)
+
+
+class InviteTeamMemberSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    first_name = serializers.CharField(max_length=150)
+    last_name = serializers.CharField(max_length=150)

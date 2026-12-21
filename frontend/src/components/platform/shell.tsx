@@ -1,6 +1,12 @@
 "use client";
 
-import { List, MagnifyingGlass, SignOut } from "@phosphor-icons/react";
+import {
+  CaretDoubleLeft,
+  CaretDoubleRight,
+  List,
+  MagnifyingGlass,
+  SignOut,
+} from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
@@ -23,14 +29,27 @@ const STATE = {
   down: { dot: "bg-pink", text: "Something is down" },
 } as const;
 
-function Nav({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+function Nav({
+  pathname,
+  onNavigate,
+  collapsed = false,
+}: {
+  pathname: string;
+  onNavigate?: () => void;
+  collapsed?: boolean;
+}) {
   return (
     <nav aria-label="Platform" className="flex flex-col gap-5">
       {NAV.map((group) => (
         <div key={group.title || "top"} className="flex flex-col gap-1">
-          {group.title && (
-            <span className="text-label-caps px-3 pb-1 text-white/40 uppercase">{group.title}</span>
-          )}
+          {group.title &&
+            (collapsed ? (
+              <span aria-hidden className="mx-3 mb-1 h-px bg-white/20" />
+            ) : (
+              <span className="text-label-caps px-3 pb-1 text-white/60 uppercase">
+                {group.title}
+              </span>
+            ))}
           {group.items.map(({ label, href, icon: Glyph }) => {
             const active = isActive(pathname, href);
             return (
@@ -39,16 +58,18 @@ function Nav({ pathname, onNavigate }: { pathname: string; onNavigate?: () => vo
                 href={href}
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
+                aria-label={collapsed ? label : undefined}
+                title={collapsed ? label : undefined}
                 className={cx(
                   "rounded-control text-body flex h-10 items-center gap-3 px-3 font-semibold transition-colors",
                   active
                     ? "bg-white/12 text-white"
-                    : "text-white/65 hover:bg-white/8 hover:text-white",
+                    : "text-white/80 hover:bg-white/8 hover:text-white",
                   FOCUS_RING,
                 )}
               >
                 <Glyph aria-hidden size={20} weight={active ? "fill" : "regular"} />
-                {label}
+                {!collapsed && label}
               </Link>
             );
           })}
@@ -65,6 +86,18 @@ export function PlatformShell({ name, onSignOut, children }: Props) {
   const pathname = usePathname();
   const [palette, setPalette] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    // Remembered per browser; read after mount so the server and first render agree.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCollapsed(window.localStorage.getItem("platform-sidebar") === "collapsed");
+  }, []);
+  function toggle() {
+    setCollapsed((v) => {
+      window.localStorage.setItem("platform-sidebar", v ? "open" : "collapsed");
+      return !v;
+    });
+  }
   const health = useHealth();
   const state = STATE[(health.data?.status ?? "ok") as keyof typeof STATE];
 
@@ -80,12 +113,16 @@ export function PlatformShell({ name, onSignOut, children }: Props) {
   }, []);
 
   const brand = (
-    <div className="flex items-center gap-2 px-2">
-      <LogoMark />
-      <div className="flex flex-col leading-tight">
-        <span className="text-page-title text-white">{PRODUCT_NAME}</span>
-        <span className="text-label-caps text-white/50 uppercase">Platform console</span>
-      </div>
+    <div className={cx("flex items-center gap-3", collapsed ? "justify-center" : "px-2")}>
+      <span className="bg-surface rounded-control inline-flex size-10 shrink-0 items-center justify-center">
+        <LogoMark size={26} />
+      </span>
+      {!collapsed && (
+        <div className="flex flex-col leading-tight">
+          <span className="text-page-title text-white">{PRODUCT_NAME}</span>
+          <span className="text-label-caps text-white/70 uppercase">Platform console</span>
+        </div>
+      )}
     </div>
   );
 
@@ -97,36 +134,66 @@ export function PlatformShell({ name, onSignOut, children }: Props) {
       >
         Skip to content
       </a>
-      <aside className="bg-ink-900 sticky top-0 hidden h-screen w-64 shrink-0 flex-col justify-between overflow-y-auto p-4 md:flex">
+      <aside
+        className={cx(
+          "sticky top-0 hidden h-screen shrink-0 flex-col justify-between overflow-y-auto bg-gradient-to-b from-blue-600 to-blue-700 p-3 transition-[width] duration-200 motion-reduce:transition-none md:flex",
+          collapsed ? "w-[76px]" : "w-64",
+        )}
+      >
         <div className="flex flex-col gap-8 pt-1">
           {brand}
-          <Nav pathname={pathname} />
+          <Nav pathname={pathname} collapsed={collapsed} />
         </div>
-        <div className="flex flex-col gap-2 border-t border-white/10 pt-3">
-          <div className="flex items-center gap-3 px-2">
+        <div className="flex flex-col gap-2 border-t border-white/20 pt-3">
+          <div className={cx("flex items-center gap-3", collapsed ? "justify-center" : "px-2")}>
             <span
               aria-hidden
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-white/12 text-sm font-semibold text-white"
+              title={collapsed ? name : undefined}
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-white/20 text-sm font-semibold text-white"
             >
               {name.slice(0, 1).toUpperCase()}
             </span>
-            <span className="flex min-w-0 flex-col leading-tight">
-              <span className="text-body truncate font-semibold text-white" title={name}>
-                {name}
+            {!collapsed && (
+              <span className="flex min-w-0 flex-col leading-tight">
+                <span className="text-body truncate font-semibold text-white" title={name}>
+                  {name}
+                </span>
+                <span className="text-small text-white/70">Super admin</span>
               </span>
-              <span className="text-small text-white/50">Super admin</span>
-            </span>
+            )}
           </div>
           <button
             type="button"
             onClick={onSignOut}
+            aria-label={collapsed ? "Sign out" : undefined}
+            title={collapsed ? "Sign out" : undefined}
             className={cx(
-              "rounded-control text-body flex h-10 items-center gap-3 px-3 font-semibold text-white/65 hover:bg-white/8 hover:text-white",
+              "rounded-control text-body flex h-10 items-center gap-3 font-semibold text-white/80 hover:bg-white/10 hover:text-white",
+              collapsed ? "justify-center" : "px-3",
               FOCUS_RING,
             )}
           >
             <SignOut aria-hidden size={20} />
-            Sign out
+            {!collapsed && "Sign out"}
+          </button>
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label={collapsed ? "Expand the sidebar" : "Collapse the sidebar"}
+            aria-pressed={collapsed}
+            title={collapsed ? "Expand the sidebar" : "Collapse the sidebar"}
+            className={cx(
+              "rounded-control text-body flex h-10 items-center gap-3 font-semibold text-white/80 hover:bg-white/10 hover:text-white",
+              collapsed ? "justify-center" : "px-3",
+              FOCUS_RING,
+            )}
+          >
+            {collapsed ? (
+              <CaretDoubleRight aria-hidden size={20} />
+            ) : (
+              <CaretDoubleLeft aria-hidden size={20} />
+            )}
+            {!collapsed && "Collapse"}
           </button>
         </div>
       </aside>
@@ -185,13 +252,13 @@ export function PlatformShell({ name, onSignOut, children }: Props) {
         </header>
 
         {menu && (
-          <div className="bg-ink-900 p-4 md:hidden">
+          <div className="bg-blue-600 p-4 md:hidden">
             <Nav pathname={pathname} onNavigate={() => setMenu(false)} />
             <button
               type="button"
               onClick={onSignOut}
               className={cx(
-                "rounded-control text-body mt-3 flex h-10 items-center gap-3 px-3 font-semibold text-white/65",
+                "rounded-control text-body mt-3 flex h-10 items-center gap-3 px-3 font-semibold text-white/80",
                 FOCUS_RING,
               )}
             >

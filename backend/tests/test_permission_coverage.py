@@ -16,6 +16,7 @@ NOT_POLICY_CHECKED = {
     "platform-overview": PLATFORM,
     "platform-hospitals": PLATFORM,
     "platform-settings": PLATFORM,
+    "platform-team-resend": PLATFORM,
     "platform-hospital": PLATFORM,
     "platform-switch-off": PLATFORM,
     "platform-switch-on": PLATFORM,

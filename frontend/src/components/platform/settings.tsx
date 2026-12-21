@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Loading } from "@/components/ui/skeleton";
+import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { api, apiError } from "@/lib/api";
 import {
@@ -19,7 +20,8 @@ import {
   useSettings,
 } from "@/lib/platform";
 
-import { PageHeader } from "./parts";
+import { Initials, PageHeader } from "./parts";
+import { TeamPanel } from "./team";
 
 type Values = {
   support_email: string;
@@ -210,17 +212,23 @@ function Account() {
     staleTime: 5 * 60_000,
   });
   if (!me.data) return null;
+  const fullName = [me.data.first_name, me.data.last_name].filter(Boolean).join(" ");
   return (
-    <Card title="Your account">
+    <Card title="My account">
+      <div className="flex items-center gap-4">
+        <Initials name={fullName || me.data.username} size={56} />
+        <div className="flex min-w-0 flex-col">
+          <span className="text-card-title text-ink-900">{fullName || me.data.username}</span>
+          <span className="text-body-regular text-ink-600 break-all">
+            {me.data.email || "No email on file"}
+          </span>
+        </div>
+      </div>
       <dl className="text-body grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
-        <dt className="text-ink-500">Name</dt>
-        <dd className="text-ink-900">
-          {[me.data.first_name, me.data.last_name].filter(Boolean).join(" ") || "Not set"}
-        </dd>
         <dt className="text-ink-500">Username</dt>
         <dd className="text-ink-900">{me.data.username}</dd>
-        <dt className="text-ink-500">Email</dt>
-        <dd className="text-ink-900 break-all">{me.data.email || "Not set"}</dd>
+        <dt className="text-ink-500">Role</dt>
+        <dd className="text-ink-900">Platform super admin</dd>
         <dt className="text-ink-500">Authenticator</dt>
         <dd className="text-ink-900">{me.data.mfa_enabled ? "Set up" : "Not set up"}</dd>
       </dl>
@@ -235,21 +243,32 @@ export function SettingsScreen() {
       <PageHeader
         eyebrow="Admin"
         title="Settings"
-        description="How the platform behaves for new customers, and your own sign-in. Changing a setting asks for your authenticator code again."
+        description="How the platform behaves for new customers, your own sign-in and who is on the team. Changing a setting asks for your authenticator code again."
       />
-      {settings.isError ? (
-        <Banner tone="danger" title="The settings could not be loaded. Try again." />
-      ) : !settings.data ? (
-        <Loading label="Loading settings">{null}</Loading>
-      ) : (
-        <SettingsForm
-          key={settings.data.updated_at ?? "new"}
-          initial={settings.data}
-          updatedAt={settings.data.updated_at ?? null}
-        />
-      )}
-      <Account />
-      <PasswordForm />
+      <Tabs
+        label="Settings"
+        defaultValue="platform"
+        items={[
+          {
+            value: "platform",
+            label: "Platform",
+            content: settings.isError ? (
+              <Banner tone="danger" title="The settings could not be loaded. Try again." />
+            ) : !settings.data ? (
+              <Loading label="Loading settings">{null}</Loading>
+            ) : (
+              <SettingsForm
+                key={settings.data.updated_at ?? "new"}
+                initial={settings.data}
+                updatedAt={settings.data.updated_at ?? null}
+              />
+            ),
+          },
+          { value: "account", label: "My account", content: <Account /> },
+          { value: "security", label: "Password and security", content: <PasswordForm /> },
+          { value: "team", label: "Team", content: <TeamPanel /> },
+        ]}
+      />
     </div>
   );
 }

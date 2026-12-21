@@ -6888,6 +6888,50 @@ paths:
                 items:
                   $ref: '#/components/schemas/TeamMember'
           description: ''
+    post:
+      operationId: platform_team_create
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteTeamMemberRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InviteTeamMemberRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InviteTeamMemberRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamMember'
+          description: ''
+  /api/platform/team/{id}/resend-invite/:
+    post:
+      operationId: platform_team_resend_invite_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/portal/accounts/:
     get:
       operationId: portal_accounts_list
@@ -12071,6 +12115,25 @@ components:
           format: uuid
       required:
       - patient
+    InviteTeamMemberRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+      required:
+      - email
+      - first_name
+      - last_name
     Invoice:
       type: object
       description: |-

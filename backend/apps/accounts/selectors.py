@@ -202,6 +202,13 @@ def tenant_administrators(tenant_id) -> list[dict]:
     ]
 
 
+def platform_member(user_id):
+    """One platform team member, or None."""
+    from .models import User
+
+    return User.objects.filter(pk=user_id, is_superuser=True, tenant__isnull=True).first()
+
+
 def platform_staff() -> list[dict]:
     """The platform team: super admins, who belong to no organisation."""
     from .models import User

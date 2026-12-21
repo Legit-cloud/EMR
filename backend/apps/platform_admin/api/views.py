@@ -211,6 +211,21 @@ class TeamView(PlatformView):
     def get(self, request):
         return Response(s.TeamMemberSerializer(selectors.team(), many=True).data)
 
+    @extend_schema(request=s.InviteTeamMemberSerializer, responses={201: s.TeamMemberSerializer})
+    def post(self, request):
+        data = s.InviteTeamMemberSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        user = services.invite_team_member(request, **data.validated_data)
+        member = next(m for m in selectors.team() if m["id"] == user.pk)
+        return Response(s.TeamMemberSerializer(member).data, status=201)
+
+
+class ResendTeamInviteView(PlatformView):
+    @extend_schema(request=None, responses={204: None})
+    def post(self, request, pk: uuid.UUID):
+        services.resend_team_invite(request, user_id=pk)
+        return Response(status=204)
+
 
 class SettingsView(PlatformView):
     @extend_schema(responses=s.PlatformSettingsSerializer)

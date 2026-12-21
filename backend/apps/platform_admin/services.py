@@ -6,6 +6,7 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
+from apps.accounts import selectors as accounts_selectors
 from apps.accounts import services as accounts
 from apps.audit import services as audit
 from apps.core.errors import DomainError
@@ -339,3 +340,21 @@ def update_settings(
     changed = sorted(k for k in after if after[k] != before[k])
     _record_other(request, what="settings.update", object_id=row.pk, details={"changed": changed})
     return row
+
+
+def invite_team_member(request, *, email: str, first_name: str, last_name: str):
+    user = accounts.invite_platform_member(email=email, first_name=first_name, last_name=last_name)
+    _record_other(request, what="team.invite", object_id=user.pk, details={"name": user.email})
+    return user
+
+
+def resend_team_invite(request, *, user_id):
+    user = accounts_selectors.platform_member(user_id)
+    if user is None:
+        raise HospitalNotFound("That person is not on the platform team.")
+    if user.last_login is not None:
+        raise PlatformError("This person has already signed in.")
+    accounts.send_platform_invite(user)
+    _record_other(
+        request, what="team.resend_invite", object_id=user.pk, details={"name": user.email}
+    )

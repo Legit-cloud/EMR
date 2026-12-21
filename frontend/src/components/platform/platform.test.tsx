@@ -18,6 +18,7 @@ import { PlatformOverview } from "./overview";
 import { PlansScreen } from "./plans";
 import { RegionsScreen } from "./regions";
 import { SettingsScreen } from "./settings";
+import { PlatformShell } from "./shell";
 import { SystemHealthScreen } from "./system-health";
 import { TeamScreen } from "./team";
 
@@ -276,7 +277,7 @@ describe("global platform screens", () => {
 
   it("shows who has no authenticator yet", async () => {
     wrap(<TeamScreen />);
-    expect(await screen.findByText("owner.platform")).toBeInTheDocument();
+    expect(await screen.findByText("owner@example.test")).toBeInTheDocument();
     expect(screen.getByText("Not set up")).toBeInTheDocument();
   });
 
@@ -316,6 +317,7 @@ describe("platform settings and password", () => {
   });
 
   async function fill(user: ReturnType<typeof userEvent.setup>, v: Record<string, string>) {
+    await user.click(await screen.findByRole("tab", { name: "Password and security" }));
     await user.type(await screen.findByLabelText("Current password"), v.current);
     await user.type(screen.getByLabelText("New password"), v.next);
     await user.type(screen.getByLabelText("Repeat the new password"), v.again);
@@ -353,5 +355,66 @@ describe("platform settings and password", () => {
     wrap(<SettingsScreen />);
     await fill(user, { current: "nope", next: GOOD, again: GOOD, code: "123456" });
     expect(await screen.findByText("Your current password is not right.")).toBeInTheDocument();
+  });
+});
+
+describe("team invitations and the sidebar", () => {
+  it("invites a team member and lists them as not yet signed in", async () => {
+    const user = userEvent.setup();
+    wrap(<TeamScreen />);
+    await user.click(await screen.findByRole("button", { name: "Invite team member" }));
+    const dialog = screen.getByRole("dialog", { name: "Invite a team member" });
+    await user.type(within(dialog).getByLabelText("First name"), "Ife");
+    await user.type(within(dialog).getByLabelText("Last name"), "Bello");
+    await user.type(within(dialog).getByLabelText("Work email"), "ife@example.test");
+    await user.click(within(dialog).getByRole("button", { name: "Send invitation" }));
+    expect(await screen.findByText("Ife Bello invited")).toBeInTheDocument();
+    expect(await screen.findByText("ife@example.test")).toBeInTheDocument();
+  });
+
+  it("refuses an email that is already on the team", async () => {
+    const user = userEvent.setup();
+    wrap(<TeamScreen />);
+    await user.click(await screen.findByRole("button", { name: "Invite team member" }));
+    const dialog = screen.getByRole("dialog", { name: "Invite a team member" });
+    await user.type(within(dialog).getByLabelText("First name"), "A");
+    await user.type(within(dialog).getByLabelText("Last name"), "B");
+    await user.type(within(dialog).getByLabelText("Work email"), "owner@example.test");
+    await user.click(within(dialog).getByRole("button", { name: "Send invitation" }));
+    expect(
+      await within(dialog).findByText(/already belongs to another account/),
+    ).toBeInTheDocument();
+  });
+
+  it("resends an invitation only to someone who has not signed in", async () => {
+    const user = userEvent.setup();
+    wrap(<TeamScreen />);
+    await screen.findByText("New Engineer");
+    expect(screen.getAllByRole("button", { name: /Resend invitation to/ })).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: /Resend invitation to New Engineer/ }));
+    expect(await screen.findByText("Invitation sent")).toBeInTheDocument();
+  });
+
+  it("also has the team in settings", async () => {
+    const user = userEvent.setup();
+    wrap(<SettingsScreen />);
+    await user.click(await screen.findByRole("tab", { name: "Team" }));
+    expect(await screen.findByRole("button", { name: "Invite team member" })).toBeInTheDocument();
+  });
+
+  it("collapses the sidebar to icons and remembers it", async () => {
+    window.localStorage.clear();
+    const user = userEvent.setup();
+    wrap(
+      <PlatformShell name="Platform Owner" onSignOut={() => {}}>
+        <p>Page</p>
+      </PlatformShell>,
+    );
+    expect(screen.getAllByText("Hospitals").length).toBeGreaterThan(0);
+    await user.click(screen.getByRole("button", { name: "Collapse the sidebar" }));
+    expect(screen.getByRole("button", { name: "Expand the sidebar" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Hospitals" })).toBeInTheDocument();
+    expect(screen.queryByText("Platform console")).not.toBeInTheDocument();
+    expect(window.localStorage.getItem("platform-sidebar")).toBe("collapsed");
   });
 });

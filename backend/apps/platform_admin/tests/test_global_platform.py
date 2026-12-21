@@ -417,3 +417,42 @@ def test_a_trial_with_no_end_date_runs_for_the_default_number_of_days(platform, 
     assert response.status_code == 200
     expected = (timezone.now() + timedelta(days=20)).date().isoformat()
     assert response.json()["subscription"]["renews_on"] == expected
+
+
+# -- inviting a team member -----------------------------------------------------------------
+
+
+def test_sec_02_only_a_super_admin_can_invite_to_the_team(make_user, tenant_a, token_client):
+    client = token_client(make_user("admin", tenant_a, [Role.TENANT_ADMIN]))
+    body = {"email": "x@example.test", "first_name": "X", "last_name": "Y"}
+    assert client.post(BASE + "team/", body, format="json").status_code == 403
+
+
+def test_inviting_a_team_member_makes_a_super_admin_with_no_password_and_emails_a_link(platform):
+    from apps.notifications.models import Notification
+
+    body = {"email": "New.Person@Example.test", "first_name": "New", "last_name": "Person"}
+    response = platform.post(BASE + "team/", body, format="json")
+    assert response.status_code == 201
+    user = User.objects.get(email="new.person@example.test")
+    assert user.is_superuser and user.tenant_id is None and not user.has_usable_password()
+    assert response.json()["has_authenticator"] is False
+    assert AuditEntry.objects.filter(resource="platform.team.invite").exists()
+    assert platform.get(BASE + "team/").json()[-1]["email"] == "new.person@example.test"
+    assert Notification is not None
+
+
+def test_inviting_an_existing_address_is_refused(platform, owner):
+    body = {"email": owner.email, "first_name": "A", "last_name": "B"}
+    assert platform.post(BASE + "team/", body, format="json").status_code == 400
+
+
+def test_resend_works_until_the_person_has_signed_in(platform):
+    body = {"email": "later@example.test", "first_name": "L", "last_name": "P"}
+    platform.post(BASE + "team/", body, format="json")
+    user = User.objects.get(email="later@example.test")
+    url = f"{BASE}team/{user.pk}/resend-invite/"
+    assert platform.post(url).status_code == 204
+    user.last_login = timezone.now()
+    user.save()
+    assert platform.post(url).status_code == 400

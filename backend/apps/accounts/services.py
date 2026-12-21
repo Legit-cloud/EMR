@@ -396,6 +396,48 @@ def invite_user(user: User) -> None:
     _queue_message(user, message, purpose="password_link")
 
 
+def invite_platform_member(*, email: str, first_name: str, last_name: str) -> User:
+    """A new member of the platform team: a super admin with no organisation and no password.
+
+    They set a password through the emailed link, then set up their authenticator at first
+    sign-in like everyone else.
+    """
+    email = email.strip().lower()
+    if not email:
+        raise DomainError("Enter an email address.")
+    if not first_name.strip() or not last_name.strip():
+        raise DomainError("Enter their first and last name.")
+    if (
+        User.objects.filter(email__iexact=email).exists()
+        or User.objects.filter(username__iexact=email).exists()
+    ):
+        raise DomainError("That email address already belongs to another account.")
+    user = User(
+        username=email,
+        email=email,
+        first_name=first_name.strip(),
+        last_name=last_name.strip(),
+        tenant=None,
+        is_staff=False,
+        is_superuser=True,
+    )
+    user.set_unusable_password()
+    user.save()
+    send_platform_invite(user)
+    return user
+
+
+def send_platform_invite(user: User) -> None:
+    message = messages.staff_invitation(
+        user.first_name,
+        "the platform team",
+        "Platform administrator",
+        _password_link(user),
+        _valid_hours(),
+    )
+    _queue_message(user, message, purpose="password_link")
+
+
 def create_patient_user(*, username: str, email: str, first_name: str, last_name: str) -> User:
     """A sign-in for a patient, with the Patient role and no password.
 

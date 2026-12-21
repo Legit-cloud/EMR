@@ -3694,7 +3694,23 @@ export interface paths {
         };
         get: operations["platform_team_list"];
         put?: never;
-        post?: never;
+        post: operations["platform_team_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/team/{id}/resend-invite/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["platform_team_resend_invite_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6164,6 +6180,12 @@ export interface components {
         InviteRequest: {
             /** Format: uuid */
             patient: string;
+        };
+        InviteTeamMemberRequest: {
+            /** Format: email */
+            email: string;
+            first_name: string;
+            last_name: string;
         };
         /**
          * @description The invoice number and the patient's name and MRN, which live in other modules.
@@ -14614,6 +14636,51 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TeamMember"][];
                 };
+            };
+        };
+    };
+    platform_team_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteTeamMemberRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["InviteTeamMemberRequest"];
+                "multipart/form-data": components["schemas"]["InviteTeamMemberRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMember"];
+                };
+            };
+        };
+    };
+    platform_team_resend_invite_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

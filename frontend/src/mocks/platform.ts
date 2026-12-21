@@ -240,6 +240,7 @@ type State = {
   notes: Record<string, Schemas["Note"][]>;
   actions: Schemas["Activity"][];
   settings: Settings;
+  team: Schemas["TeamMember"][];
   notices: Writable<Schemas["Announcement"]>[];
 };
 
@@ -307,6 +308,35 @@ function seed(): State {
   return {
     hospitals,
     plans,
+    team: [
+      {
+        id: "8a5e2f8c-0000-4000-8000-000000000001",
+        name: "Platform Owner",
+        username: "owner.platform",
+        email: "owner@example.test",
+        is_active: true,
+        last_login: day(0),
+        has_authenticator: true,
+      },
+      {
+        id: "8a5e2f8c-0000-4000-8000-000000000002",
+        name: "Support Lead",
+        username: "support.lead",
+        email: "support@example.test",
+        is_active: true,
+        last_login: day(2),
+        has_authenticator: true,
+      },
+      {
+        id: "8a5e2f8c-0000-4000-8000-000000000003",
+        name: "New Engineer",
+        username: "new.engineer",
+        email: "engineer@example.test",
+        is_active: true,
+        last_login: null,
+        has_authenticator: false,
+      },
+    ],
     settings: {
       support_email: "support@example.test",
       default_country: "NG",
@@ -786,37 +816,36 @@ export const platformHandlers = [
     return new HttpResponse(null, { status: 204 });
   }),
 
-  http.get("*/api/platform/team/", () =>
-    HttpResponse.json<Schemas["TeamMember"][]>([
-      {
-        id: "8a5e2f8c-0000-4000-8000-000000000001",
-        name: "Platform Owner",
-        username: "owner.platform",
-        email: "owner@example.test",
-        is_active: true,
-        last_login: day(0),
-        has_authenticator: true,
-      },
-      {
-        id: "8a5e2f8c-0000-4000-8000-000000000002",
-        name: "Support Lead",
-        username: "support.lead",
-        email: "support@example.test",
-        is_active: true,
-        last_login: day(2),
-        has_authenticator: true,
-      },
-      {
-        id: "8a5e2f8c-0000-4000-8000-000000000003",
-        name: "New Engineer",
-        username: "new.engineer",
-        email: "engineer@example.test",
-        is_active: true,
-        last_login: null,
-        has_authenticator: false,
-      },
-    ]),
-  ),
+  http.post("*/api/platform/team/", async ({ request }) => {
+    const b = (await request.json()) as { email: string; first_name: string; last_name: string };
+    const email = b.email.trim().toLowerCase();
+    if (state.team.some((m) => m.email === email)) {
+      return error(400, "platform_error", "That email address already belongs to another account.");
+    }
+    const member = {
+      id: crypto.randomUUID(),
+      name: `${b.first_name} ${b.last_name}`.trim(),
+      username: email,
+      email,
+      is_active: true,
+      last_login: null,
+      has_authenticator: false,
+    };
+    state.team.push(member);
+    record("team.invite", email, member.id);
+    return HttpResponse.json(member, { status: 201 });
+  }),
+
+  http.post("*/api/platform/team/:id/resend-invite/", ({ params }) => {
+    const member = state.team.find((m) => m.id === params.id);
+    if (!member) return error(404, "not_found", "That person is not on the platform team.");
+    if (member.last_login)
+      return error(400, "platform_error", "This person has already signed in.");
+    record("team.resend_invite", member.email, member.id);
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.get("*/api/platform/team/", () => HttpResponse.json(state.team)),
 
   http.get("*/api/platform/activity/", ({ request }) => {
     const hospital = new URL(request.url).searchParams.get("hospital");
