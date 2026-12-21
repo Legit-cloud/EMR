@@ -65,7 +65,7 @@ function SettingsForm({ initial, updatedAt }: { initial: Values; updatedAt: stri
         <Input
           label="Support email"
           type="email"
-          hint="The address your team uses for customer support. Not yet shown in the hospital app."
+          hint="The address your team uses for customer support. Shown to hospital staff on their Support page."
           optional
           value={form.support_email}
           onChange={(e) => setForm({ ...form, support_email: e.target.value })}

@@ -260,6 +260,7 @@ class TeamMemberSerializer(serializers.Serializer):
     is_active = serializers.BooleanField()
     last_login = serializers.DateTimeField(allow_null=True)
     has_authenticator = serializers.BooleanField()
+    role = serializers.CharField()
 
 
 class CountrySerializer(serializers.Serializer):
@@ -279,5 +280,92 @@ class PlatformSettingsSerializer(serializers.Serializer):
 
 class InviteTeamMemberSerializer(serializers.Serializer):
     email = serializers.EmailField()
+    role = serializers.CharField(max_length=16, default="support")
     first_name = serializers.CharField(max_length=150)
     last_name = serializers.CharField(max_length=150)
+
+
+class TeamAccessSerializer(serializers.Serializer):
+    active = serializers.BooleanField()
+    reason = serializers.CharField(max_length=500, allow_blank=True, default="")
+
+
+class TeamRoleSerializer(serializers.Serializer):
+    role = serializers.CharField(max_length=16)
+
+
+class TicketSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    subject = serializers.CharField()
+    status = serializers.CharField()
+    priority = serializers.CharField()
+    hospital_id = serializers.UUIDField()
+    hospital = serializers.CharField()
+    created_by = serializers.CharField()
+    created_at = serializers.DateTimeField()
+    last_activity_at = serializers.DateTimeField()
+    messages = serializers.IntegerField()
+
+
+class TicketMessageSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    body = serializers.CharField()
+    from_platform = serializers.BooleanField()
+    author = serializers.CharField()
+    created_at = serializers.DateTimeField()
+
+
+class TicketDetailSerializer(TicketSerializer):
+    thread = TicketMessageSerializer(many=True)
+
+
+class OpenTicketSerializer(serializers.Serializer):
+    subject = serializers.CharField(max_length=160)
+    body = serializers.CharField(max_length=4000)
+    priority = serializers.CharField(max_length=10, default="normal")
+
+
+class TicketReplySerializer(serializers.Serializer):
+    body = serializers.CharField(max_length=4000)
+    status = serializers.CharField(max_length=10, default="pending")
+
+
+class TicketStatusSerializer(serializers.Serializer):
+    status = serializers.CharField(max_length=10)
+
+
+class FlagOverrideSerializer(serializers.Serializer):
+    hospital_id = serializers.UUIDField()
+    hospital = serializers.CharField()
+    enabled = serializers.BooleanField()
+
+
+class FeatureFlagSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    key = serializers.CharField()
+    name = serializers.CharField()
+    description = serializers.CharField()
+    enabled = serializers.BooleanField()
+    overrides = FlagOverrideSerializer(many=True)
+
+
+class FeatureFlagInputSerializer(serializers.Serializer):
+    key = serializers.CharField(max_length=60)
+    name = serializers.CharField(max_length=80)
+    description = serializers.CharField(max_length=300, allow_blank=True, default="")
+
+
+class FeatureFlagToggleSerializer(serializers.Serializer):
+    enabled = serializers.BooleanField()
+
+
+class FlagOverrideInputSerializer(serializers.Serializer):
+    enabled = serializers.BooleanField(allow_null=True)
+
+
+class CurrentFeaturesSerializer(serializers.Serializer):
+    keys = serializers.ListField(child=serializers.CharField())
+
+
+class SupportInfoSerializer(serializers.Serializer):
+    support_email = serializers.CharField(allow_blank=True)

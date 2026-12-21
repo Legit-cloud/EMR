@@ -18,11 +18,14 @@ from apps.tenants import selectors as tenants
 from .countries import COUNTRIES, country_name
 from .models import (
     Announcement,
+    FeatureFlag,
+    FeatureOverride,
     Plan,
     PlatformSettings,
     Subscription,
     SubscriptionStatus,
     SupportNote,
+    Ticket,
 )
 
 STALLED_AFTER_DAYS = 5
@@ -432,3 +435,130 @@ def platform_settings() -> dict:
 
 def self_signup_open() -> bool:
     return platform_settings()["self_signup_open"]
+
+
+# -- support tickets ---------------------------------------------------------------------------
+
+
+def _hospital_names() -> dict:
+    return {r["id"]: r["name"] for r in tenants.organisations()}
+
+
+def _ticket_row(t: Ticket, *, names: dict, count: int) -> dict:
+    who = ""
+    if t.created_by:
+        who = f"{t.created_by.first_name} {t.created_by.last_name}".strip() or t.created_by.username
+    return {
+        "id": t.pk,
+        "subject": t.subject,
+        "status": t.status,
+        "priority": t.priority,
+        "hospital_id": t.tenant_id,
+        "hospital": names.get(t.tenant_id, ""),
+        "created_by": who,
+        "created_at": t.created_at,
+        "last_activity_at": t.last_activity_at,
+        "messages": count,
+    }
+
+
+def tickets(*, status: str = "", tenant_id=None, created_by=None) -> list[dict]:
+    from django.db.models import Count
+
+    qs = Ticket.objects.select_related("created_by").annotate(n=Count("messages"))
+    if status:
+        qs = qs.filter(status=status)
+    if tenant_id is not None:
+        qs = qs.filter(tenant_id=tenant_id)
+    if created_by is not None:
+        qs = qs.filter(created_by=created_by)
+    names = _hospital_names()
+    return [_ticket_row(t, names=names, count=t.n) for t in qs]
+
+
+def ticket_detail(ticket_id, *, tenant_id=None, created_by=None) -> dict | None:
+    qs = Ticket.objects.select_related("created_by").filter(pk=ticket_id)
+    if tenant_id is not None:
+        qs = qs.filter(tenant_id=tenant_id)
+    if created_by is not None:
+        qs = qs.filter(created_by=created_by)
+    t = qs.first()
+    if t is None:
+        return None
+    row = _ticket_row(t, names=_hospital_names(), count=t.messages.count())
+    thread = []
+    for m in t.messages.select_related("author"):
+        if m.from_platform:
+            author = "Platform team"
+        elif m.author:
+            author = f"{m.author.first_name} {m.author.last_name}".strip() or m.author.username
+        else:
+            author = "Someone"
+        thread.append(
+            {
+                "id": m.pk,
+                "body": m.body,
+                "from_platform": m.from_platform,
+                "author": author,
+                "created_at": m.created_at,
+            }
+        )
+    row["thread"] = thread
+    return row
+
+
+# -- feature flags -----------------------------------------------------------------------------
+
+
+def flags() -> list[dict]:
+    names = _hospital_names()
+    return [
+        {
+            "id": f.pk,
+            "key": f.key,
+            "name": f.name,
+            "description": f.description,
+            "enabled": f.enabled,
+            "overrides": [
+                {
+                    "hospital_id": o.tenant_id,
+                    "hospital": names.get(o.tenant_id, ""),
+                    "enabled": o.enabled,
+                }
+                for o in f.overrides.all()
+            ],
+        }
+        for f in FeatureFlag.objects.prefetch_related("overrides")
+    ]
+
+
+def enabled_features(tenant_id) -> list[str]:
+    """The flag keys switched on for one hospital: its own setting, else the flag's default."""
+    own = {o.flag_id: o.enabled for o in FeatureOverride.objects.filter(tenant_id=tenant_id)}
+    return [f.key for f in FeatureFlag.objects.all() if own.get(f.pk, f.enabled)]
+
+
+def support_info() -> dict:
+    return {"support_email": platform_settings()["support_email"]}
+
+
+def export_hospital(tenant_id) -> dict | None:
+    """A hospital's account record for offboarding or a data request: the organisation, its
+    people (names, emails, roles), plan, notes and tickets. Never patient or clinical data."""
+    detail = hospital_detail(tenant_id)
+    if detail is None:
+        return None
+    return {
+        "organisation": {
+            k: detail[k]
+            for k in ("name", "slug", "city", "country", "timezone", "currency", "created_at")
+        },
+        "subscription": detail["subscription"],
+        "people": accounts.staff_directory(tenant_id),
+        "notes": [
+            {"body": n.body, "created_at": n.created_at}
+            for n in SupportNote.objects.filter(tenant_id=tenant_id)
+        ],
+        "tickets": [ticket_detail(t["id"]) for t in tickets(tenant_id=tenant_id)],
+        "counts": {k: detail[k] for k in ("staff", "patients", "appointments_30d", "departments")},
+    }

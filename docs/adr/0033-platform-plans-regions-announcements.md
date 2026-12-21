@@ -29,8 +29,8 @@ something, and a view of whether the platform itself is healthy.
 - **Team.** Lists platform super admins and whether each has set up an authenticator.
 
 Every change is written to the platform audit chain with who did it, as in ADR 0032. Staff
-roles below super admin, feature flags, support tickets and customer data export are not built
-and need their own decisions.
+roles below super admin, feature flags, support tickets and customer data export were added the
+same day; see the last section.
 
 ## Settings and password (added the same day)
 
@@ -42,3 +42,21 @@ and need their own decisions.
 - **Change password** (`POST /api/accounts/auth/change-password/`, for any signed-in user): needs
   the current password and an authenticator code sent in the same request, so a borrowed session
   cannot change it. Other tokens and sessions stop working; the current one stays. Audited.
+
+## Roles, tickets, flags and export (added the same day)
+
+- **Platform roles** on `User.platform_role` (tenant-less, non-superuser): `owner` is the super
+  admin and may do everything; `support` reads everything and answers tickets, adds notes and
+  resends invitations; `finance` reads everything and manages plans and subscriptions. The team
+  list and settings are owner-only. Owners can change a member's role or switch their access
+  off or on (reason required); never their own, and never the last active owner. Tokens are
+  revoked when access is switched off or the role changes.
+- **Support tickets**: staff of a hospital open and answer tickets from the Support page.
+  Ordinary staff see their own; the tenant admin and clinical director see the hospital's.
+  Patients cannot. The platform team answers from `/platform/tickets`. Tickets never hold
+  patient information and the screens say so.
+- **Feature flags**: a flag has a default and per-hospital overrides; an override wins. Owner only.
+- **Export**: the owner can download a hospital's account record (profile, subscription, people,
+  notes, tickets, counts). It never includes patient or clinical data. It is a POST so the
+  step-up rule applies, and it is audited.
+- The support email in settings is shown on the hospital Support page.

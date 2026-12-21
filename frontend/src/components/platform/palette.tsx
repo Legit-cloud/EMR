@@ -7,9 +7,9 @@ import { useMemo, useState } from "react";
 import { FOCUS_RING } from "@/components/ui/focus";
 import { Modal } from "@/components/ui/modal";
 import { cx } from "@/lib/cx";
-import { useHospitals } from "@/lib/platform";
+import { useHospitals, usePlatformRole } from "@/lib/platform";
 
-import { NAV } from "./nav";
+import { navFor } from "./nav";
 
 type Entry = { key: string; label: string; hint: string; href: string; kind: "page" | "hospital" };
 
@@ -25,15 +25,18 @@ export function CommandPalette({
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const hospitals = useHospitals({ status: "", q: "" });
+  const role = usePlatformRole();
 
   const entries = useMemo<Entry[]>(() => {
-    const pages = NAV.flatMap((g) => g.items).map((i) => ({
-      key: i.href,
-      label: i.label,
-      hint: "Page",
-      href: i.href,
-      kind: "page" as const,
-    }));
+    const pages = navFor(role)
+      .flatMap((g) => g.items)
+      .map((i) => ({
+        key: i.href,
+        label: i.label,
+        hint: "Page",
+        href: i.href,
+        kind: "page" as const,
+      }));
     const places = (hospitals.data ?? []).map((h) => ({
       key: h.id,
       label: h.name,
@@ -45,7 +48,7 @@ export function CommandPalette({
     return [...pages, ...places]
       .filter((e) => !q || `${e.label} ${e.hint}`.toLowerCase().includes(q))
       .slice(0, 9);
-  }, [hospitals.data, query]);
+  }, [hospitals.data, query, role]);
 
   function go(entry: Entry | undefined) {
     if (!entry) return;

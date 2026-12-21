@@ -100,3 +100,75 @@ class PlatformSettings(TimestampedModel):
 
     class Meta:
         verbose_name_plural = "platform settings"
+
+
+class TicketStatus(models.TextChoices):
+    OPEN = "open", "Open"
+    PENDING = "pending", "Waiting for the hospital"
+    SOLVED = "solved", "Solved"
+
+
+class TicketPriority(models.TextChoices):
+    NORMAL = "normal", "Normal"
+    URGENT = "urgent", "Urgent"
+
+
+class Ticket(TimestampedModel):
+    """A support request from someone at a hospital to the platform team.
+
+    Not tenant-scoped (it belongs to the platform) but always tied to the hospital that raised
+    it. The hospital is told never to put patient information in it.
+    """
+
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="+")
+    subject = models.CharField(max_length=160)
+    status = models.CharField(
+        max_length=10, choices=TicketStatus.choices, default=TicketStatus.OPEN
+    )
+    priority = models.CharField(
+        max_length=10, choices=TicketPriority.choices, default=TicketPriority.NORMAL
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    last_activity_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-last_activity_at"]
+
+
+class TicketMessage(TimestampedModel):
+    ticket = models.ForeignKey(Ticket, on_delete=models.CASCADE, related_name="messages")
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    from_platform = models.BooleanField(default=False)
+    body = models.TextField(max_length=4000)
+
+    class Meta:
+        ordering = ["created_at"]
+
+
+class FeatureFlag(TimestampedModel):
+    """A switch the platform team can turn on for every hospital, or for chosen ones."""
+
+    key = models.SlugField(max_length=60, unique=True)
+    name = models.CharField(max_length=80)
+    description = models.CharField(max_length=300, blank=True)
+    enabled = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["name"]
+
+
+class FeatureOverride(TimestampedModel):
+    """One hospital's own setting for a flag, which wins over the flag's default."""
+
+    flag = models.ForeignKey(FeatureFlag, on_delete=models.CASCADE, related_name="overrides")
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE, related_name="+")
+    enabled = models.BooleanField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["flag", "tenant"], name="one_override_per_hospital")
+        ]

@@ -370,3 +370,231 @@ export function hospitalsCsv(rows: Hospital[]): string {
   );
   return [head.map(cell).join(","), ...lines].join("\n");
 }
+
+export type Ticket = Schemas["Ticket"];
+export type TicketDetail = Schemas["TicketDetail"];
+export type FeatureFlag = Schemas["FeatureFlag"];
+export type PlatformRole = "owner" | "support" | "finance";
+
+export const ROLE_TEXT: Record<PlatformRole, string> = {
+  owner: "Owner",
+  support: "Support",
+  finance: "Finance",
+};
+
+export const ROLE_HINT: Record<PlatformRole, string> = {
+  owner: "Everything, including settings, the team and switching hospitals off.",
+  support: "Reads everything. Answers tickets, adds notes, resends invitations.",
+  finance: "Reads everything. Manages plans and subscriptions.",
+};
+
+export const TICKET_TEXT: Record<string, string> = {
+  open: "Open",
+  pending: "Waiting for the hospital",
+  solved: "Solved",
+};
+
+// -- the platform team: roles and access ------------------------------------------------------
+
+export function useSetTeamAccess(id: string) {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (body: { active: boolean; reason: string }) =>
+      unwrap(api.PUT("/api/platform/team/{id}/access/", { params: { path: { id } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useSetTeamRole(id: string) {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (role: string) =>
+      unwrap(
+        api.PUT("/api/platform/team/{id}/role/", { params: { path: { id } }, body: { role } }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+// -- support tickets, as the platform team sees them ------------------------------------------
+
+export function useTickets(status: string) {
+  return useQuery({
+    queryKey: [...ROOT, "tickets", status],
+    queryFn: () =>
+      unwrap(api.GET("/api/platform/tickets/", { params: { query: status ? { status } : {} } })),
+    placeholderData: (previous) => previous,
+  });
+}
+
+export function useTicket(id: string | null) {
+  return useQuery({
+    queryKey: [...ROOT, "ticket", id],
+    enabled: !!id,
+    queryFn: () =>
+      unwrap(api.GET("/api/platform/tickets/{id}/", { params: { path: { id: id as string } } })),
+  });
+}
+
+export function useReplyToTicket(id: string) {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (body: { body: string; status: string }) =>
+      unwrap(api.POST("/api/platform/tickets/{id}/reply/", { params: { path: { id } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useSetTicketStatus(id: string) {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (status: string) =>
+      unwrap(
+        api.PUT("/api/platform/tickets/{id}/", { params: { path: { id } }, body: { status } }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+// -- feature flags ----------------------------------------------------------------------------
+
+export function useFlags() {
+  return useQuery({
+    queryKey: [...ROOT, "flags"],
+    queryFn: () => unwrap(api.GET("/api/platform/flags/")),
+  });
+}
+
+export function useCreateFlag() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (body: Schemas["FeatureFlagInputRequest"]) =>
+      unwrap(api.POST("/api/platform/flags/", { body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useToggleFlag() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
+      unwrap(
+        api.PATCH("/api/platform/flags/{id}/", { params: { path: { id } }, body: { enabled } }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+export function useFlagOverride() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({
+      id,
+      hospital,
+      enabled,
+    }: {
+      id: string;
+      hospital: string;
+      enabled: boolean | null;
+    }) =>
+      unwrap(
+        api.PUT("/api/platform/flags/{id}/hospitals/{hospital_id}/", {
+          params: { path: { id, hospital_id: hospital } },
+          body: { enabled },
+        }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+/** Downloads a hospital's account record (people, plan, notes, tickets; never patients). */
+export async function downloadHospitalExport(id: string, name: string): Promise<void> {
+  const data = await unwrap(
+    api.POST("/api/platform/hospitals/{id}/export/", { params: { path: { id } } }),
+  );
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-export.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+// -- for people at a hospital -----------------------------------------------------------------
+
+export function useMyTickets() {
+  return useQuery({
+    queryKey: ["support", "tickets"],
+    queryFn: () => unwrap(api.GET("/api/platform/support/tickets/")),
+  });
+}
+
+export function useMyTicket(id: string | null) {
+  return useQuery({
+    queryKey: ["support", "ticket", id],
+    enabled: !!id,
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/platform/support/tickets/{id}/", { params: { path: { id: id as string } } }),
+      ),
+  });
+}
+
+export function useOpenTicket() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["OpenTicketRequest"]) =>
+      unwrap(api.POST("/api/platform/support/tickets/", { body })),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["support"] }),
+  });
+}
+
+export function useReplyToMyTicket(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: string) =>
+      unwrap(
+        api.POST("/api/platform/support/tickets/{id}/reply/", {
+          params: { path: { id } },
+          body: { body },
+        }),
+      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["support"] }),
+  });
+}
+
+export function useSupportInfo() {
+  return useQuery({
+    queryKey: ["support", "info"],
+    queryFn: () => unwrap(api.GET("/api/platform/support/info/")),
+    staleTime: 5 * 60_000,
+  });
+}
+
+/** The feature keys switched on for the signed-in person's hospital. */
+export function useFeatures(enabled = true) {
+  return useQuery({
+    queryKey: ["platform-features"],
+    queryFn: () => unwrap(api.GET("/api/platform/features/current/")),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useFeature(key: string): boolean {
+  return !!useFeatures().data?.keys.includes(key);
+}
+
+/** The signed-in platform team member's role. Only used to tidy the menu: the API decides. */
+export function usePlatformRole(): PlatformRole | "" {
+  const me = useQuery({
+    queryKey: ["me"],
+    queryFn: async () => {
+      const { data, response } = await api.GET("/api/accounts/auth/me/");
+      return response.ok && data ? data : null;
+    },
+    staleTime: 5 * 60_000,
+  });
+  return (me.data?.platform_role as PlatformRole | undefined) ?? "";
+}

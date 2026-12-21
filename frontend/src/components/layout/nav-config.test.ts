@@ -26,6 +26,7 @@ describe("visibleNav", () => {
       "Dashboard",
       "Messages",
       "Leave",
+      "Support",
       "Break-glass review",
       "Data requests",
     ]);
@@ -41,6 +42,7 @@ describe("visibleNav", () => {
       "Staff list",
       "Messages",
       "Leave",
+      "Support",
       "Wards and beds",
       "Test catalogue",
       "Invoices",

@@ -63,6 +63,7 @@ describe("AppShell", () => {
       "Dashboard",
       "Messages",
       "Leave",
+      "Support",
       "Break-glass review",
       "Data requests",
     ]);

@@ -3461,6 +3461,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/features/current/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Re-resolve the tenant after DRF authentication (SEC-07).
+         *
+         *     Token-authenticated clients are anonymous when the middleware runs; DRF identifies
+         *     them inside the view. This sets the tenant and actor from that user before any
+         *     permission check or query runs, and restores the previous context afterwards.
+         */
+        get: operations["platform_features_current_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/flags/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_flags_list"];
+        put?: never;
+        post: operations["platform_flags_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/flags/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["platform_flags_partial_update"];
+        trace?: never;
+    };
+    "/api/platform/flags/{id}/hospitals/{hospital_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["platform_flags_hospitals_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/health/": {
         parameters: {
             query?: never;
@@ -3519,6 +3590,26 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["platform_hospitals_administrators_resend_invite_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/hospitals/{id}/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description A hospital's account record as a download. A POST, so it needs a recent code; owner only.
+         *     Never carries patient or clinical data.
+         */
+        post: operations["platform_hospitals_export_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3685,6 +3776,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/support/info/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Re-resolve the tenant after DRF authentication (SEC-07).
+         *
+         *     Token-authenticated clients are anonymous when the middleware runs; DRF identifies
+         *     them inside the view. This sets the tenant and actor from that user before any
+         *     permission check or query runs, and restores the previous context afterwards.
+         */
+        get: operations["platform_support_info_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/support/tickets/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Re-resolve the tenant after DRF authentication (SEC-07).
+         *
+         *     Token-authenticated clients are anonymous when the middleware runs; DRF identifies
+         *     them inside the view. This sets the tenant and actor from that user before any
+         *     permission check or query runs, and restores the previous context afterwards.
+         */
+        get: operations["platform_support_tickets_list"];
+        put?: never;
+        /**
+         * @description Re-resolve the tenant after DRF authentication (SEC-07).
+         *
+         *     Token-authenticated clients are anonymous when the middleware runs; DRF identifies
+         *     them inside the view. This sets the tenant and actor from that user before any
+         *     permission check or query runs, and restores the previous context afterwards.
+         */
+        post: operations["platform_support_tickets_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/support/tickets/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Re-resolve the tenant after DRF authentication (SEC-07).
+         *
+         *     Token-authenticated clients are anonymous when the middleware runs; DRF identifies
+         *     them inside the view. This sets the tenant and actor from that user before any
+         *     permission check or query runs, and restores the previous context afterwards.
+         */
+        get: operations["platform_support_tickets_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/support/tickets/{id}/reply/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Re-resolve the tenant after DRF authentication (SEC-07).
+         *
+         *     Token-authenticated clients are anonymous when the middleware runs; DRF identifies
+         *     them inside the view. This sets the tenant and actor from that user before any
+         *     permission check or query runs, and restores the previous context afterwards.
+         */
+        get: operations["platform_support_tickets_reply_retrieve"];
+        put?: never;
+        /**
+         * @description Re-resolve the tenant after DRF authentication (SEC-07).
+         *
+         *     Token-authenticated clients are anonymous when the middleware runs; DRF identifies
+         *     them inside the view. This sets the tenant and actor from that user before any
+         *     permission check or query runs, and restores the previous context afterwards.
+         */
+        post: operations["platform_support_tickets_reply_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/team/": {
         parameters: {
             query?: never;
@@ -3701,6 +3898,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/team/{id}/access/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["platform_team_access_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/team/{id}/resend-invite/": {
         parameters: {
             query?: never;
@@ -3711,6 +3924,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["platform_team_resend_invite_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/team/{id}/role/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["platform_team_role_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/tickets/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_tickets_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/tickets/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_tickets_retrieve"];
+        put: operations["platform_tickets_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/tickets/{id}/reply/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["platform_tickets_reply_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5518,6 +5795,9 @@ export interface components {
             body: string;
             severity: string;
         };
+        CurrentFeatures: {
+            keys: string[];
+        };
         /** @description Each card is null when the user's role does not see its data tenant-wide. */
         Dashboard: {
             range: string;
@@ -5947,6 +6227,21 @@ export interface components {
          * @enum {string}
          */
         FacilityTypeEnum: "clinic" | "hospital" | "specialist_centre" | "group";
+        FeatureFlag: {
+            /** Format: uuid */
+            id: string;
+            key: string;
+            name: string;
+            description: string;
+            enabled: boolean;
+            overrides: components["schemas"]["FlagOverride"][];
+        };
+        FeatureFlagInputRequest: {
+            key: string;
+            name: string;
+            /** @default  */
+            description: string;
+        };
         Finance: {
             currency: string;
             periods: components["schemas"]["FinancePeriod"][];
@@ -5965,6 +6260,15 @@ export interface components {
             collected_minor: number;
             /** @description Charges raised (not voided). */
             billed_minor: number;
+        };
+        FlagOverride: {
+            /** Format: uuid */
+            hospital_id: string;
+            hospital: string;
+            enabled: boolean;
+        };
+        FlagOverrideInputRequest: {
+            enabled: boolean | null;
         };
         FreeSlot: {
             /** Format: date-time */
@@ -6184,6 +6488,8 @@ export interface components {
         InviteTeamMemberRequest: {
             /** Format: email */
             email: string;
+            /** @default support */
+            role: string;
             first_name: string;
             last_name: string;
         };
@@ -6503,6 +6809,7 @@ export interface components {
             readonly on_duty: boolean;
             readonly can_break_glass: boolean;
             readonly is_platform_admin: boolean;
+            readonly platform_role: string;
         };
         Membership: {
             /** Format: uuid */
@@ -6680,6 +6987,12 @@ export interface components {
             /** Format: date-time */
             admitted_at: string;
             reason: string;
+        };
+        OpenTicketRequest: {
+            subject: string;
+            body: string;
+            /** @default normal */
+            priority: string;
         };
         Order: {
             /** Format: uuid */
@@ -7599,6 +7912,9 @@ export interface components {
         PatchedFacilityRequest: {
             name?: string;
             code?: string;
+        };
+        PatchedFeatureFlagToggleRequest: {
+            enabled?: boolean;
         };
         /**
          * @description ModelSerializer that runs the model's ``full_clean`` before every save.
@@ -8907,6 +9223,9 @@ export interface components {
             value_minor: number;
             currency: string;
         };
+        SupportInfo: {
+            support_email: string;
+        };
         SwitchReasonRequest: {
             /** @default  */
             reason: string;
@@ -8916,6 +9235,11 @@ export interface components {
             /** Format: date-time */
             checked_at: string;
             checks: components["schemas"]["HealthCheck"][];
+        };
+        TeamAccessRequest: {
+            active: boolean;
+            /** @default  */
+            reason: string;
         };
         TeamMember: {
             /** Format: uuid */
@@ -8927,6 +9251,10 @@ export interface components {
             /** Format: date-time */
             last_login: string | null;
             has_authenticator: boolean;
+            role: string;
+        };
+        TeamRoleRequest: {
+            role: string;
         };
         Thread: {
             /** Format: uuid */
@@ -8948,6 +9276,56 @@ export interface components {
             unread: number;
             members: string[];
             messages: components["schemas"]["Message"][];
+        };
+        Ticket: {
+            /** Format: uuid */
+            id: string;
+            subject: string;
+            status: string;
+            priority: string;
+            /** Format: uuid */
+            hospital_id: string;
+            hospital: string;
+            created_by: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_activity_at: string;
+            messages: number;
+        };
+        TicketDetail: {
+            /** Format: uuid */
+            id: string;
+            subject: string;
+            status: string;
+            priority: string;
+            /** Format: uuid */
+            hospital_id: string;
+            hospital: string;
+            created_by: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_activity_at: string;
+            messages: number;
+            thread: components["schemas"]["TicketMessage"][];
+        };
+        TicketMessage: {
+            /** Format: uuid */
+            id: string;
+            body: string;
+            from_platform: boolean;
+            author: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        TicketReplyRequest: {
+            body: string;
+            /** @default pending */
+            status: string;
+        };
+        TicketStatusRequest: {
+            status: string;
         };
         Totals: {
             hospitals: number;
@@ -14210,6 +14588,124 @@ export interface operations {
             };
         };
     };
+    platform_features_current_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentFeatures"];
+                };
+            };
+        };
+    };
+    platform_flags_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureFlag"][];
+                };
+            };
+        };
+    };
+    platform_flags_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeatureFlagInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["FeatureFlagInputRequest"];
+                "multipart/form-data": components["schemas"]["FeatureFlagInputRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureFlag"];
+                };
+            };
+        };
+    };
+    platform_flags_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedFeatureFlagToggleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedFeatureFlagToggleRequest"];
+                "multipart/form-data": components["schemas"]["PatchedFeatureFlagToggleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureFlag"];
+                };
+            };
+        };
+    };
+    platform_flags_hospitals_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hospital_id: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlagOverrideInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["FlagOverrideInputRequest"];
+                "multipart/form-data": components["schemas"]["FlagOverrideInputRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureFlag"];
+                };
+            };
+        };
+    };
     platform_health_retrieve: {
         parameters: {
             query?: never;
@@ -14316,6 +14812,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    platform_hospitals_export_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
             };
         };
     };
@@ -14620,6 +15139,138 @@ export interface operations {
             };
         };
     };
+    platform_support_info_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportInfo"];
+                };
+            };
+        };
+    };
+    platform_support_tickets_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ticket"][];
+                };
+            };
+        };
+    };
+    platform_support_tickets_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenTicketRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["OpenTicketRequest"];
+                "multipart/form-data": components["schemas"]["OpenTicketRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+        };
+    };
+    platform_support_tickets_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+        };
+    };
+    platform_support_tickets_reply_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+        };
+    };
+    platform_support_tickets_reply_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["NoteInputRequest"];
+                "multipart/form-data": components["schemas"]["NoteInputRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+        };
+    };
     platform_team_list: {
         parameters: {
             query?: never;
@@ -14664,6 +15315,32 @@ export interface operations {
             };
         };
     };
+    platform_team_access_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamAccessRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TeamAccessRequest"];
+                "multipart/form-data": components["schemas"]["TeamAccessRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     platform_team_resend_invite_create: {
         parameters: {
             query?: never;
@@ -14681,6 +15358,128 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    platform_team_role_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamRoleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TeamRoleRequest"];
+                "multipart/form-data": components["schemas"]["TeamRoleRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    platform_tickets_list: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ticket"][];
+                };
+            };
+        };
+    };
+    platform_tickets_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+        };
+    };
+    platform_tickets_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketStatusRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TicketStatusRequest"];
+                "multipart/form-data": components["schemas"]["TicketStatusRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+        };
+    };
+    platform_tickets_reply_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketReplyRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TicketReplyRequest"];
+                "multipart/form-data": components["schemas"]["TicketReplyRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
             };
         };
     };

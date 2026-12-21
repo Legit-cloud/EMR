@@ -27,6 +27,8 @@ class User(AbstractUser):
         blank=True,
         related_name="users",
     )
+    # Only for platform team members (no tenant). A super admin is always "owner".
+    platform_role = models.CharField(max_length=16, blank=True, default="")
 
 
 class RoleAssignment(TenantModel):

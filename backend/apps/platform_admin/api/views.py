@@ -2,6 +2,7 @@ import uuid
 
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework import exceptions
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -60,6 +61,10 @@ class HospitalDetailView(PlatformView):
         return Response(s.HospitalDetailSerializer(detail).data)
 
 
+SUPPORT = ("owner", "support")
+FINANCE = ("owner", "finance")
+
+
 class _Switch(PlatformView):
     perform = None
 
@@ -80,6 +85,8 @@ class SwitchOnView(_Switch):
 
 
 class ResendInviteView(PlatformView):
+    platform_write_roles = SUPPORT
+
     @extend_schema(request=None, responses={204: None})
     def post(self, request, pk: uuid.UUID, user_id: uuid.UUID):
         services.resend_invite(request, tenant_id=pk, user_id=user_id)
@@ -87,6 +94,8 @@ class ResendInviteView(PlatformView):
 
 
 class NotesView(PlatformView):
+    platform_write_roles = SUPPORT
+
     @extend_schema(responses=s.NoteSerializer(many=True))
     def get(self, request, pk: uuid.UUID):
         return Response(s.NoteSerializer(selectors.notes(pk), many=True).data)
@@ -111,6 +120,8 @@ class ActivityView(PlatformView):
 
 
 class SubscriptionView(PlatformView):
+    platform_write_roles = FINANCE
+
     @extend_schema(request=s.SubscriptionInputSerializer, responses=s.HospitalDetailSerializer)
     def put(self, request, pk: uuid.UUID):
         data = s.SubscriptionInputSerializer(data=request.data)
@@ -139,6 +150,8 @@ class CountriesView(PlatformView):
 
 
 class PlanListView(PlatformView):
+    platform_write_roles = FINANCE
+
     @extend_schema(responses=s.PlanSerializer(many=True))
     def get(self, request):
         return Response(s.PlanSerializer(selectors.plans(), many=True).data)
@@ -153,6 +166,8 @@ class PlanListView(PlatformView):
 
 
 class PlanDetailView(PlatformView):
+    platform_write_roles = FINANCE
+
     @extend_schema(request=s.PlanUpdateSerializer, responses=s.PlanSerializer)
     def patch(self, request, pk: uuid.UUID):
         data = s.PlanUpdateSerializer(data=request.data)
@@ -207,6 +222,8 @@ class HealthView(PlatformView):
 
 
 class TeamView(PlatformView):
+    platform_read_roles = ("owner",)
+
     @extend_schema(responses=s.TeamMemberSerializer(many=True))
     def get(self, request):
         return Response(s.TeamMemberSerializer(selectors.team(), many=True).data)
@@ -228,6 +245,8 @@ class ResendTeamInviteView(PlatformView):
 
 
 class SettingsView(PlatformView):
+    platform_read_roles = ("owner",)
+
     @extend_schema(responses=s.PlatformSettingsSerializer)
     def get(self, request):
         return Response(s.PlatformSettingsSerializer(selectors.platform_settings()).data)
@@ -238,3 +257,192 @@ class SettingsView(PlatformView):
         data.is_valid(raise_exception=True)
         services.update_settings(request, **data.validated_data)
         return Response(s.PlatformSettingsSerializer(selectors.platform_settings()).data)
+
+
+class TeamAccessView(PlatformView):
+    platform_write_roles = ("owner",)
+
+    @extend_schema(request=s.TeamAccessSerializer, responses={204: None})
+    def put(self, request, pk: uuid.UUID):
+        data = s.TeamAccessSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.set_team_access(request, user_id=pk, **data.validated_data)
+        return Response(status=204)
+
+
+class TeamRoleView(PlatformView):
+    @extend_schema(request=s.TeamRoleSerializer, responses={204: None})
+    def put(self, request, pk: uuid.UUID):
+        data = s.TeamRoleSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.set_team_role(request, user_id=pk, **data.validated_data)
+        return Response(status=204)
+
+
+class TicketListView(PlatformView):
+    platform_write_roles = SUPPORT
+
+    @extend_schema(
+        parameters=[OpenApiParameter("status", OpenApiTypes.STR)],
+        responses=s.TicketSerializer(many=True),
+    )
+    def get(self, request):
+        rows = selectors.tickets(status=request.query_params.get("status", ""))
+        return Response(s.TicketSerializer(rows, many=True).data)
+
+
+class TicketDetailView(PlatformView):
+    platform_write_roles = SUPPORT
+
+    @extend_schema(responses=s.TicketDetailSerializer)
+    def get(self, request, pk: uuid.UUID):
+        row = selectors.ticket_detail(pk)
+        if row is None:
+            raise services.HospitalNotFound("That ticket does not exist.")
+        return Response(s.TicketDetailSerializer(row).data)
+
+    @extend_schema(request=s.TicketStatusSerializer, responses=s.TicketDetailSerializer)
+    def put(self, request, pk: uuid.UUID):
+        data = s.TicketStatusSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.set_ticket_status(request, ticket_id=pk, status=data.validated_data["status"])
+        return Response(s.TicketDetailSerializer(selectors.ticket_detail(pk)).data)
+
+
+class TicketReplyView(PlatformView):
+    platform_write_roles = SUPPORT
+
+    @extend_schema(request=s.TicketReplySerializer, responses=s.TicketDetailSerializer)
+    def post(self, request, pk: uuid.UUID):
+        data = s.TicketReplySerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.reply_as_platform(request, ticket_id=pk, **data.validated_data)
+        return Response(s.TicketDetailSerializer(selectors.ticket_detail(pk)).data)
+
+
+class FlagListView(PlatformView):
+    @extend_schema(responses=s.FeatureFlagSerializer(many=True))
+    def get(self, request):
+        return Response(s.FeatureFlagSerializer(selectors.flags(), many=True).data)
+
+    @extend_schema(request=s.FeatureFlagInputSerializer, responses={201: s.FeatureFlagSerializer})
+    def post(self, request):
+        data = s.FeatureFlagInputSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        flag = services.create_flag(request, **data.validated_data)
+        row = next(f for f in selectors.flags() if f["id"] == flag.pk)
+        return Response(s.FeatureFlagSerializer(row).data, status=201)
+
+
+class FlagDetailView(PlatformView):
+    @extend_schema(request=s.FeatureFlagToggleSerializer, responses=s.FeatureFlagSerializer)
+    def patch(self, request, pk: uuid.UUID):
+        data = s.FeatureFlagToggleSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.set_flag(request, flag_id=pk, enabled=data.validated_data["enabled"])
+        row = next(f for f in selectors.flags() if f["id"] == pk)
+        return Response(s.FeatureFlagSerializer(row).data)
+
+
+class FlagOverrideView(PlatformView):
+    @extend_schema(request=s.FlagOverrideInputSerializer, responses=s.FeatureFlagSerializer)
+    def put(self, request, pk: uuid.UUID, hospital_id: uuid.UUID):
+        data = s.FlagOverrideInputSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.set_flag_override(
+            request, flag_id=pk, tenant_id=hospital_id, enabled=data.validated_data["enabled"]
+        )
+        row = next(f for f in selectors.flags() if f["id"] == pk)
+        return Response(s.FeatureFlagSerializer(row).data)
+
+
+class ExportHospitalView(PlatformView):
+    """A hospital's account record as a download. A POST, so it needs a recent code; owner only.
+    Never carries patient or clinical data."""
+
+    @extend_schema(request=None, responses={200: OpenApiTypes.OBJECT})
+    def post(self, request, pk: uuid.UUID):
+        data = services.export_hospital(request, tenant_id=pk)
+        response = Response(data)
+        response["Content-Disposition"] = 'attachment; filename="hospital-export.json"'
+        return response
+
+
+# -- for people at a hospital -------------------------------------------------------------------
+
+
+class HospitalSupportMixin(TenantScopedAPIMixin):
+    permission_classes = [TenantUserPermission]
+
+    def _own_only(self, request) -> bool:
+        from apps.accounts import selectors as accounts_selectors
+        from apps.core.roles import Role
+
+        roles = accounts_selectors.roles_of(request.user.pk)
+        if set(roles) <= {Role.PATIENT}:
+            raise exceptions.PermissionDenied("Support is for the hospital's staff.")
+        return not ({Role.TENANT_ADMIN, Role.CLINICAL_DIRECTOR} & set(roles))
+
+
+class SupportTicketListView(HospitalSupportMixin, APIView):
+    @extend_schema(responses=s.TicketSerializer(many=True))
+    def get(self, request):
+        rows = selectors.tickets(
+            tenant_id=get_current_tenant_id(),
+            created_by=request.user if self._own_only(request) else None,
+        )
+        return Response(s.TicketSerializer(rows, many=True).data)
+
+    @extend_schema(request=s.OpenTicketSerializer, responses={201: s.TicketDetailSerializer})
+    def post(self, request):
+        data = s.OpenTicketSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        ticket = services.open_ticket(
+            tenant_id=get_current_tenant_id(), user=request.user, **data.validated_data
+        )
+        return Response(
+            s.TicketDetailSerializer(selectors.ticket_detail(ticket.pk)).data, status=201
+        )
+
+
+class SupportTicketDetailView(HospitalSupportMixin, APIView):
+    def _row(self, request, pk):
+        row = selectors.ticket_detail(
+            pk,
+            tenant_id=get_current_tenant_id(),
+            created_by=request.user if self._own_only(request) else None,
+        )
+        if row is None:
+            raise services.HospitalNotFound("That request does not exist.")
+        return row
+
+    @extend_schema(responses=s.TicketDetailSerializer)
+    def get(self, request, pk: uuid.UUID):
+        return Response(s.TicketDetailSerializer(self._row(request, pk)).data)
+
+
+class SupportTicketReplyView(SupportTicketDetailView):
+    @extend_schema(request=s.NoteInputSerializer, responses=s.TicketDetailSerializer)
+    def post(self, request, pk: uuid.UUID):
+        from ..models import Ticket
+
+        self._row(request, pk)
+        data = s.NoteInputSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.reply_as_hospital(
+            ticket=Ticket.objects.get(pk=pk), user=request.user, body=data.validated_data["body"]
+        )
+        return Response(s.TicketDetailSerializer(selectors.ticket_detail(pk)).data)
+
+
+class SupportInfoView(HospitalSupportMixin, APIView):
+    @extend_schema(responses=s.SupportInfoSerializer)
+    def get(self, request):
+        return Response(s.SupportInfoSerializer(selectors.support_info()).data)
+
+
+class CurrentFeaturesView(HospitalSupportMixin, APIView):
+    @extend_schema(responses=s.CurrentFeaturesSerializer)
+    def get(self, request):
+        keys = selectors.enabled_features(get_current_tenant_id())
+        return Response(s.CurrentFeaturesSerializer({"keys": keys}).data)

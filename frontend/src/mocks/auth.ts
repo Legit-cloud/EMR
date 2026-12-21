@@ -10,7 +10,8 @@ import type { Schemas } from "@/lib/api";
  *   ada.doctor / synthetic-password-1
  *   tunde.desk / synthetic-password-1
  *   bisi.finance / synthetic-password-1 (tenant admin)
- *   owner.platform / synthetic-password-1 (platform console)
+ *   owner.platform / synthetic-password-1 (platform console, owner)
+ *   support.platform / synthetic-password-1 (platform console, support role)
  */
 export const MOCK_PASSWORD = "synthetic-password-1";
 export const MOCK_OTP = "123456";
@@ -44,6 +45,22 @@ export const MOCK_USERS: Record<string, Schemas["Me"]> = {
     on_duty: false,
     can_break_glass: false,
     is_platform_admin: true,
+    platform_role: "owner",
+  },
+  "support.platform": {
+    id: "8a5e2f8c-0000-4000-8000-000000000002",
+    username: "support.platform",
+    email: "support@example.test",
+    first_name: "Support",
+    last_name: "Lead",
+    tenant: null,
+    roles: [],
+    mfa_enabled: true,
+    assignments: [],
+    on_duty: false,
+    can_break_glass: false,
+    is_platform_admin: true,
+    platform_role: "support",
   },
   "ada.doctor": {
     id: "8a5e2f8c-0000-4000-8000-000000000010",
@@ -64,6 +81,7 @@ export const MOCK_USERS: Record<string, Schemas["Me"]> = {
     on_duty: true,
     can_break_glass: true,
     is_platform_admin: false,
+    platform_role: "",
   },
   "bisi.finance": {
     id: "8a5e2f8c-0000-4000-8000-000000000012",
@@ -78,6 +96,7 @@ export const MOCK_USERS: Record<string, Schemas["Me"]> = {
     on_duty: false,
     can_break_glass: false,
     is_platform_admin: false,
+    platform_role: "",
   },
   "ngozi.billing": {
     id: "8a5e2f8c-0000-4000-8000-000000000013",
@@ -92,6 +111,7 @@ export const MOCK_USERS: Record<string, Schemas["Me"]> = {
     on_duty: false,
     can_break_glass: false,
     is_platform_admin: false,
+    platform_role: "",
   },
   "pita.pharmacist": {
     id: "8a5e2f8c-0000-4000-8000-000000000014",
@@ -106,6 +126,7 @@ export const MOCK_USERS: Record<string, Schemas["Me"]> = {
     on_duty: false,
     can_break_glass: false,
     is_platform_admin: false,
+    platform_role: "",
   },
   "kemi.lab": {
     id: "8a5e2f8c-0000-4000-8000-000000000020",
@@ -120,6 +141,7 @@ export const MOCK_USERS: Record<string, Schemas["Me"]> = {
     on_duty: false,
     can_break_glass: false,
     is_platform_admin: false,
+    platform_role: "",
   },
   "femi.finance": {
     id: "8a5e2f8c-0000-4000-8000-000000000015",
@@ -134,6 +156,7 @@ export const MOCK_USERS: Record<string, Schemas["Me"]> = {
     on_duty: false,
     can_break_glass: false,
     is_platform_admin: false,
+    platform_role: "",
   },
   "hana.hr": {
     id: "8a5e2f8c-0000-4000-8000-000000000018",
@@ -148,6 +171,7 @@ export const MOCK_USERS: Record<string, Schemas["Me"]> = {
     on_duty: false,
     can_break_glass: false,
     is_platform_admin: false,
+    platform_role: "",
   },
   "chioma.patient": {
     id: "8a5e2f8c-0000-4000-8000-000000000016",
@@ -162,6 +186,7 @@ export const MOCK_USERS: Record<string, Schemas["Me"]> = {
     on_duty: false,
     can_break_glass: false,
     is_platform_admin: false,
+    platform_role: "",
   },
   "new.hire": {
     id: "8a5e2f8c-0000-4000-8000-000000000030",
@@ -176,6 +201,7 @@ export const MOCK_USERS: Record<string, Schemas["Me"]> = {
     on_duty: false,
     can_break_glass: false,
     is_platform_admin: false,
+    platform_role: "",
   },
   "tunde.desk": {
     id: "8a5e2f8c-0000-4000-8000-000000000011",
@@ -190,6 +216,7 @@ export const MOCK_USERS: Record<string, Schemas["Me"]> = {
     on_duty: false,
     can_break_glass: false,
     is_platform_admin: false,
+    platform_role: "",
   },
 };
 

@@ -240,6 +240,8 @@ type State = {
   notes: Record<string, Schemas["Note"][]>;
   actions: Schemas["Activity"][];
   settings: Settings;
+  tickets: Schemas["TicketDetail"][];
+  flags: Writable<Schemas["FeatureFlag"]>[];
   team: Schemas["TeamMember"][];
   notices: Writable<Schemas["Announcement"]>[];
 };
@@ -308,6 +310,67 @@ function seed(): State {
   return {
     hospitals,
     plans,
+    tickets: [
+      {
+        id: "7c1f0000-0000-4000-8000-000000000001",
+        subject: "Invoices will not print",
+        status: "open",
+        priority: "urgent",
+        hospital_id: hospitals[0].id,
+        hospital: hospitals[0].name,
+        created_by: "Bisi Finance",
+        created_at: day(1),
+        last_activity_at: day(1),
+        messages: 1,
+        thread: [
+          {
+            id: "7c1f0000-0000-4000-8000-0000000000a1",
+            body: "The print button does nothing on the invoice screen since this morning.",
+            from_platform: false,
+            author: "Bisi Finance",
+            created_at: day(1),
+          },
+        ],
+      },
+      {
+        id: "7c1f0000-0000-4000-8000-000000000002",
+        subject: "Add a second facility",
+        status: "pending",
+        priority: "normal",
+        hospital_id: hospitals[1].id,
+        hospital: hospitals[1].name,
+        created_by: "Ada Admin",
+        created_at: day(4),
+        last_activity_at: day(3),
+        messages: 2,
+        thread: [
+          {
+            id: "7c1f0000-0000-4000-8000-0000000000b1",
+            body: "We are opening a branch next month. How do we add it?",
+            from_platform: false,
+            author: "Ada Admin",
+            created_at: day(4),
+          },
+          {
+            id: "7c1f0000-0000-4000-8000-0000000000b2",
+            body: "You can add it under Manage, then Facilities. Tell us if it is not there.",
+            from_platform: true,
+            author: "Platform team",
+            created_at: day(3),
+          },
+        ],
+      },
+    ],
+    flags: [
+      {
+        id: "7d1f0000-0000-4000-8000-000000000001",
+        key: "new-billing",
+        name: "New billing screen",
+        description: "The redesigned invoice screen.",
+        enabled: false,
+        overrides: [{ hospital_id: hospitals[0].id, hospital: hospitals[0].name, enabled: true }],
+      },
+    ],
     team: [
       {
         id: "8a5e2f8c-0000-4000-8000-000000000001",
@@ -317,6 +380,7 @@ function seed(): State {
         is_active: true,
         last_login: day(0),
         has_authenticator: true,
+        role: "owner",
       },
       {
         id: "8a5e2f8c-0000-4000-8000-000000000002",
@@ -326,6 +390,7 @@ function seed(): State {
         is_active: true,
         last_login: day(2),
         has_authenticator: true,
+        role: "support",
       },
       {
         id: "8a5e2f8c-0000-4000-8000-000000000003",
@@ -335,6 +400,7 @@ function seed(): State {
         is_active: true,
         last_login: null,
         has_authenticator: false,
+        role: "finance",
       },
     ],
     settings: {
@@ -817,7 +883,12 @@ export const platformHandlers = [
   }),
 
   http.post("*/api/platform/team/", async ({ request }) => {
-    const b = (await request.json()) as { email: string; first_name: string; last_name: string };
+    const b = (await request.json()) as {
+      email: string;
+      first_name: string;
+      last_name: string;
+      role?: string;
+    };
     const email = b.email.trim().toLowerCase();
     if (state.team.some((m) => m.email === email)) {
       return error(400, "platform_error", "That email address already belongs to another account.");
@@ -830,6 +901,7 @@ export const platformHandlers = [
       is_active: true,
       last_login: null,
       has_authenticator: false,
+      role: b.role ?? "support",
     };
     state.team.push(member);
     record("team.invite", email, member.id);
@@ -846,6 +918,209 @@ export const platformHandlers = [
   }),
 
   http.get("*/api/platform/team/", () => HttpResponse.json(state.team)),
+
+  http.put("*/api/platform/team/:id/access/", async ({ params, request }) => {
+    const member = state.team.find((m) => m.id === params.id);
+    const b = (await request.json()) as { active: boolean; reason: string };
+    if (!member) return error(404, "not_found", "That person is not on the platform team.");
+    if (member.username === "owner.platform") {
+      return error(400, "domain_error", "You cannot switch off your own access.");
+    }
+    if ((b.reason ?? "").trim().length < 5) {
+      return error(400, "reason_required", "Say why, in a few words. It is kept on record.");
+    }
+    member.is_active = b.active;
+    record(b.active ? "team.switch_on" : "team.switch_off", member.email, member.id, b.reason);
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.put("*/api/platform/team/:id/role/", async ({ params, request }) => {
+    const member = state.team.find((m) => m.id === params.id);
+    const b = (await request.json()) as { role: string };
+    if (!member) return error(404, "not_found", "That person is not on the platform team.");
+    if (member.username === "owner.platform") {
+      return error(400, "domain_error", "You cannot change your own role.");
+    }
+    member.role = b.role;
+    record("team.role", member.email, member.id);
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.get("*/api/platform/tickets/", ({ request }) => {
+    const status = new URL(request.url).searchParams.get("status");
+    return HttpResponse.json(
+      state.tickets
+        .filter((t) => !status || t.status === status)
+        .map(({ thread: _t, ...row }) => row),
+    );
+  }),
+
+  http.get("*/api/platform/tickets/:id/", ({ params }) => {
+    const t = state.tickets.find((x) => x.id === params.id);
+    return t ? HttpResponse.json(t) : error(404, "not_found", "That ticket does not exist.");
+  }),
+
+  http.post("*/api/platform/tickets/:id/reply/", async ({ params, request }) => {
+    const t = state.tickets.find((x) => x.id === params.id);
+    const b = (await request.json()) as { body: string; status: string };
+    if (!t) return error(404, "not_found", "That ticket does not exist.");
+    if (!b.body.trim()) return error(400, "platform_error", "Write the reply.");
+    t.thread.push({
+      id: crypto.randomUUID(),
+      body: b.body.trim(),
+      from_platform: true,
+      author: "Platform team",
+      created_at: new Date().toISOString(),
+    });
+    t.messages = t.thread.length;
+    t.status = b.status;
+    t.last_activity_at = new Date().toISOString();
+    record("ticket.reply", t.subject, t.id);
+    return HttpResponse.json(t);
+  }),
+
+  http.put("*/api/platform/tickets/:id/", async ({ params, request }) => {
+    const t = state.tickets.find((x) => x.id === params.id);
+    const b = (await request.json()) as { status: string };
+    if (!t) return error(404, "not_found", "That ticket does not exist.");
+    t.status = b.status;
+    record("ticket.status", t.subject, t.id);
+    return HttpResponse.json(t);
+  }),
+
+  http.get("*/api/platform/support/tickets/", () =>
+    HttpResponse.json(
+      state.tickets
+        .filter((t) => t.hospital_id === state.hospitals[0].id)
+        .map(({ thread: _t, ...row }) => row),
+    ),
+  ),
+
+  http.post("*/api/platform/support/tickets/", async ({ request }) => {
+    const b = (await request.json()) as { subject: string; body: string; priority?: string };
+    if (!b.subject.trim() || !b.body.trim()) {
+      return error(400, "platform_error", "Write the subject.");
+    }
+    const created = {
+      id: crypto.randomUUID(),
+      subject: b.subject.trim(),
+      status: "open",
+      priority: b.priority ?? "normal",
+      hospital_id: state.hospitals[0].id,
+      hospital: state.hospitals[0].name,
+      created_by: "Bisi Finance",
+      created_at: new Date().toISOString(),
+      last_activity_at: new Date().toISOString(),
+      messages: 1,
+      thread: [
+        {
+          id: crypto.randomUUID(),
+          body: b.body.trim(),
+          from_platform: false,
+          author: "Bisi Finance",
+          created_at: new Date().toISOString(),
+        },
+      ],
+    };
+    state.tickets.unshift(created);
+    return HttpResponse.json(created, { status: 201 });
+  }),
+
+  http.get("*/api/platform/support/tickets/:id/", ({ params }) => {
+    const t = state.tickets.find(
+      (x) => x.id === params.id && x.hospital_id === state.hospitals[0].id,
+    );
+    return t ? HttpResponse.json(t) : error(404, "not_found", "That request does not exist.");
+  }),
+
+  http.post("*/api/platform/support/tickets/:id/reply/", async ({ params, request }) => {
+    const t = state.tickets.find((x) => x.id === params.id);
+    const b = (await request.json()) as { body: string };
+    if (!t) return error(404, "not_found", "That request does not exist.");
+    t.thread.push({
+      id: crypto.randomUUID(),
+      body: b.body.trim(),
+      from_platform: false,
+      author: "Bisi Finance",
+      created_at: new Date().toISOString(),
+    });
+    t.messages = t.thread.length;
+    t.status = "open";
+    return HttpResponse.json(t);
+  }),
+
+  http.get("*/api/platform/support/info/", () =>
+    HttpResponse.json({ support_email: state.settings.support_email }),
+  ),
+
+  http.get("*/api/platform/features/current/", () =>
+    HttpResponse.json({
+      keys: state.flags
+        .filter(
+          (f) =>
+            f.overrides.find((o) => o.hospital_id === state.hospitals[0].id)?.enabled ?? f.enabled,
+        )
+        .map((f) => f.key),
+    }),
+  ),
+
+  http.get("*/api/platform/flags/", () => HttpResponse.json(state.flags)),
+
+  http.post("*/api/platform/flags/", async ({ request }) => {
+    const b = (await request.json()) as { key: string; name: string; description?: string };
+    if (!/^[a-z0-9_-]+$/.test(b.key)) {
+      return error(400, "platform_error", "Use a short key of letters, numbers and dashes.");
+    }
+    if (state.flags.some((f) => f.key === b.key)) {
+      return error(400, "platform_error", "A flag with that key already exists.");
+    }
+    const flag = {
+      id: crypto.randomUUID(),
+      key: b.key,
+      name: b.name,
+      description: b.description ?? "",
+      enabled: false,
+      overrides: [],
+    };
+    state.flags.push(flag);
+    record("flag.create", flag.name, flag.id);
+    return HttpResponse.json(flag, { status: 201 });
+  }),
+
+  http.patch("*/api/platform/flags/:id/", async ({ params, request }) => {
+    const f = state.flags.find((x) => x.id === params.id);
+    const b = (await request.json()) as { enabled: boolean };
+    if (!f) return error(404, "not_found", "That flag does not exist.");
+    f.enabled = b.enabled;
+    record("flag.update", f.name, f.id);
+    return HttpResponse.json(f);
+  }),
+
+  http.put("*/api/platform/flags/:id/hospitals/:hospital/", async ({ params, request }) => {
+    const f = state.flags.find((x) => x.id === params.id);
+    const h = find(String(params.hospital));
+    const b = (await request.json()) as { enabled: boolean | null };
+    if (!f || !h) return error(404, "not_found", "Not found.");
+    f.overrides = f.overrides.filter((o) => o.hospital_id !== h.id);
+    if (b.enabled !== null)
+      f.overrides.push({ hospital_id: h.id, hospital: h.name, enabled: b.enabled });
+    record("flag.override", f.name, f.id);
+    return HttpResponse.json(f);
+  }),
+
+  http.post("*/api/platform/hospitals/:id/export/", ({ params }) => {
+    const h = find(String(params.id));
+    if (!h) return error(404, "not_found", "That hospital does not exist.");
+    record("organisation.export", h.name, h.id);
+    return HttpResponse.json({
+      organisation: { name: h.name, country: h.country },
+      subscription: h.subscription,
+      people: h.administrators,
+      notes: state.notes[h.id] ?? [],
+      tickets: [],
+      counts: { staff: h.staff, patients: h.patients },
+    });
+  }),
 
   http.get("*/api/platform/activity/", ({ request }) => {
     const hospital = new URL(request.url).searchParams.get("hospital");

@@ -6427,6 +6427,143 @@ paths:
                 items:
                   $ref: '#/components/schemas/Country'
           description: ''
+  /api/platform/features/current/:
+    get:
+      operationId: platform_features_current_retrieve
+      description: |-
+        Re-resolve the tenant after DRF authentication (SEC-07).
+
+        Token-authenticated clients are anonymous when the middleware runs; DRF identifies
+        them inside the view. This sets the tenant and actor from that user before any
+        permission check or query runs, and restores the previous context afterwards.
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentFeatures'
+          description: ''
+  /api/platform/flags/:
+    get:
+      operationId: platform_flags_list
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FeatureFlag'
+          description: ''
+    post:
+      operationId: platform_flags_create
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeatureFlagInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeatureFlagInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FeatureFlagInputRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeatureFlag'
+          description: ''
+  /api/platform/flags/{id}/:
+    patch:
+      operationId: platform_flags_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedFeatureFlagToggleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedFeatureFlagToggleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedFeatureFlagToggleRequest'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeatureFlag'
+          description: ''
+  /api/platform/flags/{id}/hospitals/{hospital_id}/:
+    put:
+      operationId: platform_flags_hospitals_update
+      parameters:
+      - in: path
+        name: hospital_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlagOverrideInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FlagOverrideInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FlagOverrideInputRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeatureFlag'
+          description: ''
   /api/platform/health/:
     get:
       operationId: platform_health_retrieve
@@ -6548,6 +6685,32 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/platform/hospitals/{id}/export/:
+    post:
+      operationId: platform_hospitals_export_create
+      description: |-
+        A hospital's account record as a download. A POST, so it needs a recent code; owner only.
+        Never carries patient or clinical data.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/platform/hospitals/{id}/notes/:
     get:
       operationId: platform_hospitals_notes_list
@@ -6871,6 +7034,177 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlatformSettings'
           description: ''
+  /api/platform/support/info/:
+    get:
+      operationId: platform_support_info_retrieve
+      description: |-
+        Re-resolve the tenant after DRF authentication (SEC-07).
+
+        Token-authenticated clients are anonymous when the middleware runs; DRF identifies
+        them inside the view. This sets the tenant and actor from that user before any
+        permission check or query runs, and restores the previous context afterwards.
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupportInfo'
+          description: ''
+  /api/platform/support/tickets/:
+    get:
+      operationId: platform_support_tickets_list
+      description: |-
+        Re-resolve the tenant after DRF authentication (SEC-07).
+
+        Token-authenticated clients are anonymous when the middleware runs; DRF identifies
+        them inside the view. This sets the tenant and actor from that user before any
+        permission check or query runs, and restores the previous context afterwards.
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ticket'
+          description: ''
+    post:
+      operationId: platform_support_tickets_create
+      description: |-
+        Re-resolve the tenant after DRF authentication (SEC-07).
+
+        Token-authenticated clients are anonymous when the middleware runs; DRF identifies
+        them inside the view. This sets the tenant and actor from that user before any
+        permission check or query runs, and restores the previous context afterwards.
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpenTicketRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OpenTicketRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OpenTicketRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/platform/support/tickets/{id}/:
+    get:
+      operationId: platform_support_tickets_retrieve
+      description: |-
+        Re-resolve the tenant after DRF authentication (SEC-07).
+
+        Token-authenticated clients are anonymous when the middleware runs; DRF identifies
+        them inside the view. This sets the tenant and actor from that user before any
+        permission check or query runs, and restores the previous context afterwards.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/platform/support/tickets/{id}/reply/:
+    get:
+      operationId: platform_support_tickets_reply_retrieve
+      description: |-
+        Re-resolve the tenant after DRF authentication (SEC-07).
+
+        Token-authenticated clients are anonymous when the middleware runs; DRF identifies
+        them inside the view. This sets the tenant and actor from that user before any
+        permission check or query runs, and restores the previous context afterwards.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+    post:
+      operationId: platform_support_tickets_reply_create
+      description: |-
+        Re-resolve the tenant after DRF authentication (SEC-07).
+
+        Token-authenticated clients are anonymous when the middleware runs; DRF identifies
+        them inside the view. This sets the tenant and actor from that user before any
+        permission check or query runs, and restores the previous context afterwards.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NoteInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NoteInputRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
   /api/platform/team/:
     get:
       operationId: platform_team_list
@@ -6914,6 +7248,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/TeamMember'
           description: ''
+  /api/platform/team/{id}/access/:
+    put:
+      operationId: platform_team_access_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamAccessRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TeamAccessRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TeamAccessRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/platform/team/{id}/resend-invite/:
     post:
       operationId: platform_team_resend_invite_create
@@ -6932,6 +7296,147 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/platform/team/{id}/role/:
+    put:
+      operationId: platform_team_role_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamRoleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TeamRoleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TeamRoleRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/platform/tickets/:
+    get:
+      operationId: platform_tickets_list
+      parameters:
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ticket'
+          description: ''
+  /api/platform/tickets/{id}/:
+    get:
+      operationId: platform_tickets_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+    put:
+      operationId: platform_tickets_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketStatusRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TicketStatusRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TicketStatusRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/platform/tickets/{id}/reply/:
+    post:
+      operationId: platform_tickets_reply_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketReplyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TicketReplyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TicketReplyRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
   /api/portal/accounts/:
     get:
       operationId: portal_accounts_list
@@ -10637,6 +11142,15 @@ components:
       - id
       - severity
       - title
+    CurrentFeatures:
+      type: object
+      properties:
+        keys:
+          type: array
+          items:
+            type: string
+      required:
+      - keys
     Dashboard:
       type: object
       description: Each card is null when the user's role does not see its data tenant-wide.
@@ -11561,6 +12075,49 @@ components:
         * `hospital` - Hospital
         * `specialist_centre` - Specialist centre
         * `group` - Group of facilities
+    FeatureFlag:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        enabled:
+          type: boolean
+        overrides:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlagOverride'
+      required:
+      - description
+      - enabled
+      - id
+      - key
+      - name
+      - overrides
+    FeatureFlagInputRequest:
+      type: object
+      properties:
+        key:
+          type: string
+          minLength: 1
+          maxLength: 60
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - key
+      - name
     Finance:
       type: object
       properties:
@@ -11602,6 +12159,28 @@ components:
       - billed_minor
       - collected_minor
       - start
+    FlagOverride:
+      type: object
+      properties:
+        hospital_id:
+          type: string
+          format: uuid
+        hospital:
+          type: string
+        enabled:
+          type: boolean
+      required:
+      - enabled
+      - hospital
+      - hospital_id
+    FlagOverrideInputRequest:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          nullable: true
+      required:
+      - enabled
     FreeSlot:
       type: object
       properties:
@@ -12122,6 +12701,11 @@ components:
           type: string
           format: email
           minLength: 1
+        role:
+          type: string
+          minLength: 1
+          default: support
+          maxLength: 16
         first_name:
           type: string
           minLength: 1
@@ -12945,6 +13529,9 @@ components:
         is_platform_admin:
           type: boolean
           readOnly: true
+        platform_role:
+          type: string
+          readOnly: true
       required:
       - assignments
       - can_break_glass
@@ -12952,6 +13539,7 @@ components:
       - is_platform_admin
       - mfa_enabled
       - on_duty
+      - platform_role
       - roles
       - username
     Membership:
@@ -13397,6 +13985,25 @@ components:
       - patient_mrn
       - patient_name
       - reason
+    OpenTicketRequest:
+      type: object
+      properties:
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 160
+        body:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        priority:
+          type: string
+          minLength: 1
+          default: normal
+          maxLength: 10
+      required:
+      - body
+      - subject
     Order:
       type: object
       properties:
@@ -14978,6 +15585,11 @@ components:
           minLength: 1
           maxLength: 32
           pattern: ^[-a-zA-Z0-9_]+$
+    PatchedFeatureFlagToggleRequest:
+      type: object
+      properties:
+        enabled:
+          type: boolean
     PatchedInsurerRequest:
       type: object
       description: |-
@@ -18226,6 +18838,13 @@ components:
       - out
       - units
       - value_minor
+    SupportInfo:
+      type: object
+      properties:
+        support_email:
+          type: string
+      required:
+      - support_email
     SwitchReasonRequest:
       type: object
       properties:
@@ -18249,6 +18868,17 @@ components:
       - checked_at
       - checks
       - status
+    TeamAccessRequest:
+      type: object
+      properties:
+        active:
+          type: boolean
+        reason:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - active
     TeamMember:
       type: object
       properties:
@@ -18269,6 +18899,8 @@ components:
           nullable: true
         has_authenticator:
           type: boolean
+        role:
+          type: string
       required:
       - email
       - has_authenticator
@@ -18276,7 +18908,17 @@ components:
       - is_active
       - last_login
       - name
+      - role
       - username
+    TeamRoleRequest:
+      type: object
+      properties:
+        role:
+          type: string
+          minLength: 1
+          maxLength: 16
+      required:
+      - role
     Thread:
       type: object
       properties:
@@ -18336,6 +18978,131 @@ components:
       - subject
       - unread
       - updated_at
+    Ticket:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        subject:
+          type: string
+        status:
+          type: string
+        priority:
+          type: string
+        hospital_id:
+          type: string
+          format: uuid
+        hospital:
+          type: string
+        created_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        last_activity_at:
+          type: string
+          format: date-time
+        messages:
+          type: integer
+      required:
+      - created_at
+      - created_by
+      - hospital
+      - hospital_id
+      - id
+      - last_activity_at
+      - messages
+      - priority
+      - status
+      - subject
+    TicketDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        subject:
+          type: string
+        status:
+          type: string
+        priority:
+          type: string
+        hospital_id:
+          type: string
+          format: uuid
+        hospital:
+          type: string
+        created_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        last_activity_at:
+          type: string
+          format: date-time
+        messages:
+          type: integer
+        thread:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketMessage'
+      required:
+      - created_at
+      - created_by
+      - hospital
+      - hospital_id
+      - id
+      - last_activity_at
+      - messages
+      - priority
+      - status
+      - subject
+      - thread
+    TicketMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        body:
+          type: string
+        from_platform:
+          type: boolean
+        author:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - author
+      - body
+      - created_at
+      - from_platform
+      - id
+    TicketReplyRequest:
+      type: object
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        status:
+          type: string
+          minLength: 1
+          default: pending
+          maxLength: 10
+      required:
+      - body
+    TicketStatusRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          minLength: 1
+          maxLength: 10
+      required:
+      - status
     Totals:
       type: object
       properties:

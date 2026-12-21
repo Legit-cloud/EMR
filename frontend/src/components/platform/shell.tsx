@@ -14,9 +14,9 @@ import { type ReactNode, useEffect, useState } from "react";
 import { LogoMark, PRODUCT_NAME } from "@/components/layout/logo";
 import { FOCUS_RING } from "@/components/ui/focus";
 import { cx } from "@/lib/cx";
-import { useHealth } from "@/lib/platform";
+import { type PlatformRole, ROLE_TEXT, useHealth, usePlatformRole } from "@/lib/platform";
 
-import { NAV } from "./nav";
+import { navFor } from "./nav";
 import { CommandPalette } from "./palette";
 
 function isActive(pathname: string, href: string): boolean {
@@ -30,17 +30,19 @@ const STATE = {
 } as const;
 
 function Nav({
+  role,
   pathname,
   onNavigate,
   collapsed = false,
 }: {
+  role: string;
   pathname: string;
   onNavigate?: () => void;
   collapsed?: boolean;
 }) {
   return (
     <nav aria-label="Platform" className="flex flex-col gap-5">
-      {NAV.map((group) => (
+      {navFor(role).map((group) => (
         <div key={group.title || "top"} className="flex flex-col gap-1">
           {group.title &&
             (collapsed ? (
@@ -99,6 +101,7 @@ export function PlatformShell({ name, onSignOut, children }: Props) {
     });
   }
   const health = useHealth();
+  const role = usePlatformRole();
   const state = STATE[(health.data?.status ?? "ok") as keyof typeof STATE];
 
   useEffect(() => {
@@ -142,7 +145,7 @@ export function PlatformShell({ name, onSignOut, children }: Props) {
       >
         <div className="flex flex-col gap-8 pt-1">
           {brand}
-          <Nav pathname={pathname} collapsed={collapsed} />
+          <Nav role={role} pathname={pathname} collapsed={collapsed} />
         </div>
         <div className="flex flex-col gap-2 border-t border-white/20 pt-3">
           <div className={cx("flex items-center gap-3", collapsed ? "justify-center" : "px-2")}>
@@ -158,7 +161,9 @@ export function PlatformShell({ name, onSignOut, children }: Props) {
                 <span className="text-body truncate font-semibold text-white" title={name}>
                   {name}
                 </span>
-                <span className="text-small text-white/70">Super admin</span>
+                <span className="text-small text-white/70">
+                  {ROLE_TEXT[role as PlatformRole] ?? "Team"}
+                </span>
               </span>
             )}
           </div>
@@ -253,7 +258,7 @@ export function PlatformShell({ name, onSignOut, children }: Props) {
 
         {menu && (
           <div className="bg-blue-600 p-4 md:hidden">
-            <Nav pathname={pathname} onNavigate={() => setMenu(false)} />
+            <Nav role={role} pathname={pathname} onNavigate={() => setMenu(false)} />
             <button
               type="button"
               onClick={onSignOut}

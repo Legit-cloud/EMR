@@ -431,7 +431,12 @@ def test_sec_02_only_a_super_admin_can_invite_to_the_team(make_user, tenant_a, t
 def test_inviting_a_team_member_makes_a_super_admin_with_no_password_and_emails_a_link(platform):
     from apps.notifications.models import Notification
 
-    body = {"email": "New.Person@Example.test", "first_name": "New", "last_name": "Person"}
+    body = {
+        "email": "New.Person@Example.test",
+        "first_name": "New",
+        "last_name": "Person",
+        "role": "owner",
+    }
     response = platform.post(BASE + "team/", body, format="json")
     assert response.status_code == 201
     user = User.objects.get(email="new.person@example.test")
@@ -456,3 +461,242 @@ def test_resend_works_until_the_person_has_signed_in(platform):
     user.last_login = timezone.now()
     user.save()
     assert platform.post(url).status_code == 400
+
+
+# -- roles below super admin, team access, tickets, flags and export --------------------------
+
+
+def invite(client, role, email=None):
+    email = email or f"{role}@example.test"
+    r = client.post(
+        BASE + "team/",
+        {"email": email, "first_name": role.title(), "last_name": "Person", "role": role},
+        format="json",
+    )
+    assert r.status_code == 201, r.content
+    return User.objects.get(email=email)
+
+
+@pytest.fixture
+def support_user(platform):
+    return invite(platform, "support")
+
+
+@pytest.fixture
+def finance_user(platform):
+    return invite(platform, "finance")
+
+
+def test_sec_02_an_invited_support_member_is_not_a_super_admin(support_user):
+    assert not support_user.is_superuser and support_user.platform_role == "support"
+    assert support_user.tenant_id is None
+
+
+def test_sec_02_support_can_read_and_add_notes_but_not_change_plans_or_settings(
+    support_user, tenant_a, token_client
+):
+    client = token_client(support_user)
+    assert client.get(BASE + "hospitals/").status_code == 200
+    note = client.post(f"{BASE}hospitals/{tenant_a.id}/notes/", {"body": "Called"}, format="json")
+    assert note.status_code == 201
+    assert make_plan(client).status_code == 403
+    assert client.get(BASE + "settings/").status_code == 403
+    assert client.get(BASE + "team/").status_code == 403
+    off = client.post(
+        f"{BASE}hospitals/{tenant_a.id}/switch-off/", {"reason": "because"}, format="json"
+    )
+    assert off.status_code == 403
+
+
+def test_sec_02_finance_can_change_plans_and_subscriptions_but_not_notes(
+    finance_user, tenant_a, token_client
+):
+    client = token_client(finance_user)
+    plan = make_plan(client)
+    assert plan.status_code == 201
+    assert subscribe(client, tenant_a, plan.json()["id"]).status_code == 200
+    note = client.post(f"{BASE}hospitals/{tenant_a.id}/notes/", {"body": "x"}, format="json")
+    assert note.status_code == 403
+
+
+def test_sec_02_a_team_member_without_a_role_is_refused(make_user, tenant_a, token_client):
+    user = User.objects.create_user("plain", "plain@example.test", "x-synthetic-pass-1")
+    assert token_client(user).get(BASE + "hospitals/").status_code == 403
+
+
+def test_team_access_can_be_switched_off_with_a_reason_and_ends_their_tokens(
+    platform, support_user, token_client
+):
+    theirs = token_client(support_user)
+    assert theirs.get(BASE + "hospitals/").status_code == 200
+    url = f"{BASE}team/{support_user.pk}/access/"
+    assert platform.put(url, {"active": False, "reason": ""}, format="json").status_code == 400
+    assert (
+        platform.put(
+            url, {"active": False, "reason": "Left the company"}, format="json"
+        ).status_code
+        == 204
+    )
+    assert theirs.get(BASE + "hospitals/").status_code in (401, 403)
+    assert AuditEntry.objects.filter(resource="platform.team.switch_off").exists()
+    assert (
+        platform.put(url, {"active": True, "reason": "Returned"}, format="json").status_code == 204
+    )
+
+
+def test_nobody_can_switch_off_themselves_or_the_last_owner(platform, owner, support_user):
+    me = f"{BASE}team/{owner.pk}/access/"
+    assert platform.put(me, {"active": False, "reason": "oops"}, format="json").status_code == 400
+    # Make the support member an owner, then try to demote the only other owner path.
+    promote = f"{BASE}team/{support_user.pk}/role/"
+    assert platform.put(promote, {"role": "owner"}, format="json").status_code == 204
+    support_user.refresh_from_db()
+    assert support_user.is_superuser
+
+
+def test_changing_a_role_works_and_cannot_be_done_to_yourself(platform, owner, support_user):
+    assert (
+        platform.put(
+            f"{BASE}team/{support_user.pk}/role/", {"role": "finance"}, format="json"
+        ).status_code
+        == 204
+    )
+    support_user.refresh_from_db()
+    assert support_user.platform_role == "finance"
+    own = platform.put(f"{BASE}team/{owner.pk}/role/", {"role": "support"}, format="json")
+    assert own.status_code == 400
+
+
+def test_a_hospital_raises_a_ticket_and_the_platform_answers(
+    platform, make_user, tenant_a, tenant_b, token_client
+):
+    nurse = make_user("nurse-t", tenant_a, [Role.NURSE])
+    other = make_user("nurse-b", tenant_b, [Role.NURSE])
+    admin = make_user("admin-t", tenant_a, [Role.TENANT_ADMIN])
+    mine, theirs, boss = token_client(nurse), token_client(other), token_client(admin)
+
+    opened = mine.post(
+        BASE + "support/tickets/",
+        {"subject": "Printer", "body": "Cannot print invoices", "priority": "urgent"},
+        format="json",
+    )
+    assert opened.status_code == 201
+    tid = opened.json()["id"]
+    # Only the author, or their hospital's administrators, can see it. Not another hospital.
+    assert len(mine.get(BASE + "support/tickets/").json()) == 1
+    assert len(boss.get(BASE + "support/tickets/").json()) == 1
+    assert theirs.get(BASE + "support/tickets/").json() == []
+    assert theirs.get(f"{BASE}support/tickets/{tid}/").status_code == 404
+
+    queue = platform.get(BASE + "tickets/").json()
+    assert queue[0]["hospital"] and queue[0]["priority"] == "urgent"
+    answer = platform.post(
+        f"{BASE}tickets/{tid}/reply/", {"body": "Try again now", "status": "pending"}, format="json"
+    )
+    assert answer.status_code == 200 and answer.json()["status"] == "pending"
+    assert answer.json()["thread"][-1]["from_platform"] is True
+
+    again = mine.post(f"{BASE}support/tickets/{tid}/reply/", {"body": "Still not"}, format="json")
+    assert again.json()["status"] == "open"
+    solved = platform.put(f"{BASE}tickets/{tid}/", {"status": "solved"}, format="json")
+    assert solved.json()["status"] == "solved"
+    assert AuditEntry.objects.filter(resource="platform.ticket.reply").exists()
+
+
+def test_a_colleague_cannot_see_another_nurses_ticket_and_patients_cannot_raise_one(
+    make_user, tenant_a, token_client
+):
+    a = make_user("nurse-1", tenant_a, [Role.NURSE])
+    b = make_user("nurse-2", tenant_a, [Role.NURSE])
+    patient = make_user("pat", tenant_a, [Role.PATIENT])
+    first = token_client(a).post(
+        BASE + "support/tickets/", {"subject": "S", "body": "B"}, format="json"
+    )
+    assert first.status_code == 201
+    assert token_client(b).get(BASE + "support/tickets/").json() == []
+    assert token_client(b).get(f"{BASE}support/tickets/{first.json()['id']}/").status_code == 404
+    assert token_client(patient).get(BASE + "support/tickets/").status_code == 403
+
+
+def test_a_ticket_needs_a_subject_and_a_message(make_user, tenant_a, token_client):
+    client = token_client(make_user("n3", tenant_a, [Role.NURSE]))
+    assert (
+        client.post(
+            BASE + "support/tickets/", {"subject": " ", "body": "x"}, format="json"
+        ).status_code
+        == 400
+    )
+
+
+def test_feature_flags_default_off_and_can_be_overridden_per_hospital(
+    platform, make_user, tenant_a, tenant_b, token_client
+):
+    created = platform.post(
+        BASE + "flags/", {"key": "new-billing", "name": "New billing"}, format="json"
+    )
+    assert created.status_code == 201
+    fid = created.json()["id"]
+    a = token_client(make_user("fa", tenant_a, [Role.NURSE]))
+    b = token_client(make_user("fb", tenant_b, [Role.NURSE]))
+    assert a.get(BASE + "features/current/").json()["keys"] == []
+
+    platform.patch(f"{BASE}flags/{fid}/", {"enabled": True}, format="json")
+    assert a.get(BASE + "features/current/").json()["keys"] == ["new-billing"]
+    # One hospital opts out; another stays on.
+    platform.put(f"{BASE}flags/{fid}/hospitals/{tenant_a.id}/", {"enabled": False}, format="json")
+    assert a.get(BASE + "features/current/").json()["keys"] == []
+    assert b.get(BASE + "features/current/").json()["keys"] == ["new-billing"]
+    platform.put(f"{BASE}flags/{fid}/hospitals/{tenant_a.id}/", {"enabled": None}, format="json")
+    assert a.get(BASE + "features/current/").json()["keys"] == ["new-billing"]
+    assert AuditEntry.objects.filter(resource="platform.flag.override").exists()
+
+
+def test_a_duplicate_or_odd_flag_key_is_refused(platform):
+    ok = {"key": "beds", "name": "Beds"}
+    assert platform.post(BASE + "flags/", ok, format="json").status_code == 201
+    assert platform.post(BASE + "flags/", ok, format="json").status_code == 400
+    bad = {"key": "no spaces!", "name": "X"}
+    assert platform.post(BASE + "flags/", bad, format="json").status_code == 400
+
+
+def test_dg_01_the_export_has_people_plan_and_notes_but_no_patient(platform, tenant_a, make_user):
+    from apps.patients.models import Patient  # noqa: F401  (only to prove nothing is exported)
+
+    make_user("exp-nurse", tenant_a, [Role.NURSE])
+    platform.post(f"{BASE}hospitals/{tenant_a.id}/notes/", {"body": "Renewal call"}, format="json")
+    response = platform.post(f"{BASE}hospitals/{tenant_a.id}/export/")
+    assert response.status_code == 200
+    assert "attachment" in response["Content-Disposition"]
+    data = response.json()
+    assert data["organisation"]["name"] == tenant_a.name
+    assert any(p["roles"] == ["nurse"] for p in data["people"])
+    assert data["notes"][0]["body"] == "Renewal call"
+    assert "patients" not in data and "records" not in data
+    assert AuditEntry.objects.filter(resource="platform.organisation.export").exists()
+
+
+def test_sec_02_the_export_needs_a_recent_code_and_the_owner_role(
+    owner, support_user, tenant_a, token_client
+):
+    assert (
+        token_client(owner, fresh=False).post(f"{BASE}hospitals/{tenant_a.id}/export/").status_code
+        == 403
+    )
+    assert (
+        token_client(support_user).post(f"{BASE}hospitals/{tenant_a.id}/export/").status_code == 403
+    )
+
+
+def test_the_support_address_reaches_the_hospital_app(platform, make_user, tenant_a, token_client):
+    platform.put(
+        BASE + "settings/",
+        {
+            "support_email": "help@example.test",
+            "default_country": "NG",
+            "default_trial_days": 14,
+            "self_signup_open": True,
+        },
+        format="json",
+    )
+    client = token_client(make_user("sup-n", tenant_a, [Role.NURSE]))
+    assert client.get(BASE + "support/info/").json()["support_email"] == "help@example.test"

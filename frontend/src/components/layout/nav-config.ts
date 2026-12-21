@@ -20,6 +20,7 @@ import {
   CalendarBlank,
   type Icon,
   IdentificationCard,
+  Lifebuoy,
   ListNumbers,
   Package,
   Pill,
@@ -125,6 +126,7 @@ export const NAV: NavGroup[] = [
     items: [
       { label: "Messages", href: "/messages", icon: ChatCircleText, roles: STAFF },
       { label: "Leave", href: "/leave", icon: CalendarPlus, roles: STAFF },
+      { label: "Support", href: "/support", icon: Lifebuoy, roles: STAFF },
     ],
   },
   {

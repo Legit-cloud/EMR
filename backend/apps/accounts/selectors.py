@@ -202,18 +202,58 @@ def tenant_administrators(tenant_id) -> list[dict]:
     ]
 
 
+PLATFORM_ROLES = ("owner", "support", "finance")
+
+
+def platform_role_of(user) -> str:
+    """ "owner", "support" or "finance" for a platform team member, "" for everyone else."""
+    if getattr(user, "tenant_id", None) is not None or not user.is_active:
+        return ""
+    if user.is_superuser:
+        return "owner"
+    return user.platform_role if user.platform_role in PLATFORM_ROLES else ""
+
+
 def platform_member(user_id):
-    """One platform team member, or None."""
+    """One platform team member of any role, or None."""
+    from django.db.models import Q
+
     from .models import User
 
-    return User.objects.filter(pk=user_id, is_superuser=True, tenant__isnull=True).first()
+    return User.objects.filter(
+        Q(is_superuser=True) | Q(platform_role__in=PLATFORM_ROLES), pk=user_id, tenant__isnull=True
+    ).first()
+
+
+def staff_directory(tenant_id) -> list[dict]:
+    """Every account at a hospital with its roles. Identities only, no clinical data."""
+    from .models import User
+
+    roles: dict = {}
+    for a in RoleAssignment.all_tenants.filter(tenant_id=tenant_id):
+        roles.setdefault(a.user_id, set()).add(a.role)
+    rows = User.objects.filter(tenant_id=tenant_id).order_by("date_joined")
+    return [
+        {
+            "name": f"{u.first_name} {u.last_name}".strip() or u.username,
+            "email": u.email,
+            "roles": sorted(roles.get(u.pk, set())),
+            "is_active": u.is_active,
+            "last_login": u.last_login,
+        }
+        for u in rows
+    ]
 
 
 def platform_staff() -> list[dict]:
     """The platform team: super admins, who belong to no organisation."""
+    from django.db.models import Q
+
     from .models import User
 
-    rows = User.objects.filter(is_superuser=True, tenant__isnull=True).order_by("date_joined")
+    rows = User.objects.filter(
+        Q(is_superuser=True) | Q(platform_role__in=PLATFORM_ROLES), tenant__isnull=True
+    ).order_by("date_joined")
     return [
         {
             "id": u.pk,
@@ -223,6 +263,7 @@ def platform_staff() -> list[dict]:
             "is_active": u.is_active,
             "last_login": u.last_login,
             "has_authenticator": confirmed_device(u) is not None,
+            "role": platform_role_of(u) or ("owner" if u.is_superuser else u.platform_role),
         }
         for u in rows
     ]

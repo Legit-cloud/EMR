@@ -18,11 +18,15 @@ from . import selectors
 from .countries import COUNTRIES, defaults_for
 from .models import (
     Announcement,
+    FeatureFlag,
+    FeatureOverride,
     Plan,
     PlatformSettings,
     Subscription,
     SubscriptionStatus,
     SupportNote,
+    Ticket,
+    TicketMessage,
 )
 
 RESOURCE = "platform.organisation"
@@ -342,9 +346,15 @@ def update_settings(
     return row
 
 
-def invite_team_member(request, *, email: str, first_name: str, last_name: str):
-    user = accounts.invite_platform_member(email=email, first_name=first_name, last_name=last_name)
-    _record_other(request, what="team.invite", object_id=user.pk, details={"name": user.email})
+def invite_team_member(
+    request, *, email: str, first_name: str, last_name: str, role: str = "owner"
+):
+    user = accounts.invite_platform_member(
+        email=email, first_name=first_name, last_name=last_name, role=role
+    )
+    _record_other(
+        request, what="team.invite", object_id=user.pk, details={"name": user.email, "role": role}
+    )
     return user
 
 
@@ -358,3 +368,182 @@ def resend_team_invite(request, *, user_id):
     _record_other(
         request, what="team.resend_invite", object_id=user.pk, details={"name": user.email}
     )
+
+
+# -- team access and roles ---------------------------------------------------------------------
+
+
+def _member(user_id):
+    user = accounts_selectors.platform_member(user_id)
+    if user is None:
+        raise HospitalNotFound("That person is not on the platform team.")
+    return user
+
+
+@transaction.atomic
+def set_team_access(request, *, user_id, active: bool, reason: str):
+    user = _member(user_id)
+    reason = _need_reason(reason)
+    accounts.set_platform_access(user, active=active, by=request.user)
+    _record_other(
+        request,
+        what="team.switch_on" if active else "team.switch_off",
+        object_id=user.pk,
+        details={"name": user.email, "reason": reason},
+    )
+    return user
+
+
+@transaction.atomic
+def set_team_role(request, *, user_id, role: str):
+    user = _member(user_id)
+    accounts.set_platform_role(user, role=role, by=request.user)
+    _record_other(
+        request, what="team.role", object_id=user.pk, details={"name": user.email, "role": role}
+    )
+    return user
+
+
+# -- support tickets ---------------------------------------------------------------------------
+
+
+def _clean(text: str, what: str, limit: int) -> str:
+    text = (text or "").strip()
+    if not text:
+        raise PlatformError(f"Write the {what}.")
+    if len(text) > limit:
+        raise PlatformError(f"The {what} is too long.")
+    return text
+
+
+@transaction.atomic
+def open_ticket(*, tenant_id, user, subject: str, body: str, priority: str = "normal") -> Ticket:
+    """A person at a hospital asks the platform team for help."""
+    if priority not in ("normal", "urgent"):
+        raise PlatformError("Choose normal or urgent.")
+    ticket = Ticket.objects.create(
+        tenant_id=tenant_id,
+        subject=_clean(subject, "subject", 160),
+        priority=priority,
+        created_by=user,
+    )
+    TicketMessage.objects.create(
+        ticket=ticket, author=user, from_platform=False, body=_clean(body, "message", 4000)
+    )
+    return ticket
+
+
+@transaction.atomic
+def reply_as_hospital(*, ticket: Ticket, user, body: str) -> TicketMessage:
+    message = TicketMessage.objects.create(
+        ticket=ticket, author=user, from_platform=False, body=_clean(body, "message", 4000)
+    )
+    # A reply from the hospital puts it back in the platform team's queue.
+    ticket.status = "open"
+    ticket.last_activity_at = timezone.now()
+    ticket.save(update_fields=["status", "last_activity_at", "updated_at"])
+    return message
+
+
+@transaction.atomic
+def reply_as_platform(request, *, ticket_id, body: str, status: str = "pending") -> Ticket:
+    ticket = Ticket.objects.filter(pk=ticket_id).first()
+    if ticket is None:
+        raise HospitalNotFound("That ticket does not exist.")
+    if status not in ("open", "pending", "solved"):
+        raise PlatformError("Choose a valid status.")
+    TicketMessage.objects.create(
+        ticket=ticket, author=request.user, from_platform=True, body=_clean(body, "reply", 4000)
+    )
+    ticket.status = status
+    ticket.last_activity_at = timezone.now()
+    ticket.save(update_fields=["status", "last_activity_at", "updated_at"])
+    _record_other(
+        request, what="ticket.reply", object_id=ticket.pk, details={"name": ticket.subject}
+    )
+    return ticket
+
+
+@transaction.atomic
+def set_ticket_status(request, *, ticket_id, status: str) -> Ticket:
+    ticket = Ticket.objects.filter(pk=ticket_id).first()
+    if ticket is None:
+        raise HospitalNotFound("That ticket does not exist.")
+    if status not in ("open", "pending", "solved"):
+        raise PlatformError("Choose a valid status.")
+    ticket.status = status
+    ticket.save(update_fields=["status", "updated_at"])
+    _record_other(
+        request,
+        what="ticket.status",
+        object_id=ticket.pk,
+        details={"name": ticket.subject, "status": status},
+    )
+    return ticket
+
+
+# -- feature flags -----------------------------------------------------------------------------
+
+
+@transaction.atomic
+def create_flag(request, *, key: str, name: str, description: str = "") -> FeatureFlag:
+    key = (key or "").strip().lower()
+    if not key or len(key) > 60 or not key.replace("-", "").replace("_", "").isalnum():
+        raise PlatformError("Use a short key of letters, numbers and dashes.")
+    if FeatureFlag.objects.filter(key=key).exists():
+        raise PlatformError("A flag with that key already exists.")
+    flag = FeatureFlag.objects.create(
+        key=key, name=_clean(name, "name", 80), description=(description or "").strip()[:300]
+    )
+    _record_other(request, what="flag.create", object_id=flag.pk, details={"name": flag.name})
+    return flag
+
+
+@transaction.atomic
+def set_flag(request, *, flag_id, enabled: bool) -> FeatureFlag:
+    flag = FeatureFlag.objects.filter(pk=flag_id).first()
+    if flag is None:
+        raise HospitalNotFound("That flag does not exist.")
+    flag.enabled = enabled
+    flag.save(update_fields=["enabled", "updated_at"])
+    _record_other(
+        request,
+        what="flag.update",
+        object_id=flag.pk,
+        details={"name": flag.name, "enabled": enabled},
+    )
+    return flag
+
+
+@transaction.atomic
+def set_flag_override(request, *, flag_id, tenant_id, enabled) -> None:
+    """``enabled`` True or False sets this hospital's own choice; None removes it."""
+    flag = FeatureFlag.objects.filter(pk=flag_id).first()
+    if flag is None:
+        raise HospitalNotFound("That flag does not exist.")
+    row = _organisation(tenant_id)
+    if enabled is None:
+        FeatureOverride.objects.filter(flag=flag, tenant_id=tenant_id).delete()
+    else:
+        FeatureOverride.objects.update_or_create(
+            flag=flag, tenant_id=tenant_id, defaults={"enabled": enabled}
+        )
+    _record_other(
+        request,
+        what="flag.override",
+        object_id=flag.pk,
+        details={"name": flag.name, "hospital": row["name"], "enabled": enabled},
+    )
+
+
+def export_hospital(request, *, tenant_id) -> dict:
+    data = selectors.export_hospital(tenant_id)
+    if data is None:
+        raise HospitalNotFound()
+    _record(
+        request,
+        tenant_id=tenant_id,
+        what="export",
+        details={"name": data["organisation"]["name"]},
+    )
+    return data

@@ -3,6 +3,7 @@ from rest_framework import serializers
 
 from apps.core.roles import Role
 
+from .. import selectors
 from ..models import BreakGlassGrant, BreakGlassReview, RoleAssignment, User
 
 
@@ -61,11 +62,13 @@ class MeSerializer(serializers.ModelSerializer):
     on_duty = serializers.SerializerMethodField()
     can_break_glass = serializers.SerializerMethodField()
     is_platform_admin = serializers.SerializerMethodField()
+    platform_role = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         fields = ["id", "username", "email", "first_name", "last_name", "tenant", "roles"]
         fields += ["mfa_enabled", "assignments", "on_duty", "can_break_glass", "is_platform_admin"]
+        fields += ["platform_role"]
 
     def get_roles(self, user) -> list[str]:
         return sorted(self.context["subject"].roles)
@@ -84,7 +87,10 @@ class MeSerializer(serializers.ModelSerializer):
         return self.context["subject"].can_break_glass()
 
     def get_is_platform_admin(self, user) -> bool:
-        return bool(user.is_superuser and user.tenant_id is None)
+        return selectors.platform_role_of(user) != ""
+
+    def get_platform_role(self, user) -> str:
+        return selectors.platform_role_of(user)
 
 
 # Roles an administrator can invite someone as. The patient role comes from the portal.

@@ -396,13 +396,17 @@ def invite_user(user: User) -> None:
     _queue_message(user, message, purpose="password_link")
 
 
-def invite_platform_member(*, email: str, first_name: str, last_name: str) -> User:
+def invite_platform_member(
+    *, email: str, first_name: str, last_name: str, role: str = "owner"
+) -> User:
     """A new member of the platform team: a super admin with no organisation and no password.
 
     They set a password through the emailed link, then set up their authenticator at first
     sign-in like everyone else.
     """
     email = email.strip().lower()
+    if role not in selectors.PLATFORM_ROLES:
+        raise DomainError("Choose a role for them.")
     if not email:
         raise DomainError("Enter an email address.")
     if not first_name.strip() or not last_name.strip():
@@ -419,7 +423,8 @@ def invite_platform_member(*, email: str, first_name: str, last_name: str) -> Us
         last_name=last_name.strip(),
         tenant=None,
         is_staff=False,
-        is_superuser=True,
+        is_superuser=role == "owner",
+        platform_role="" if role == "owner" else role,
     )
     user.set_unusable_password()
     user.save()
@@ -427,11 +432,52 @@ def invite_platform_member(*, email: str, first_name: str, last_name: str) -> Us
     return user
 
 
+def _owners_left(excluding) -> int:
+    return (
+        User.objects.filter(is_superuser=True, tenant__isnull=True, is_active=True)
+        .exclude(pk=excluding.pk)
+        .count()
+    )
+
+
+def set_platform_access(user: User, *, active: bool, by: User) -> None:
+    """Switch a team member off or on. Nobody can switch themselves off, and the last active
+    owner can never be switched off. Switching off ends their tokens."""
+    if user.pk == by.pk:
+        raise DomainError("You cannot switch off your own access.")
+    if not active and user.is_superuser and _owners_left(user) == 0:
+        raise DomainError("There must always be one active owner.")
+    user.is_active = active
+    user.save(update_fields=["is_active"])
+    if not active:
+        ApiToken.objects.filter(user=user, revoked_at__isnull=True).update(
+            revoked_at=timezone.now()
+        )
+
+
+def set_platform_role(user: User, *, role: str, by: User) -> None:
+    """Change a team member's role. Nobody changes their own, and the last owner stays one."""
+    if role not in selectors.PLATFORM_ROLES:
+        raise DomainError("Choose a role.")
+    if user.pk == by.pk:
+        raise DomainError("You cannot change your own role.")
+    if user.is_superuser and role != "owner" and _owners_left(user) == 0:
+        raise DomainError("There must always be one active owner.")
+    user.is_superuser = role == "owner"
+    user.platform_role = "" if role == "owner" else role
+    user.save(update_fields=["is_superuser", "platform_role"])
+    ApiToken.objects.filter(user=user, revoked_at__isnull=True).update(revoked_at=timezone.now())
+
+
 def send_platform_invite(user: User) -> None:
     message = messages.staff_invitation(
         user.first_name,
         "the platform team",
-        "Platform administrator",
+        {
+            "owner": "Platform owner",
+            "support": "Platform support",
+            "finance": "Platform finance",
+        }.get(selectors.platform_role_of(user), "Platform team"),
         _password_link(user),
         _valid_hours(),
     )

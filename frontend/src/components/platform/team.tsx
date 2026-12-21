@@ -1,21 +1,36 @@
 "use client";
 
-import { Plus, ShieldCheck, ShieldWarning } from "@phosphor-icons/react";
+import {
+  DotsThreeVertical,
+  Plus,
+  Power,
+  ShieldCheck,
+  ShieldWarning,
+  UserGear,
+} from "@phosphor-icons/react";
 import { type FormEvent, useState } from "react";
 
 import { Banner } from "@/components/ui/banner";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { type Column, DataTable } from "@/components/ui/data-table";
+import { Textarea } from "@/components/ui/input";
 import { Input } from "@/components/ui/input";
+import { Menu } from "@/components/ui/menu";
 import { Modal, ModalFooter } from "@/components/ui/modal";
+import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import { apiError, fieldErrors } from "@/lib/api";
 import {
   ago,
+  type PlatformRole,
+  ROLE_HINT,
+  ROLE_TEXT,
   type TeamMember,
   useInviteMember,
+  useSetTeamAccess,
+  useSetTeamRole,
   useResendTeamInvite,
   useTeam,
 } from "@/lib/platform";
@@ -23,7 +38,11 @@ import {
 import { Initials, PageHeader } from "./parts";
 
 const FORM_ID = "invite-member-form";
-const EMPTY = { first_name: "", last_name: "", email: "" };
+const EMPTY = { first_name: "", last_name: "", email: "", role: "support" };
+const ROLE_OPTIONS = (Object.keys(ROLE_TEXT) as PlatformRole[]).map((r) => ({
+  value: r,
+  label: ROLE_TEXT[r],
+}));
 
 function InviteDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const toast = useToast();
@@ -61,7 +80,7 @@ function InviteDialog({ open, onClose }: { open: boolean; onClose: () => void })
       open={open}
       onOpenChange={(next) => !next && onClose()}
       title="Invite a team member"
-      description="They get full access to this console. They choose a password from the email, then set up an authenticator."
+      description="They choose a password from the email, then set up an authenticator. What they can change depends on their role."
       footer={
         <ModalFooter
           start={
@@ -93,6 +112,13 @@ function InviteDialog({ open, onClose }: { open: boolean; onClose: () => void })
             error={fields.last_name}
           />
         </div>
+        <Select
+          label="Role"
+          hint={ROLE_HINT[form.role as PlatformRole]}
+          value={form.role}
+          onValueChange={(role) => setForm((f) => ({ ...f, role }))}
+          options={ROLE_OPTIONS}
+        />
         <Input
           label="Work email"
           type="email"
@@ -106,12 +132,131 @@ function InviteDialog({ open, onClose }: { open: boolean; onClose: () => void })
   );
 }
 
+function RoleDialog({ member, onClose }: { member: TeamMember; onClose: () => void }) {
+  const toast = useToast();
+  const save = useSetTeamRole(member.id);
+  const [role, setRole] = useState(member.role);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setProblem(null);
+    try {
+      await save.mutateAsync(role);
+      toast({ title: `${member.name} is now ${ROLE_TEXT[role as PlatformRole]}`, tone: "success" });
+      onClose();
+    } catch (error) {
+      setProblem(apiError(error).message);
+    }
+  }
+
+  return (
+    <Modal
+      open
+      onOpenChange={(open) => !open && onClose()}
+      size="confirm"
+      title={`Change the role of ${member.name}`}
+      description="They are signed out of the console and sign in again with the new role."
+      footer={
+        <ModalFooter
+          start={
+            <Button variant="ghost" onClick={onClose}>
+              Cancel
+            </Button>
+          }
+          end={
+            <Button type="submit" form="role-form" loading={save.isPending}>
+              Save role
+            </Button>
+          }
+        />
+      }
+    >
+      <form id="role-form" noValidate onSubmit={submit} className="flex flex-col gap-4">
+        {problem && <Banner tone="danger" live title={problem} />}
+        <Select
+          label="Role"
+          hint={ROLE_HINT[role as PlatformRole]}
+          value={role}
+          onValueChange={setRole}
+          options={ROLE_OPTIONS}
+        />
+      </form>
+    </Modal>
+  );
+}
+
+function AccessDialog({ member, onClose }: { member: TeamMember; onClose: () => void }) {
+  const toast = useToast();
+  const save = useSetTeamAccess(member.id);
+  const [reason, setReason] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const turningOff = member.is_active;
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setProblem(null);
+    try {
+      await save.mutateAsync({ active: !turningOff, reason });
+      toast({
+        title: turningOff ? `${member.name} switched off` : `${member.name} switched on`,
+        tone: "success",
+      });
+      onClose();
+    } catch (error) {
+      setProblem(apiError(error).message);
+    }
+  }
+
+  return (
+    <Modal
+      open
+      onOpenChange={(open) => !open && onClose()}
+      size="confirm"
+      title={turningOff ? `Switch off ${member.name}?` : `Switch on ${member.name}?`}
+      description={
+        turningOff
+          ? "They are signed out now and cannot open the console until you switch them back on."
+          : "They can sign in to the console again."
+      }
+      footer={
+        <ModalFooter
+          start={
+            <Button variant="ghost" onClick={onClose}>
+              Cancel
+            </Button>
+          }
+          end={
+            <Button type="submit" form="access-form" loading={save.isPending}>
+              {turningOff ? "Switch off" : "Switch on"}
+            </Button>
+          }
+        />
+      }
+    >
+      <form id="access-form" noValidate onSubmit={submit} className="flex flex-col gap-4">
+        {problem && <Banner tone="danger" live title={problem} />}
+        <Textarea
+          label="Reason"
+          hint="Kept on record with who did it."
+          rows={3}
+          maxLength={500}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+        />
+      </form>
+    </Modal>
+  );
+}
+
 /** The platform team's list, with an invite button. Used on its own page and in Settings. */
 export function TeamPanel() {
   const team = useTeam();
   const resend = useResendTeamInvite();
   const toast = useToast();
   const [inviting, setInviting] = useState(false);
+  const [roleFor, setRoleFor] = useState<TeamMember | null>(null);
+  const [accessFor, setAccessFor] = useState<TeamMember | null>(null);
 
   async function again(m: TeamMember) {
     try {
@@ -137,6 +282,15 @@ export function TeamPanel() {
       ),
     },
     {
+      id: "role",
+      header: "Role",
+      cell: (m) => (
+        <span className="text-body text-ink-900">
+          {ROLE_TEXT[m.role as PlatformRole] ?? m.role}
+        </span>
+      ),
+    },
+    {
       id: "mfa",
       header: "Authenticator",
       cell: (m) => (
@@ -154,6 +308,24 @@ export function TeamPanel() {
       id: "active",
       header: "Access",
       cell: (m) => (m.is_active ? "Active" : <span className="text-pink-text">Switched off</span>),
+    },
+    {
+      id: "more",
+      header: "Manage",
+      cell: (m) => (
+        <Menu
+          trigger={<IconButton icon={DotsThreeVertical} label={`Manage ${m.name || m.email}`} />}
+          items={[
+            { label: "Change role", icon: UserGear, onSelect: () => setRoleFor(m) },
+            {
+              label: m.is_active ? "Switch off access" : "Switch on access",
+              icon: Power,
+              danger: m.is_active,
+              onSelect: () => setAccessFor(m),
+            },
+          ]}
+        />
+      ),
     },
     {
       id: "invite",
@@ -197,6 +369,10 @@ export function TeamPanel() {
         empty={<p className="text-body-regular text-ink-600 p-6 text-center">No one yet.</p>}
       />
       <InviteDialog open={inviting} onClose={() => setInviting(false)} />
+      {roleFor && <RoleDialog key={roleFor.id} member={roleFor} onClose={() => setRoleFor(null)} />}
+      {accessFor && (
+        <AccessDialog key={accessFor.id} member={accessFor} onClose={() => setAccessFor(null)} />
+      )}
     </Card>
   );
 }

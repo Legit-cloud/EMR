@@ -1,7 +1,12 @@
 from rest_framework import exceptions
 from rest_framework.permissions import BasePermission
 
-from apps.accounts.selectors import is_mfa_verified, is_stepped_up, mfa_required
+from apps.accounts.selectors import (
+    is_mfa_verified,
+    is_stepped_up,
+    mfa_required,
+    platform_role_of,
+)
 from apps.core import policy
 from apps.core.errors import DomainError
 
@@ -87,17 +92,28 @@ class PolicyPermission(BasePermission):
 
 
 class PlatformAdminPermission(BasePermission):
-    """The platform team's console: a super admin (no organisation), with the authenticator code
-    satisfied. Anything that changes something also needs a recently confirmed code."""
+    """The platform team's console: a member of the platform team (no organisation) whose role
+    allows the request, with the authenticator code satisfied. A view says which roles may read
+    (``platform_read_roles``, default all) and which may change things (``platform_write_roles``,
+    default owner only). Anything that changes something also needs a recently confirmed code."""
 
     def has_permission(self, request, view):
         user = request.user
         if not user or not user.is_authenticated:
             raise exceptions.NotAuthenticated()
-        if not (user.is_superuser and getattr(user, "tenant_id", None) is None):
+        role = platform_role_of(user)
+        if not role:
             raise exceptions.PermissionDenied("This area is for the platform team.")
         if not is_mfa_verified(request) and mfa_required(user):
             raise MFARequired()
-        if request.method not in ("GET", "HEAD", "OPTIONS") and not is_stepped_up(request):
+        reading = request.method in ("GET", "HEAD", "OPTIONS")
+        allowed = (
+            getattr(view, "platform_read_roles", ("owner", "support", "finance"))
+            if reading
+            else getattr(view, "platform_write_roles", ("owner",))
+        )
+        if role not in allowed:
+            raise exceptions.PermissionDenied("Your role cannot do this.")
+        if not reading and not is_stepped_up(request):
             raise StepUpRequired()
         return True

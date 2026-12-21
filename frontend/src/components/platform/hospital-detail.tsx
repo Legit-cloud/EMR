@@ -5,6 +5,7 @@ import {
   CaretLeft,
   Clock,
   CreditCard,
+  DownloadSimple,
   Heartbeat,
   Power,
   UsersThree,
@@ -29,6 +30,7 @@ import {
   useAddNote,
   useHospital,
   useNotes,
+  downloadHospitalExport,
   useResendInvite,
 } from "@/lib/platform";
 
@@ -144,6 +146,25 @@ export function HospitalDetail({ id }: { id: string }) {
   const hospital = useHospital(id);
   const [switching, setSwitching] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const toast = useToast();
+
+  async function exportIt() {
+    if (!hospital.data) return;
+    setExporting(true);
+    try {
+      await downloadHospitalExport(id, hospital.data.name);
+      toast({
+        title: "Export downloaded",
+        description: "It holds no patient records.",
+        tone: "success",
+      });
+    } catch (error) {
+      toast({ title: apiError(error).message, tone: "error" });
+    } finally {
+      setExporting(false);
+    }
+  }
 
   if (hospital.isError) {
     return (
@@ -186,13 +207,18 @@ export function HospitalDetail({ id }: { id: string }) {
             </div>
           </div>
         </div>
-        <Button
-          variant={h.is_active ? "neutral" : "primary"}
-          icon={Power}
-          onClick={() => setSwitching(true)}
-        >
-          {h.is_active ? "Switch off" : "Switch on"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" icon={DownloadSimple} loading={exporting} onClick={exportIt}>
+            Export account record
+          </Button>
+          <Button
+            variant={h.is_active ? "neutral" : "primary"}
+            icon={Power}
+            onClick={() => setSwitching(true)}
+          >
+            {h.is_active ? "Switch off" : "Switch on"}
+          </Button>
+        </div>
       </div>
 
       {!h.is_active && (
