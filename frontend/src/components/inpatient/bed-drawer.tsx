@@ -3,6 +3,7 @@
 import { Bed as BedIcon, ArrowsLeftRight, SignOut, User, UserPlus } from "@phosphor-icons/react";
 import { type FormEvent, useState } from "react";
 
+import { TermPicker } from "@/components/terms/term-picker";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
@@ -28,7 +29,9 @@ import {
   useTransfer,
   type Ward,
 } from "@/lib/inpatient";
+import { patientNumber } from "@/lib/patient-number";
 import { BED_STATUS } from "@/lib/status-map";
+import { appendSentence } from "@/lib/terms";
 import { useDebounced } from "@/lib/use-debounced";
 
 type Props = {
@@ -165,7 +168,7 @@ function AdmitForm({ bed, onDone }: { bed: Bed; onDone: () => void }) {
     ...(patient ? [{ value: patient.id, label: patient.label }] : []),
     ...(matches.data ?? [])
       .filter((p) => p.id !== patient?.id)
-      .map((p) => ({ value: p.id, label: `${p.first_name} ${p.last_name} (${p.mrn})` })),
+      .map((p) => ({ value: p.id, label: `${p.first_name} ${p.last_name} (${patientNumber(p)})` })),
   ];
 
   async function submit(event: FormEvent) {
@@ -189,7 +192,7 @@ function AdmitForm({ bed, onDone }: { bed: Bed; onDone: () => void }) {
         label="Patient"
         value={patient?.id ?? null}
         options={options}
-        placeholder="Search by name or MRN"
+        placeholder="Search by name or patient number"
         searching={matches.isFetching}
         onQueryChange={setSearch}
         onValueChange={(id) => {
@@ -208,6 +211,11 @@ function AdmitForm({ bed, onDone }: { bed: Bed; onDone: () => void }) {
             : undefined
         }
         onChange={(e) => setReason(e.target.value)}
+      />
+      <TermPicker
+        category="admission_reason"
+        label="Reasons for admission"
+        onPick={(term) => setReason((current) => appendSentence(current, term).slice(0, 300))}
       />
       <div>
         <Button type="submit" loading={admit.isPending}>

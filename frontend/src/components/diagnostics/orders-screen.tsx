@@ -4,6 +4,7 @@ import { Plus, SlidersHorizontal } from "@phosphor-icons/react";
 import { type FormEvent, useState } from "react";
 
 import { NoAccess } from "@/components/auth/no-access";
+import { TermPicker } from "@/components/terms/term-picker";
 import { Avatar } from "@/components/ui/avatar";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
@@ -37,8 +38,10 @@ import {
   useReview,
 } from "@/lib/diagnostics";
 import { formatDateTime } from "@/lib/format";
+import { patientNumber } from "@/lib/patient-number";
 import { useMe } from "@/lib/session";
 import { DIAGNOSTIC_STATUS, RESULT_FLAG } from "@/lib/status-map";
+import { appendSentence } from "@/lib/terms";
 import { useDebounced } from "@/lib/use-debounced";
 
 const FLAGS = (Object.keys(FLAG_LABEL) as Flag[]).map((value) => ({
@@ -339,7 +342,7 @@ function OrderForm({ open, onClose }: { open: boolean; onClose: () => void }) {
     ...(patient ? [{ value: patient.id, label: patient.label }] : []),
     ...(matches.data ?? [])
       .filter((p) => p.id !== patient?.id)
-      .map((p) => ({ value: p.id, label: `${p.first_name} ${p.last_name} (${p.mrn})` })),
+      .map((p) => ({ value: p.id, label: `${p.first_name} ${p.last_name} (${patientNumber(p)})` })),
   ];
   const tests = (catalogue.data ?? []).filter((t) => t.active);
 
@@ -388,7 +391,7 @@ function OrderForm({ open, onClose }: { open: boolean; onClose: () => void }) {
           label="Patient"
           value={patient?.id ?? null}
           options={options}
-          placeholder="Search by name or MRN"
+          placeholder="Search by name or patient number"
           searching={matches.isFetching}
           onQueryChange={setSearch}
           onValueChange={(id) => {
@@ -423,6 +426,11 @@ function OrderForm({ open, onClose }: { open: boolean; onClose: () => void }) {
           maxLength={300}
           error={tried && reason.trim().length < 3 ? "Say why it is needed." : undefined}
           onChange={(e) => setReason(e.target.value)}
+        />
+        <TermPicker
+          category="test_reason"
+          label="Reasons for a test"
+          onPick={(term) => setReason((current) => appendSentence(current, term).slice(0, 300))}
         />
       </form>
     </Modal>

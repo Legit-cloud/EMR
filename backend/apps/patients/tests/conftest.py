@@ -12,6 +12,8 @@ ADA = {
     "date_of_birth": "1990-04-12",
     "sex": "female",
     "phone": "0803 123 4567",
+    # A new patient needs the hospital's own number.
+    "hospital_number": "T-001",
 }
 
 

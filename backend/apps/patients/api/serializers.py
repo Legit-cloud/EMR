@@ -71,6 +71,10 @@ class PatientSerializer(serializers.ModelSerializer):
 
     def validate_hospital_number(self, value):
         value = clean_hospital_number(value)
+        if not value and self.instance is not None and self.instance.hospital_number:
+            raise serializers.ValidationError(
+                "A patient's number cannot be removed once it is set."
+            )
         if value:
             others = Patient.objects.filter(hospital_number=value, record_state=RecordState.ACTIVE)
             if self.instance is not None:
@@ -108,6 +112,26 @@ class PatientRegistrationSerializer(PatientSerializer):
 
     class Meta(PatientSerializer.Meta):
         fields = [*PatientSerializer.Meta.fields, "allergies"]
+        # The hospital number is the patient's number on every screen, so a new patient needs one:
+        # the number from the paper book, or the next one the system suggests.
+        extra_kwargs = {
+            "hospital_number": {
+                "required": True,
+                "allow_blank": False,
+                "error_messages": {
+                    "blank": "Enter the patient's number from the book, or use the next number.",
+                    "required": "Enter the patient's number from the book, or use the next number.",
+                },
+            }
+        }
+
+    def validate_hospital_number(self, value):
+        value = super().validate_hospital_number(value)
+        if not value:
+            raise serializers.ValidationError(
+                "Enter the patient's number from the book, or use the next number."
+            )
+        return value
 
 
 class AllergyChipSerializer(serializers.Serializer):
@@ -135,6 +159,10 @@ class PatientListSerializer(PatientSerializer):
     @extend_schema_field(serializers.DateTimeField(allow_null=True))
     def get_last_visit(self, patient):
         return self.context.get("last_visits", {}).get(patient.pk)
+
+
+class NextNumberSerializer(serializers.Serializer):
+    number = serializers.CharField(read_only=True)
 
 
 class DuplicateCheckSerializer(serializers.Serializer):

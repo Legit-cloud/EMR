@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { Schemas } from "@/lib/api";
 import { ageLabel, formatDate, humanise } from "@/lib/format";
+import { patientNumber } from "@/lib/patient-number";
 import { PATIENT_STATUS } from "@/lib/status-map";
 
 import { AllergyPills } from "./allergy-pills";
@@ -40,9 +41,9 @@ export function PatientBanner({ patient, allergies, notice }: Props) {
           </div>
         </div>
         <dl className="text-small flex items-center gap-2">
-          <dt className="text-label-caps text-ink-500 uppercase">MRN</dt>
+          <dt className="text-label-caps text-ink-500 uppercase">Patient no.</dt>
           <dd className="text-ink-900 font-mono" data-testid="mrn">
-            {patient.mrn}
+            {patientNumber(patient)}
           </dd>
         </dl>
         <HospitalNumber patient={patient} />

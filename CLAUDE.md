@@ -167,6 +167,8 @@ Super admin (platform), Tenant admin, Clinical director, Doctor, Nurse, Pharmaci
 
 **HMO and NHIS cover** (decided 2026-12-03, ADR 0028): a patient's HMO or NHIS membership is taken at registration. Each payer lists the steps it wants approved (consultation, test, scan, drugs, admission, and for NHIS a referral); staff record the payer's code, and the step is held without it. A billing officer, the tenant admin or the clinical director may override with a reason (the patient pays); a doctor or nurse may start in an emergency (the code follows). Both are audited.
 
+**Patient number** (decided 2026-12-17, ADR 0031): the hospital's own number is the number people see for a patient. The front desk must enter it when registering: the number from the patient's book, or the next one the system suggests in the hospital's own format. The generated MRN stays underneath as the system's identifier and is never supplied or changed.
+
 **Tenant admin oversight** (decided 2026-10-19, widened 2026-10-21): the tenant admin views everything in the tenant, read-only (patients, appointments and queue, billing and ledger, formulary and stock, audit log, break-glass reviews, and clinical content: encounters, vitals, diagnoses, notes, allergies, attachments, prescriptions). It cannot create, change or remove clinical records, and cannot break glass. See `docs/adr/0010-tenant-admin-oversight-and-patient-break-glass.md`.
 
 ## 8. Quality bar and definition of done

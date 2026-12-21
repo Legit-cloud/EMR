@@ -7,6 +7,10 @@ from apps.core.api.serializers import CleanModelSerializer, HideBillingFieldsMix
 from ..models import DiagnosticOrder, DiagnosticResult, Flag, Investigation, Priority
 
 
+class StarterTestsLoadedSerializer(serializers.Serializer):
+    added = serializers.IntegerField()
+
+
 class InvestigationSerializer(HideBillingFieldsMixin, CleanModelSerializer):
     billing_fields = ("price_minor", "currency")
 

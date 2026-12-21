@@ -165,6 +165,16 @@ export function useSaveInvestigation(id?: string) {
   });
 }
 
+/** Add the built-in tests and scans the facility does not have yet (unpriced, switched off). */
+export function useLoadStarterTests() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: () => unwrap(api.POST("/api/diagnostics/investigations/load-starter/")),
+    onSettled: () => refresh(),
+    meta: quiet,
+  });
+}
+
 export const refusalMessage = (failure: unknown) => apiError(failure).message;
 
 /** What a person can do with an order, from its state and their roles. The server decides. */

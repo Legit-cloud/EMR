@@ -2,9 +2,11 @@
 
 import { useState, type FormEvent } from "react";
 
+import { TermPicker } from "@/components/terms/term-picker";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { Modal, ModalFooter } from "@/components/ui/modal";
+import { appendSentence, type TermCategory } from "@/lib/terms";
 
 type Props = {
   open: boolean;
@@ -17,6 +19,8 @@ type Props = {
   confirmLabel?: string;
   /** The field's label; defaults to "Reason". */
   reasonLabel?: string;
+  /** A vocabulary of ready reasons to pick from, such as the reasons for cancelling. */
+  suggestions?: TermCategory;
 };
 
 const FORM_ID = "reason-form";
@@ -30,6 +34,7 @@ export function ReasonModal({
   onConfirm,
   confirmLabel = "Mark as entered in error",
   reasonLabel = "Reason",
+  suggestions,
 }: Props) {
   const [reason, setReason] = useState("");
   const [empty, setEmpty] = useState(false);
@@ -84,6 +89,16 @@ export function ReasonModal({
           }}
           error={empty ? "Give a reason." : undefined}
         />
+        {suggestions && (
+          <TermPicker
+            category={suggestions}
+            label="Ready-made reasons"
+            onPick={(term) => {
+              setReason((current) => appendSentence(current, term));
+              setEmpty(false);
+            }}
+          />
+        )}
       </form>
     </Modal>
   );

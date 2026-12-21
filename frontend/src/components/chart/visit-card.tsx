@@ -4,6 +4,7 @@ import { Play, Stop } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
+import { TermPicker } from "@/components/terms/term-picker";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -14,6 +15,7 @@ import { useToast } from "@/components/ui/toast";
 import { api, apiError, type Schemas, unwrap } from "@/lib/api";
 import { useOpenEncounter, useRefreshChart } from "@/lib/chart-queries";
 import { formatDateTime, humanise } from "@/lib/format";
+import { appendSentence } from "@/lib/terms";
 
 const CLASSES: { value: Schemas["EncounterClassEnum"]; label: string }[] = [
   { value: "outpatient", label: "Outpatient" },
@@ -224,6 +226,11 @@ function StartVisitModal({
           showCount
           value={reason}
           onChange={(e) => setReason(e.target.value)}
+        />
+        <TermPicker
+          category="visit_reason"
+          label="Reasons for a visit"
+          onPick={(term) => setReason((current) => appendSentence(current, term).slice(0, 500))}
         />
       </form>
     </Modal>

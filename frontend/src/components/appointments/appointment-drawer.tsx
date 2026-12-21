@@ -14,6 +14,7 @@ import { useState } from "react";
 
 import { AllergyPills } from "@/components/chart/allergy-pills";
 import { ReasonModal } from "@/components/chart/reason-modal";
+import { TermPicker } from "@/components/terms/term-picker";
 import { Avatar } from "@/components/ui/avatar";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,7 @@ import { useAllergies, useInvoices, usePatient, useVisitRecords } from "@/lib/ch
 import { ageLabel, formatDate, formatMoney, humanise } from "@/lib/format";
 import { usePermissions } from "@/lib/permissions";
 import { APPOINTMENT_STATUS, PAYMENT_STATUS } from "@/lib/status-map";
+import { appendSentence } from "@/lib/terms";
 
 /** The time added by "Extend time". */
 const EXTEND_MINUTES = 15;
@@ -309,6 +311,11 @@ function VisitSection({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
+            <TermPicker
+              category="visit_reason"
+              label="Reasons for a visit"
+              onPick={(term) => setReason((current) => appendSentence(current, term).slice(0, 500))}
+            />
             <div className="flex gap-2">
               <Button loading={saveReason.isPending} onClick={() => saveReason.mutate(reason)}>
                 Save
@@ -418,6 +425,7 @@ function VisitSection({
       <ReasonModal
         open={cancelling}
         onOpenChange={setCancelling}
+        suggestions="cancel_reason"
         title="Cancel this appointment"
         explanation="The patient is not told automatically. The reason stays with the appointment."
         reasonLabel="Reason for cancelling"

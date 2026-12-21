@@ -4,6 +4,7 @@ import { Plus, Trash } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
+import { TermPicker } from "@/components/terms/term-picker";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -17,6 +18,7 @@ import { api, apiError, fieldErrors, type Schemas, unwrap } from "@/lib/api";
 import { useAllergies, useRefreshChart } from "@/lib/chart-queries";
 import { ALLERGY_CATEGORIES, ALLERGY_SEVERITIES } from "@/lib/patient-form";
 import { ALLERGY_SEVERITY } from "@/lib/status-map";
+import { appendTerm } from "@/lib/terms";
 
 import { QueryState } from "./query-state";
 import { ReasonModal } from "./reason-modal";
@@ -208,6 +210,9 @@ function AddAllergyModal({
             onChange={(e) => setSubstance(e.target.value)}
             error={submitted && !substance.trim() ? "Name the substance." : undefined}
           />
+          <div className="sm:col-span-2">
+            <TermPicker category="allergen" label="Allergens" onPick={setSubstance} />
+          </div>
           <Select
             label="Category"
             value={category}
@@ -222,6 +227,13 @@ function AddAllergyModal({
             onChange={(e) => setReaction(e.target.value)}
             error={submitted && !reaction.trim() ? "Describe the reaction." : undefined}
           />
+          <div className="sm:col-span-2">
+            <TermPicker
+              category="reaction"
+              label="Allergic reactions"
+              onPick={(term) => setReaction((current) => appendTerm(current, term))}
+            />
+          </div>
           <Select
             label="Severity"
             value={severity}

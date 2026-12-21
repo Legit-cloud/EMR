@@ -4,6 +4,7 @@ import { CalendarPlus, Clock, UserCircle } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
+import { TermPicker } from "@/components/terms/term-picker";
 import { Avatar } from "@/components/ui/avatar";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,8 @@ import {
 } from "@/lib/appointments";
 import { addDays, clock, instantAt, SNAP_MINUTES } from "@/lib/calendar";
 import { lagosToday } from "@/lib/format";
+import { patientNumber } from "@/lib/patient-number";
+import { appendSentence } from "@/lib/terms";
 import { useDebounced } from "@/lib/use-debounced";
 
 const STEPS = [
@@ -44,7 +47,10 @@ type Props = {
   initial: BookingStart;
 };
 
-type Chosen = Pick<Schemas["PatientList"], "id" | "first_name" | "last_name" | "mrn">;
+type Chosen = Pick<
+  Schemas["PatientList"],
+  "id" | "first_name" | "last_name" | "mrn" | "hospital_number"
+>;
 
 /** "09:15" typed into a time field to minutes after midnight, or null. */
 export function parseTime(value: string): number | null {
@@ -153,7 +159,7 @@ function Wizard({ onOpenChange, physicians, initial }: Props) {
   const patientOptions = [
     ...(patient ? [patient] : []),
     ...(matches.data ?? []).filter((p) => p.id !== patient?.id),
-  ].map((p) => ({ value: p.id, label: `${p.first_name} ${p.last_name} · ${p.mrn}` }));
+  ].map((p) => ({ value: p.id, label: `${p.first_name} ${p.last_name} · ${patientNumber(p)}` }));
 
   return (
     <Modal
@@ -266,6 +272,11 @@ function Wizard({ onOpenChange, physicians, initial }: Props) {
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
+            <TermPicker
+              category="visit_reason"
+              label="Reasons for a visit"
+              onPick={(term) => setReason((current) => appendSentence(current, term).slice(0, 500))}
+            />
           </fieldset>
         )}
 
@@ -274,7 +285,7 @@ function Wizard({ onOpenChange, physicians, initial }: Props) {
             <legend className="sr-only">The patient</legend>
             <Combobox
               label="Find patient"
-              placeholder="Name or MRN"
+              placeholder="Name or patient number"
               options={patientOptions}
               value={patient?.id ?? null}
               onValueChange={(id) => {
@@ -293,7 +304,7 @@ function Wizard({ onOpenChange, physicians, initial }: Props) {
                   <p className="text-body text-ink-900 font-semibold">
                     {patient.first_name} {patient.last_name}
                   </p>
-                  <p className="text-small text-ink-600 font-mono">{patient.mrn}</p>
+                  <p className="text-small text-ink-600 font-mono">{patientNumber(patient)}</p>
                 </div>
               </div>
             )}

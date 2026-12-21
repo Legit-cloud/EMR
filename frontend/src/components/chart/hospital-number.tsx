@@ -20,15 +20,9 @@ export function HospitalNumber({ patient }: { patient: Schemas["Patient"] }) {
   if (!patient.hospital_number && !canEdit) return null;
   return (
     <div className="text-small flex items-center gap-2">
-      {patient.hospital_number && (
-        <dl className="flex items-center gap-2">
-          <dt className="text-label-caps text-ink-500 uppercase">Hospital no.</dt>
-          <dd className="text-ink-900 font-mono">{patient.hospital_number}</dd>
-        </dl>
-      )}
       {canEdit && (
         <Button variant="ghost" onClick={() => setOpen(true)}>
-          {patient.hospital_number ? "Change" : "Add hospital number"}
+          {patient.hospital_number ? "Change number" : "Add patient number"}
         </Button>
       )}
       {open && <EditDialog patient={patient} onClose={() => setOpen(false)} />}

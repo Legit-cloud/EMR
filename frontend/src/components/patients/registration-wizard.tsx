@@ -42,6 +42,7 @@ import {
   STEP_FIELDS,
   toRegistrationBody,
 } from "@/lib/patient-form";
+import { patientNumber } from "@/lib/patient-number";
 import { useDebounced } from "@/lib/use-debounced";
 
 export type DuplicateMatch = Schemas["DuplicateMatch"];
@@ -75,6 +76,7 @@ export function RegistrationWizard({ open, onOpenChange, canRecordAllergies }: P
   const toast = useToast();
   const [step, setStep] = useState(0);
   const [held, setHeld] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const form = useForm<RegistrationValues>({
@@ -82,7 +84,7 @@ export function RegistrationWizard({ open, onOpenChange, canRecordAllergies }: P
     defaultValues: EMPTY_REGISTRATION,
     mode: "onTouched",
   });
-  const { register, control, trigger, handleSubmit, setError, reset, formState } = form;
+  const { register, control, trigger, handleSubmit, setError, setValue, reset, formState } = form;
   const values = useWatch({ control }) as RegistrationValues;
   const allergies = useFieldArray({ control, name: "allergies" });
 
@@ -121,6 +123,18 @@ export function RegistrationWizard({ open, onOpenChange, canRecordAllergies }: P
     if (await trigger([...STEP_FIELDS[step]])) setStep(step + 1);
   }
 
+  async function fillNextNumber() {
+    setSuggesting(true);
+    try {
+      const { number } = await unwrap(api.GET("/api/patients/patients/next-number/"));
+      setValue("hospital_number", number, { shouldDirty: true, shouldValidate: true });
+    } catch {
+      setError("hospital_number", { message: "Could not get the next number. Type one instead." });
+    } finally {
+      setSuggesting(false);
+    }
+  }
+
   async function submit(data: RegistrationValues) {
     setFormError(null);
     try {
@@ -131,7 +145,7 @@ export function RegistrationWizard({ open, onOpenChange, canRecordAllergies }: P
       }
       toast({
         title: "Patient registered",
-        description: `${result.patient.first_name} ${result.patient.last_name}, MRN ${result.patient.mrn}`,
+        description: `${result.patient.first_name} ${result.patient.last_name}, no. ${patientNumber(result.patient)}`,
         tone: "success",
       });
       if (data.cover.kind === "insurer") {
@@ -270,14 +284,27 @@ export function RegistrationWizard({ open, onOpenChange, canRecordAllergies }: P
                   error={formState.errors.national_id?.message}
                 />
               </div>
-              <Input
-                label="Hospital number"
-                optional
-                autoComplete="off"
-                hint="The number your hospital already uses for this patient."
-                {...register("hospital_number")}
-                error={formState.errors.hospital_number?.message}
-              />
+              <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <Input
+                    label="Patient number"
+                    autoComplete="off"
+                    className="font-mono"
+                    hint="Type the number from the patient's book, or use the next number for a new patient."
+                    {...register("hospital_number")}
+                    error={formState.errors.hospital_number?.message}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-6"
+                  loading={suggesting}
+                  onClick={() => void fillNextNumber()}
+                >
+                  Use next number
+                </Button>
+              </div>
               <Controller
                 control={control}
                 name="sex"

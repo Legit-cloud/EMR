@@ -252,6 +252,14 @@ def load_starter_terms() -> int:
 
 
 def ensure_starter_terms() -> None:
-    """A tenant with no terms at all gets the built-in list the first time it is read."""
-    if not ClinicalTerm.objects.exists():
-        load_starter_terms()
+    """A category with no terms at all gets its built-in list the first time it is read.
+
+    That also gives a hospital that already uses the vocabulary the categories added later. A
+    category an administrator has switched off term by term still has its rows, so it is left
+    alone.
+    """
+    present = set(ClinicalTerm.objects.values_list("category", flat=True).distinct())
+    for category, terms in starter_terms().items():
+        if category not in present:
+            for term in terms:
+                ClinicalTerm.objects.get_or_create(category=category, term=term)
