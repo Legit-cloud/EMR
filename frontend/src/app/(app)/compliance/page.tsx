@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 
 import {
@@ -64,9 +63,6 @@ export default function CompliancePage() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Break-glass review</h1>
-        <Link href="/audit" className="text-teal-800 underline">
-          Audit log
-        </Link>
       </div>
       <div className="max-w-xs">
         <Select

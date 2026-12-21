@@ -65,7 +65,7 @@ test.describe("HR", () => {
 test.describe("compliance officer", () => {
   test.use({ storageState: authFile("compliance") });
 
-  test("reviews a break-glass access and finds it in the audit log", async ({ page }) => {
+  test("reviews a break-glass access", async ({ page }) => {
     await page.goto("/compliance");
     const grant = page
       .getByTestId("grant")
@@ -81,14 +81,6 @@ test.describe("compliance officer", () => {
     await expect(
       page.getByTestId("grant").filter({ hasText: "Patient was not in the emergency department" }),
     ).toBeVisible();
-
-    await page.goto("/compliance/audit");
-    await expect(page).toHaveURL(/\/admin\/audit/);
-    await page
-      .getByLabel(/Search the audit log/)
-      .fill("Patient was not in the emergency department");
-    const entries = page.getByRole("table", { name: "Entries" });
-    await expect(entries.getByRole("row").nth(1)).toContainText("Break-glass review");
   });
 
   test("cannot manage users", async ({ page }) => {

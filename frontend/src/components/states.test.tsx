@@ -6,7 +6,6 @@ import type { ComponentType } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import AccountingPage from "@/app/(app)/accounting/page";
-import AuditPage from "@/app/(app)/audit/page";
 import BillingPage from "@/app/(app)/billing/page";
 import InventoryPage from "@/app/(app)/inventory/page";
 import LeavePage from "@/app/(app)/leave/page";
@@ -68,13 +67,6 @@ const CASES: Case[] = [
     url: "*/api/staff/profiles/",
     caption: "Doctors",
     refuseUrl: "*/api/staff/profiles/summary/",
-  },
-  {
-    name: "audit log",
-    Page: AuditPage,
-    who: "bisi.finance",
-    url: "*/api/audit/entries/",
-    caption: "Entries",
   },
   {
     name: "data requests",

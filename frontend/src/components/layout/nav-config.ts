@@ -18,7 +18,6 @@ import {
   Files,
   Flask,
   CalendarBlank,
-  ClipboardText,
   type Icon,
   IdentificationCard,
   ListNumbers,
@@ -235,12 +234,6 @@ export const NAV: NavGroup[] = [
         href: "/compliance",
         icon: ShieldWarning,
         roles: ["compliance_officer", "tenant_admin"],
-      },
-      {
-        label: "Audit log",
-        href: "/audit",
-        icon: ClipboardText,
-        roles: ["compliance_officer", "tenant_admin", "clinical_director"],
       },
       {
         label: "Data requests",

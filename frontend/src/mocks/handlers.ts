@@ -2,7 +2,6 @@ import type { HttpHandler } from "msw";
 
 import { accountingHandlers } from "./accounting";
 import { appointmentHandlers } from "./appointments";
-import { auditHandlers } from "./audit";
 import { authHandlers } from "./auth";
 import { billingHandlers } from "./billing";
 import { chartHandlers } from "./chart";
@@ -34,7 +33,6 @@ import { termHandlers } from "./terms";
 export const handlers: HttpHandler[] = [
   ...accountingHandlers,
   ...appointmentHandlers,
-  ...auditHandlers,
   ...authHandlers,
   ...billingHandlers,
   ...claimHandlers,
