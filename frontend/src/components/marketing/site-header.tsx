@@ -9,6 +9,7 @@ const NAV_LINK =
 
 const LINKS = [
   { label: "Features", href: "/#features" },
+  { label: "HMO and NHIS", href: "/#cover" },
   { label: "How it works", href: "/#how" },
   { label: "FAQ", href: "/#faq" },
 ];
