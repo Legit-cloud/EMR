@@ -6,19 +6,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { Reveal } from "./motion";
-import { CareScene } from "./people";
-
-/**
- * A licensed photograph for the hero, such as a clinician greeting a patient. Put the file in
- * `frontend/public` and set this to its path, for example "/hero.jpg". While it is null the hero
- * shows the brand gradient. Do not use stock photography without a licence.
- */
-const HERO_PHOTO: string | null = null;
+import { Photo, PHOTOS } from "./photos";
 
 const HERO_PILL =
   "rounded-pill inline-flex h-12 items-center gap-3 pr-1.5 pl-5 text-body font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-surface";
 
-/** The hero picture: the care team, with a few cards from the product floating over it. */
+/** The hero picture: a photograph, with a few cards from the product floating over it. */
 function HeroVisual() {
   const still = useReducedMotion();
   return (
@@ -26,13 +19,17 @@ function HeroVisual() {
       initial={still ? false : { opacity: 0, y: 32 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.7, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-      className="border-surface/25 bg-surface/10 relative isolate h-[440px] w-full max-w-[480px] min-w-0 overflow-hidden rounded-[24px] border sm:h-[470px]"
+      className="shadow-modal relative isolate h-[420px] w-full max-w-[540px] min-w-0 overflow-hidden rounded-[24px] sm:h-[460px]"
     >
+      <Photo
+        photo={PHOTOS.hero}
+        eager
+        className="absolute inset-0 -z-10 size-full object-cover object-[42%_center]"
+      />
       <div
         aria-hidden
-        className="bg-surface/15 absolute top-24 left-1/2 -z-10 size-[320px] -translate-x-1/2 rounded-full"
+        className="absolute inset-0 -z-10 bg-linear-to-t from-blue-700/55 via-transparent to-transparent"
       />
-      <CareScene className="absolute bottom-0 left-1/2 h-auto w-[118%] max-w-none -translate-x-1/2" />
 
       <motion.div
         animate={still ? undefined : { y: [0, -6, 0] }}
@@ -54,7 +51,7 @@ function HeroVisual() {
         aria-hidden
         animate={still ? undefined : { y: [0, 6, 0] }}
         transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-        className="bg-surface shadow-pop rounded-control absolute top-[96px] right-4 flex items-center gap-2 px-3 py-2"
+        className="bg-surface shadow-pop rounded-control absolute right-4 bottom-4 flex items-center gap-2 px-3 py-2"
       >
         <CheckCircle size={20} weight="fill" className="text-green" />
         <span className="text-small text-ink-900 font-semibold">Invoice updated automatically</span>
@@ -68,31 +65,16 @@ export function Hero() {
   return (
     <section className="mx-auto w-full max-w-[1280px] px-4 pt-4">
       <div className="rounded-[28px] relative isolate overflow-hidden bg-linear-to-br from-blue-600 to-blue-700 text-surface">
-        {HERO_PHOTO ? (
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={HERO_PHOTO}
-              alt=""
-              className="absolute inset-0 -z-20 size-full object-cover"
-            />
-            <div
-              aria-hidden
-              className="absolute inset-0 -z-10 bg-linear-to-r from-blue-700/95 via-blue-700/70 to-transparent"
-            />
-          </>
-        ) : (
-          <>
-            <div
-              aria-hidden
-              className="bg-sky-400/40 absolute -top-32 -right-24 -z-10 size-[420px] rounded-full blur-3xl"
-            />
-            <div
-              aria-hidden
-              className="bg-blue-500/60 absolute -bottom-40 -left-32 -z-10 size-[420px] rounded-full blur-3xl"
-            />
-          </>
-        )}
+        <>
+          <div
+            aria-hidden
+            className="bg-sky-400/40 absolute -top-32 -right-24 -z-10 size-[420px] rounded-full blur-3xl"
+          />
+          <div
+            aria-hidden
+            className="bg-blue-500/60 absolute -bottom-40 -left-32 -z-10 size-[420px] rounded-full blur-3xl"
+          />
+        </>
 
         <div className="grid items-end gap-12 px-6 py-12 sm:px-10 lg:grid-cols-[1.15fr_1fr] lg:px-14 lg:py-20">
           <div className="flex min-w-0 flex-col items-start gap-6 lg:pb-4">

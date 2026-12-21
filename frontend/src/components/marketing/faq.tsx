@@ -9,7 +9,7 @@ import { LinkButton } from "@/components/ui/link-button";
 import { cx } from "@/lib/cx";
 
 import { Reveal } from "./motion";
-import { AvatarStack } from "./people";
+import { AvatarStack } from "./photos";
 
 export const FAQS = [
   {
@@ -121,7 +121,7 @@ export function Faq() {
         <Reveal>
           <aside className="rounded-modal flex h-full flex-col justify-between gap-8 bg-linear-to-br from-blue-600 to-blue-700 p-8 text-surface">
             <div className="flex flex-col gap-4">
-              <AvatarStack names={["nurse", "doctor", "frontDesk", "youngMan"]} size={52} />
+              <AvatarStack names={["nurse", "doctor", "pharmacist", "desk"]} size={52} />
               <h3 className="text-display">Still have questions?</h3>
               <p className="text-body-regular">
                 Tell us about your facility and we will show you how it would run on the system.

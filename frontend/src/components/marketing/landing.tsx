@@ -24,7 +24,7 @@ import { Faq } from "./faq";
 import { Footer } from "./footer";
 import { Hero, StatsBand } from "./hero";
 import { Reveal, Stagger, StaggerItem } from "./motion";
-import { PortraitAvatar, type PortraitName } from "./people";
+import { Photo, PHOTOS } from "./photos";
 import { CONTAINER, SiteHeader } from "./site-header";
 
 type Feature = { icon: Icon; tone: Tone; title: string; body: string };
@@ -95,29 +95,29 @@ const FEATURES: Feature[] = [
   },
 ];
 
-const TEAMS: { role: string; body: string; person: PortraitName }[] = [
+const TEAMS: { role: string; body: string; photo: keyof typeof PHOTOS }[] = [
   {
-    person: "frontDesk",
+    photo: "frontDesk",
     role: "Front desk",
     body: "Register in under a minute, with cover and your own patient number. Check patients in and keep the waiting room moving.",
   },
   {
-    person: "doctor",
+    photo: "doctor",
     role: "Doctors and nurses",
     body: "A live queue, a complete chart and safe prescribing. More time with patients, less with forms.",
   },
   {
-    person: "pharmacist",
+    photo: "pharmacy",
     role: "Pharmacy",
     body: "See what is authorised, what is in stock and what is dispensed, without a phone call.",
   },
   {
-    person: "finance",
+    photo: "finance",
     role: "Billing and finance",
     body: "Invoices that build themselves, claims that are ready to send and accounts that reconcile.",
   },
   {
-    person: "director",
+    photo: "leader",
     role: "Hospital leaders",
     body: "See the whole facility in one view, from beds and queues to billing and the audit trail.",
   },
@@ -281,11 +281,13 @@ export function Landing() {
                 <StaggerItem
                   as="li"
                   key={t.role}
-                  className="bg-surface border-line shadow-card rounded-card border p-6"
+                  className="bg-surface border-line shadow-card rounded-card overflow-hidden border"
                 >
-                  <PortraitAvatar name={t.person} size={64} />
-                  <h3 className="text-card-title mt-4 text-blue-600">{t.role}</h3>
-                  <p className="text-body-regular text-ink-600 mt-2">{t.body}</p>
+                  <Photo photo={PHOTOS[t.photo]} className="aspect-[4/3] w-full object-cover" />
+                  <div className="p-6">
+                    <h3 className="text-card-title text-blue-600">{t.role}</h3>
+                    <p className="text-body-regular text-ink-600 mt-2">{t.body}</p>
+                  </div>
                 </StaggerItem>
               ))}
             </Stagger>

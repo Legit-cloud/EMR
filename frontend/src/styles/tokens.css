@@ -59,14 +59,6 @@
   --chart-lime: #99e76f;
   --chart-sky: #33b1f3;
   --chart-grid: #d5dbe5;
-  /* illustrated people (docs/DESIGN.md Section 5): skin and hair for the flat portraits */
-  --skin-light: #f3cbb1;
-  --skin-tan: #e0a97e;
-  --skin-brown: #b87a52;
-  --skin-deep: #8a5a3c;
-  --hair-black: #2b2420;
-  --hair-brown: #5a3a28;
-  --hair-gray: #cfd4dc;
   /* shape */
   --r-pill: 999px;
   --r-card: 14px;
