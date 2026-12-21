@@ -7,18 +7,26 @@ import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal, ModalFooter } from "@/components/ui/modal";
+import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { apiError, fieldErrors } from "@/lib/api";
-import { useProvision } from "@/lib/platform";
+import { useCountries, useProvision } from "@/lib/platform";
 
 const FORM_ID = "add-hospital-form";
-const EMPTY = { name: "", admin_first_name: "", admin_last_name: "", admin_email: "" };
+const EMPTY = {
+  name: "",
+  admin_first_name: "",
+  admin_last_name: "",
+  admin_email: "",
+  country: "NG",
+};
 
 /** Sets a hospital up by hand (enterprise and custom deals). The administrator is emailed. */
 export function AddHospitalDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter();
   const toast = useToast();
   const provision = useProvision();
+  const countries = useCountries();
   const [form, setForm] = useState(EMPTY);
   const [problem, setProblem] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -73,6 +81,16 @@ export function AddHospitalDialog({ open, onClose }: { open: boolean; onClose: (
       <form id={FORM_ID} noValidate onSubmit={submit} className="flex flex-col gap-4">
         {problem && <Banner tone="danger" live title={problem} />}
         <Input label="Hospital name" value={form.name} onChange={set("name")} error={fields.name} />
+        <Select
+          label="Country"
+          hint="Sets the currency and time zone."
+          value={form.country}
+          onValueChange={(country) => setForm((f) => ({ ...f, country }))}
+          options={(countries.data ?? []).map((c) => ({
+            value: c.code,
+            label: `${c.name} (${c.currency})`,
+          }))}
+        />
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
             label="Administrator's first name"

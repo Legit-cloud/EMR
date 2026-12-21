@@ -1,6 +1,14 @@
 "use client";
 
-import { CaretLeft, Power } from "@phosphor-icons/react";
+import {
+  CalendarCheck,
+  CaretLeft,
+  Clock,
+  CreditCard,
+  Heartbeat,
+  Power,
+  UsersThree,
+} from "@phosphor-icons/react";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 
@@ -8,12 +16,12 @@ import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/input";
-import { KpiBlock } from "@/components/ui/kpi";
 import { Loading } from "@/components/ui/skeleton";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { apiError } from "@/lib/api";
+import { formatMoney } from "@/lib/money";
 import {
   ago,
   formatDate,
@@ -25,8 +33,17 @@ import {
 } from "@/lib/platform";
 
 import { ActivityList } from "./activity";
+import { CountryChip, HealthMeter, Initials, StatTile } from "./parts";
 import { statusOf } from "./status";
+import { SubscriptionDialog } from "./subscription-dialog";
 import { SwitchDialog } from "./switch-dialog";
+
+const SUB_TEXT: Record<string, string> = {
+  trialing: "On trial",
+  active: "Active",
+  past_due: "Past due",
+  cancelled: "Cancelled",
+};
 
 const number = new Intl.NumberFormat("en-NG");
 
@@ -126,6 +143,7 @@ function Notes({ id }: { id: string }) {
 export function HospitalDetail({ id }: { id: string }) {
   const hospital = useHospital(id);
   const [switching, setSwitching] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   if (hospital.isError) {
     return (
@@ -150,15 +168,23 @@ export function HospitalDetail({ id }: { id: string }) {
         Hospitals
       </Link>
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-page-title text-ink-900">{h.name}</h1>
-            <StatusPill status={statusOf(h)} />
+      <div className="rounded-card border-line bg-surface shadow-card flex flex-wrap items-center justify-between gap-4 border p-6">
+        <div className="flex min-w-0 items-center gap-4">
+          <Initials name={h.name} size={56} />
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-page-title text-ink-900">{h.name}</h1>
+              <StatusPill status={statusOf(h)} />
+            </div>
+            <div className="text-body-regular text-ink-600 flex flex-wrap items-center gap-2">
+              <CountryChip code={h.country} name={h.country_name} />
+              <span>
+                {[h.city, h.timezone, `signed up ${formatDate(h.created_at)}`]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </div>
           </div>
-          <p className="text-body-regular text-ink-600">
-            {[h.city, `signed up ${formatDate(h.created_at)}`].filter(Boolean).join(" · ")}
-          </p>
         </div>
         <Button
           variant={h.is_active ? "neutral" : "primary"}
@@ -175,18 +201,65 @@ export function HospitalDetail({ id }: { id: string }) {
         </Banner>
       )}
 
-      <Card>
-        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiBlock label="Staff accounts" value={number.format(h.staff)} />
-          <KpiBlock label="Patients" value={number.format(h.patients)} />
-          <KpiBlock
-            label="Appointments"
-            value={number.format(h.appointments_30d)}
-            caption="Last 30 days"
-          />
-          <KpiBlock label="Last active" value={ago(h.last_active)} />
-        </div>
-      </Card>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile label="Staff accounts" icon={UsersThree} value={number.format(h.staff)} />
+        <StatTile
+          label="Patients"
+          icon={Heartbeat}
+          tone="purple"
+          value={number.format(h.patients)}
+        />
+        <StatTile
+          label="Appointments"
+          icon={CalendarCheck}
+          tone="green"
+          value={number.format(h.appointments_30d)}
+          caption="Last 30 days"
+        />
+        <StatTile label="Last active" icon={Clock} tone="amber" value={ago(h.last_active)} />
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card
+          title="Subscription"
+          action={
+            <Button variant="outline" icon={CreditCard} onClick={() => setEditing(true)}>
+              {h.subscription ? "Change" : "Set a plan"}
+            </Button>
+          }
+        >
+          {h.subscription ? (
+            <dl className="text-body grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+              <dt className="text-ink-500">Plan</dt>
+              <dd className="text-ink-900 font-semibold">{h.subscription.plan_name}</dd>
+              <dt className="text-ink-500">Price</dt>
+              <dd className="text-ink-900 tnum">
+                {formatMoney(h.subscription.monthly_price_minor, h.subscription.currency)} a month
+              </dd>
+              <dt className="text-ink-500">Status</dt>
+              <dd className="text-ink-900">
+                {SUB_TEXT[h.subscription.status] ?? h.subscription.status}
+              </dd>
+              <dt className="text-ink-500">Renews</dt>
+              <dd className="text-ink-900">
+                {h.subscription.renews_on ? formatDate(h.subscription.renews_on) : "No date set"}
+              </dd>
+            </dl>
+          ) : (
+            <p className="text-body-regular text-ink-600">
+              No plan yet, so nothing is being billed.
+            </p>
+          )}
+        </Card>
+        <Card title="Health">
+          <HealthMeter score={h.health} label={h.health_label} />
+          <p className="text-small text-ink-600">
+            Scored out of 100 from how recently people signed in, how many staff there are, how many
+            appointments were booked in 30 days and how far setup has got.
+          </p>
+          <p className="text-display text-ink-900 tnum">{h.health}</p>
+        </Card>
+      </div>
 
       <Tabs
         label="Hospital"
@@ -225,6 +298,7 @@ export function HospitalDetail({ id }: { id: string }) {
       />
 
       <SwitchDialog hospital={switching ? h : null} onClose={() => setSwitching(false)} />
+      <SubscriptionDialog hospital={editing ? h : null} onClose={() => setEditing(false)} />
     </div>
   );
 }

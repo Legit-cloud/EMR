@@ -1,0 +1,33 @@
+# 33. Plans, regions, announcements and health in the platform console
+
+Date: 2026-12-21
+Status: Accepted (prices and per-country data-residency terms are still open decisions)
+
+## Context
+
+ADR 0032 gave the platform team a console for hospitals. Running the platform in several
+countries also needs: where each hospital is, what it pays, a way to tell every hospital
+something, and a view of whether the platform itself is healthy.
+
+## Decision
+
+- **Regions.** A hospital has a country, a time zone and a currency, defaulted from a short list
+  of countries in `apps/platform_admin/countries.py`. The Regions screen counts hospitals,
+  staff, patients and appointments per country. Counts only, as before.
+- **Plans and subscriptions.** The platform team defines plans (code, name, monthly price in
+  integer minor units, ISO currency, included staff) and sets one subscription per hospital
+  (trial, active, past due, cancelled, and a renewal date). **No prices are built in**: pricing is
+  an open decision (CLAUDE.md Section 12, item 8). Revenue is shown per currency and is never
+  added across currencies. Payment itself stays with Paystack (ADR 0023); this records state only.
+- **Health score.** A 0 to 100 score from recent sign-in, staff count, appointments in 30 days
+  and setup progress, labelled healthy, steady, at risk, onboarding or off. It is a prompt to
+  call a customer, not a measure of clinical quality.
+- **Announcements.** A notice (information, maintenance or warning) to every hospital or one
+  country, with an optional end time. Hospital staff see it as a dismissible banner. Text must
+  never contain patient information.
+- **System health.** Checks database, cache and queue, and email delivery, live.
+- **Team.** Lists platform super admins and whether each has set up an authenticator.
+
+Every change is written to the platform audit chain with who did it, as in ADR 0032. Staff
+roles below super admin, feature flags, support tickets and customer data export are not built
+and need their own decisions.

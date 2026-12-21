@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, type Schemas, unwrap } from "@/lib/api";
+import { formatMoney } from "@/lib/money";
 
 export type Hospital = Schemas["Hospital"];
 export type HospitalDetail = Schemas["HospitalDetail"];
@@ -10,6 +11,13 @@ export type Overview = Schemas["Overview"];
 export type PlatformNote = Schemas["Note"];
 export type PlatformAction = Schemas["Activity"];
 export type HospitalFilter = "" | "live" | "setup" | "off";
+export type Plan = Schemas["Plan"];
+export type Region = Schemas["Region"];
+export type Announcement = Schemas["Announcement"];
+export type Renewal = Schemas["Renewal"];
+export type SystemHealth = Schemas["SystemHealth"];
+export type TeamMember = Schemas["TeamMember"];
+export type Country = Schemas["Country"];
 
 const ROOT = ["platform"] as const;
 
@@ -20,13 +28,19 @@ export function useOverview() {
   });
 }
 
-export function useHospitals(filters: { status: HospitalFilter; q: string }) {
+export function useHospitals(filters: { status: HospitalFilter; q: string; country?: string }) {
   return useQuery({
     queryKey: [...ROOT, "hospitals", filters],
     queryFn: () =>
       unwrap(
         api.GET("/api/platform/hospitals/", {
-          params: { query: { ...(filters.status && { status: filters.status }), q: filters.q } },
+          params: {
+            query: {
+              ...(filters.status && { status: filters.status }),
+              ...(filters.country && { country: filters.country }),
+              q: filters.q,
+            },
+          },
         }),
       ),
     placeholderData: (previous) => previous,
@@ -118,10 +132,157 @@ export function useResendInvite(id: string) {
   });
 }
 
+export function useRegions() {
+  return useQuery({
+    queryKey: [...ROOT, "regions"],
+    queryFn: () => unwrap(api.GET("/api/platform/regions/")),
+  });
+}
+
+export function useCountries() {
+  return useQuery({
+    queryKey: [...ROOT, "countries"],
+    queryFn: () => unwrap(api.GET("/api/platform/countries/")),
+    staleTime: Infinity,
+  });
+}
+
+export function usePlans() {
+  return useQuery({
+    queryKey: [...ROOT, "plans"],
+    queryFn: () => unwrap(api.GET("/api/platform/plans/")),
+  });
+}
+
+export function useSavePlan() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id?: string } & Schemas["PlanRequest"]) =>
+      id
+        ? unwrap(
+            api.PATCH("/api/platform/plans/{id}/", {
+              params: { path: { id } },
+              body: {
+                name: body.name,
+                description: body.description,
+                monthly_price_minor: body.monthly_price_minor,
+                included_staff: body.included_staff,
+              },
+            }),
+          )
+        : unwrap(api.POST("/api/platform/plans/", { body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useRetirePlan() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({ id, is_active }: { id: string; is_active: boolean }) =>
+      unwrap(
+        api.PATCH("/api/platform/plans/{id}/", { params: { path: { id } }, body: { is_active } }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+export function useSetSubscription(id: string) {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (body: Schemas["SubscriptionInputRequest"]) =>
+      unwrap(
+        api.PUT("/api/platform/hospitals/{id}/subscription/", {
+          params: { path: { id } },
+          body,
+        }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+export function useRenewals() {
+  return useQuery({
+    queryKey: [...ROOT, "renewals"],
+    queryFn: () => unwrap(api.GET("/api/platform/renewals/")),
+  });
+}
+
+export function useAnnouncements() {
+  return useQuery({
+    queryKey: [...ROOT, "announcements"],
+    queryFn: () => unwrap(api.GET("/api/platform/announcements/")),
+  });
+}
+
+export function usePublishAnnouncement() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (body: Schemas["AnnouncementInputRequest"]) =>
+      unwrap(api.POST("/api/platform/announcements/", { body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useEndAnnouncement() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(api.POST("/api/platform/announcements/{id}/end/", { params: { path: { id } } })),
+    onSuccess: refresh,
+  });
+}
+
+/** The platform's own state; checked again every half minute while the screen is open. */
+export function useHealth() {
+  return useQuery({
+    queryKey: [...ROOT, "health"],
+    queryFn: () => unwrap(api.GET("/api/platform/health/")),
+    refetchInterval: 30_000,
+  });
+}
+
+export function useTeam() {
+  return useQuery({
+    queryKey: [...ROOT, "team"],
+    queryFn: () => unwrap(api.GET("/api/platform/team/")),
+  });
+}
+
+/** The platform's notices for the signed-in person's hospital (used by the staff app). */
+export function useCurrentNotices(enabled = true) {
+  return useQuery({
+    queryKey: ["platform-notices"],
+    queryFn: () => unwrap(api.GET("/api/platform/announcements/current/")),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+}
+
+/** "₦50,000.00 and GH₵900.00": one figure per currency, never added together. */
+export function moneyLines(lines: { currency: string; minor: number }[]): string {
+  return lines.length
+    ? lines.map((l) => formatMoney(l.minor, l.currency)).join(" and ")
+    : "None yet";
+}
+
+export const HEALTH_TEXT: Record<Hospital["health_label"], string> = {
+  healthy: "Healthy",
+  steady: "Steady",
+  at_risk: "At risk",
+  onboarding: "Onboarding",
+  off: "Off",
+};
+
 const DATE = new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "short", year: "numeric" });
 
 export function formatDate(iso: string | null | undefined): string {
   return iso ? DATE.format(new Date(iso)) : "Never";
+}
+
+const SHORT = new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "short" });
+
+export function formatDateShort(iso: string): string {
+  return SHORT.format(new Date(iso));
 }
 
 /** "today", "3 days ago": how long since something happened. */
@@ -137,7 +298,10 @@ export function hospitalsCsv(rows: Hospital[]): string {
   const cell = (v: string | number) => `"${String(v).replaceAll('"', '""')}"`;
   const head = [
     "Hospital",
+    "Country",
     "City",
+    "Plan",
+    "Health",
     "Status",
     "Staff",
     "Patients",
@@ -148,7 +312,10 @@ export function hospitalsCsv(rows: Hospital[]): string {
   const lines = rows.map((h) =>
     [
       h.name,
+      h.country_name,
       h.city,
+      h.plan_name || "No plan",
+      HEALTH_TEXT[h.health_label],
       h.is_active ? h.stage : "switched off",
       h.staff,
       h.patients,

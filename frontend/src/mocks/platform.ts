@@ -3,104 +3,323 @@ import { http, HttpResponse } from "msw";
 import type { Schemas } from "@/lib/api";
 
 /**
- * The platform console API (apps/platform_admin), for tests and mock mode. Synthetic
- * hospitals only. Sign in as owner.platform (authenticator code 123456).
+ * The platform console API (apps/platform_admin), for tests and mock mode. Synthetic hospitals,
+ * plans and prices only. Sign in as owner.platform (authenticator code 123456).
  */
 type Hospital = Schemas["Hospital"];
 type Detail = Schemas["HospitalDetail"];
+type Plan = Schemas["Plan"];
+type Writable<T> = { -readonly [K in keyof T]: T[K] };
 
 const error = (status: number, code: string, message: string) =>
   HttpResponse.json({ error: { code, message, details: {} } }, { status });
 
-const day = (daysAgo: number) =>
-  new Date(Date.UTC(2026, 11, 21) - daysAgo * 86_400_000).toISOString();
+const NOW = Date.UTC(2026, 11, 21, 12);
+const day = (daysAgo: number) => new Date(NOW - daysAgo * 86_400_000).toISOString();
+const date = (daysAhead: number) =>
+  new Date(NOW + daysAhead * 86_400_000).toISOString().slice(0, 10);
 
-function seed(): {
+export const COUNTRIES: Schemas["Country"][] = [
+  { code: "NG", name: "Nigeria", currency: "NGN", timezone: "Africa/Lagos" },
+  { code: "GH", name: "Ghana", currency: "GHS", timezone: "Africa/Accra" },
+  { code: "KE", name: "Kenya", currency: "KES", timezone: "Africa/Nairobi" },
+  { code: "ZA", name: "South Africa", currency: "ZAR", timezone: "Africa/Johannesburg" },
+  { code: "GB", name: "United Kingdom", currency: "GBP", timezone: "Europe/London" },
+];
+
+const PLANS: Plan[] = [
+  {
+    id: "7a1f0000-0000-4000-8000-000000000001",
+    code: "clinic",
+    name: "Clinic",
+    description: "For clinics with up to 10 staff.",
+    monthly_price_minor: 15_000_000,
+    currency: "NGN",
+    included_staff: 10,
+    is_active: true,
+    hospitals: 0,
+  },
+  {
+    id: "7a1f0000-0000-4000-8000-000000000002",
+    code: "hospital",
+    name: "Hospital",
+    description: "Wards, pharmacy and diagnostics.",
+    monthly_price_minor: 60_000_000,
+    currency: "NGN",
+    included_staff: 100,
+    is_active: true,
+    hospitals: 0,
+  },
+  {
+    id: "7a1f0000-0000-4000-8000-000000000003",
+    code: "hospital-gh",
+    name: "Hospital (Ghana)",
+    description: "Priced in cedis.",
+    monthly_price_minor: 450_000,
+    currency: "GHS",
+    included_staff: 100,
+    is_active: true,
+    hospitals: 0,
+  },
+  {
+    id: "7a1f0000-0000-4000-8000-000000000004",
+    code: "clinic-ke",
+    name: "Clinic (Kenya)",
+    description: "Priced in shillings.",
+    monthly_price_minor: 4_500_000,
+    currency: "KES",
+    included_staff: 10,
+    is_active: true,
+    hospitals: 0,
+  },
+];
+
+type Spec = {
+  name: string;
+  city: string;
+  country: string;
+  stage: Hospital["stage"];
+  staff: number;
+  patients: number;
+  visits: number;
+  lastActive: number | null;
+  signedUp: number;
+  plan?: [string, string, number | null];
+  off?: boolean;
+  health: number;
+};
+
+const SPECS: Spec[] = [
+  {
+    name: "Sunrise Clinic",
+    city: "Lagos",
+    country: "NG",
+    stage: "live",
+    staff: 24,
+    patients: 3180,
+    visits: 912,
+    lastActive: 0,
+    signedUp: 80,
+    plan: ["clinic", "active", 12],
+    health: 100,
+  },
+  {
+    name: "Greenfield Hospital",
+    city: "Abuja",
+    country: "NG",
+    stage: "live",
+    staff: 61,
+    patients: 9422,
+    visits: 2310,
+    lastActive: 0,
+    signedUp: 130,
+    plan: ["hospital", "active", 5],
+    health: 100,
+  },
+  {
+    name: "Harbour Medical Centre",
+    city: "Port Harcourt",
+    country: "NG",
+    stage: "live",
+    staff: 38,
+    patients: 4104,
+    visits: 1187,
+    lastActive: 1,
+    signedUp: 70,
+    plan: ["hospital", "past_due", -3],
+    health: 100,
+  },
+  {
+    name: "Cedar Family Practice",
+    city: "Ibadan",
+    country: "NG",
+    stage: "live",
+    staff: 4,
+    patients: 812,
+    visits: 6,
+    lastActive: 41,
+    signedUp: 60,
+    plan: ["clinic", "active", 20],
+    health: 15,
+  },
+  {
+    name: "Korle Bu Specialist",
+    city: "Accra",
+    country: "GH",
+    stage: "live",
+    staff: 33,
+    patients: 5210,
+    visits: 1480,
+    lastActive: 0,
+    signedUp: 55,
+    plan: ["hospital-gh", "active", 8],
+    health: 100,
+  },
+  {
+    name: "Kumasi Women's Centre",
+    city: "Kumasi",
+    country: "GH",
+    stage: "live",
+    staff: 12,
+    patients: 1630,
+    visits: 340,
+    lastActive: 2,
+    signedUp: 40,
+    plan: ["hospital-gh", "trialing", 14],
+    health: 90,
+  },
+  {
+    name: "Westlands Family Clinic",
+    city: "Nairobi",
+    country: "KE",
+    stage: "live",
+    staff: 9,
+    patients: 1190,
+    visits: 205,
+    lastActive: 1,
+    signedUp: 33,
+    plan: ["clinic-ke", "active", 27],
+    health: 85,
+  },
+  {
+    name: "Lakeside Women's Clinic",
+    city: "Enugu",
+    country: "NG",
+    stage: "setting_up",
+    staff: 4,
+    patients: 0,
+    visits: 0,
+    lastActive: 3,
+    signedUp: 12,
+    health: 22,
+  },
+  {
+    name: "Northgate Specialist Hospital",
+    city: "Kano",
+    country: "NG",
+    stage: "setting_up",
+    staff: 7,
+    patients: 41,
+    visits: 12,
+    lastActive: 10,
+    signedUp: 19,
+    health: 37,
+  },
+  {
+    name: "Table Bay Clinic",
+    city: "Cape Town",
+    country: "ZA",
+    stage: "not_started",
+    staff: 1,
+    patients: 0,
+    visits: 0,
+    lastActive: null,
+    signedUp: 1,
+    health: 0,
+  },
+  {
+    name: "Old Mill Diagnostics",
+    city: "Lagos",
+    country: "NG",
+    stage: "live",
+    staff: 14,
+    patients: 1976,
+    visits: 0,
+    lastActive: 21,
+    signedUp: 150,
+    plan: ["clinic", "cancelled", null],
+    off: true,
+    health: 0,
+  },
+];
+
+type State = {
   hospitals: Detail[];
+  plans: Plan[];
   notes: Record<string, Schemas["Note"][]>;
   actions: Schemas["Activity"][];
-} {
-  const make = (
-    n: number,
-    name: string,
-    city: string,
-    stage: Hospital["stage"],
-    o: Partial<Detail> = {},
-  ): Detail => ({
-    id: `5b1f0000-0000-4000-8000-${String(n).padStart(12, "0")}`,
-    name,
-    slug: name.toLowerCase().replaceAll(" ", "-"),
-    city,
-    facility_type: "hospital",
-    is_active: true,
-    stage,
-    created_at: day(60),
-    last_active: day(0),
-    staff: 10,
-    patients: 500,
-    appointments_30d: 120,
-    departments: 4,
-    modules: ["appointments", "billing"],
-    administrators: [
-      {
-        id: `5b1f1111-0000-4000-8000-${String(n).padStart(12, "0")}`,
-        name: "Ada Admin",
-        email: `admin@${name.toLowerCase().replaceAll(" ", "")}.example.test`,
-        is_active: true,
-        last_login: stage === "not_started" ? null : day(1),
-      },
-    ],
-    ...o,
+  notices: Writable<Schemas["Announcement"]>[];
+};
+
+function seed(): State {
+  const plans = PLANS.map((p) => ({ ...p }));
+  const hospitals = SPECS.map((s, i): Detail => {
+    const country = COUNTRIES.find((c) => c.code === s.country)!;
+    const plan = s.plan ? plans.find((p) => p.code === s.plan![0]) : undefined;
+    const label: Hospital["health_label"] = s.off
+      ? "off"
+      : s.stage !== "live"
+        ? "onboarding"
+        : s.health >= 70
+          ? "healthy"
+          : s.health >= 40
+            ? "steady"
+            : "at_risk";
+    const slug = s.name.toLowerCase().replace(/[^a-z]+/g, "");
+    return {
+      id: `5b1f0000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
+      name: s.name,
+      slug,
+      city: s.city,
+      facility_type: "hospital",
+      is_active: !s.off,
+      stage: s.stage,
+      created_at: day(s.signedUp),
+      last_active: s.lastActive === null ? null : day(s.lastActive),
+      staff: s.staff,
+      patients: s.patients,
+      appointments_30d: s.visits,
+      departments: Math.max(1, Math.round(s.staff / 6)),
+      modules: s.stage === "live" ? ["appointments", "billing", "pharmacy"] : ["appointments"],
+      country: s.country,
+      country_name: country.name,
+      timezone: country.timezone,
+      currency: country.currency,
+      plan_name: plan?.name ?? "",
+      subscription_status: s.plan?.[1] ?? "",
+      renews_on: s.plan?.[2] != null ? date(s.plan[2]) : null,
+      health: s.health,
+      health_label: label,
+      administrators: [
+        {
+          id: `5b1f1111-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
+          name: "Ada Admin",
+          email: `admin@${slug}.example.test`,
+          is_active: true,
+          last_login: s.stage === "not_started" ? null : day(s.lastActive ?? 1),
+        },
+      ],
+      subscription: plan
+        ? {
+            plan: plan.id,
+            plan_name: plan.name,
+            status: s.plan![1],
+            started_on: date(-s.signedUp),
+            renews_on: s.plan![2] != null ? date(s.plan![2]) : null,
+            monthly_price_minor: plan.monthly_price_minor,
+            currency: plan.currency,
+          }
+        : null,
+    };
   });
   return {
-    hospitals: [
-      make(1, "Sunrise Clinic", "Lagos", "live", {
-        staff: 24,
-        patients: 3180,
-        appointments_30d: 912,
-      }),
-      make(2, "Greenfield Hospital", "Abuja", "live", {
-        staff: 61,
-        patients: 9422,
-        appointments_30d: 2310,
-        modules: ["appointments", "billing", "pharmacy", "inpatient"],
-      }),
-      make(3, "Harbour Medical Centre", "Port Harcourt", "live", {
-        staff: 38,
-        patients: 4104,
-        appointments_30d: 1187,
-      }),
-      make(4, "Lakeside Womens Clinic", "Enugu", "setting_up", {
-        staff: 4,
-        patients: 0,
-        appointments_30d: 0,
-        created_at: day(12),
-        last_active: day(3),
-      }),
-      make(5, "Northgate Specialist Hospital", "Kano", "setting_up", {
-        staff: 7,
-        patients: 41,
-        appointments_30d: 12,
-        created_at: day(19),
-        last_active: day(10),
-      }),
-      make(6, "Riverbend Health", "Calabar", "not_started", {
-        staff: 1,
-        patients: 0,
-        appointments_30d: 0,
-        created_at: day(1),
-        last_active: null,
-      }),
-      make(7, "Old Mill Diagnostics", "Lagos", "live", {
-        is_active: false,
-        staff: 14,
-        patients: 1976,
-        appointments_30d: 0,
-        last_active: day(21),
-      }),
-    ],
+    hospitals,
+    plans,
     notes: {},
     actions: [],
+    notices: [
+      {
+        id: "9c1f0000-0000-4000-8000-000000000001",
+        title: "Planned maintenance on Sunday",
+        body: "The system will be unavailable from 02:00 to 03:00 WAT while we upgrade.",
+        severity: "maintenance",
+        country: "NG",
+        starts_at: day(1),
+        ends_at: date(3) + "T03:00:00Z",
+        ended_at: null,
+        live: true,
+      },
+    ],
   };
 }
 
@@ -110,12 +329,13 @@ export function resetPlatformMocks(): void {
 }
 export const platformActions = () => state.actions;
 
-const summary = ({ administrators: _a, ...row }: Detail): Hospital => row;
+const summary = ({ administrators: _a, subscription: _s, ...row }: Detail): Hospital => row;
 const find = (id: string) => state.hospitals.find((h) => h.id === id);
 
 function record(
   what: string,
-  hospital: Detail,
+  name: string,
+  objectId: string,
   reason = "",
   details: Record<string, unknown> = {},
 ) {
@@ -124,16 +344,82 @@ function record(
     occurred_at: new Date().toISOString(),
     actor: "owner.platform",
     what,
-    hospital_id: hospital.id,
+    hospital_id: objectId,
     reason,
-    details: { name: hospital.name, ...details },
+    details: { name, ...details },
   });
+}
+
+function plansWithCounts(): Plan[] {
+  return state.plans.map((p) => ({
+    ...p,
+    hospitals: state.hospitals.filter((h) => h.is_active && h.subscription?.plan === p.id).length,
+  }));
+}
+
+function regions(): Schemas["Region"][] {
+  const by = new Map<string, Schemas["Region"]>();
+  for (const h of state.hospitals) {
+    const c =
+      by.get(h.country) ??
+      ({
+        country: h.country,
+        name: h.country_name,
+        currency: h.currency,
+        timezone: h.timezone,
+        hospitals: 0,
+        live: 0,
+        switched_off: 0,
+        staff: 0,
+        patients: 0,
+        appointments_30d: 0,
+      } satisfies Schemas["Region"]);
+    c.hospitals += 1;
+    if (h.is_active && h.stage === "live") c.live += 1;
+    if (!h.is_active) c.switched_off += 1;
+    else {
+      c.staff += h.staff;
+      c.patients += h.patients;
+      c.appointments_30d += h.appointments_30d;
+    }
+    by.set(h.country, c);
+  }
+  return [...by.values()].sort((a, b) => b.hospitals - a.hospitals || a.name.localeCompare(b.name));
+}
+
+function revenue(): Schemas["Revenue"] {
+  const sum = (status: string) => {
+    const lines = new Map<string, number>();
+    for (const h of state.hospitals) {
+      if (h.is_active && h.subscription?.status === status) {
+        lines.set(
+          h.subscription.currency,
+          (lines.get(h.subscription.currency) ?? 0) + h.subscription.monthly_price_minor,
+        );
+      }
+    }
+    return [...lines]
+      .map(([currency, minor]) => ({ currency, minor }))
+      .sort((a, b) => a.currency.localeCompare(b.currency));
+  };
+  const count = (status: string) =>
+    state.hospitals.filter((h) => h.is_active && h.subscription?.status === status).length;
+  return {
+    mrr: sum("active"),
+    past_due_value: sum("past_due"),
+    active: count("active"),
+    trialing: count("trialing"),
+    past_due: count("past_due"),
+    without_plan: state.hospitals.filter((h) => h.is_active && !h.subscription).length,
+  };
 }
 
 export const platformHandlers = [
   http.get("*/api/platform/overview/", () => {
     const on = state.hospitals.filter((h) => h.is_active);
     const count = (stage: Hospital["stage"]) => on.filter((h) => h.stage === stage).length;
+    const monthly = [1, 2, 1, 3, 2, 3];
+    let total = state.hospitals.length - monthly.reduce((a, b) => a + b, 0);
     return HttpResponse.json<Schemas["Overview"]>({
       totals: {
         hospitals: state.hospitals.length,
@@ -144,23 +430,27 @@ export const platformHandlers = [
         patients: on.reduce((n, h) => n + h.patients, 0),
         appointments_30d: on.reduce((n, h) => n + h.appointments_30d, 0),
         pending_signups: 2,
+        countries: new Set(on.map((h) => h.country)).size,
       },
+      revenue: revenue(),
       stages: [
         { stage: "not_started", count: count("not_started") },
         { stage: "setting_up", count: count("setting_up") },
         { stage: "live", count: count("live") },
       ],
-      signups: [
-        { month: "2026-07", count: 1 },
-        { month: "2026-08", count: 2 },
-        { month: "2026-09", count: 1 },
-        { month: "2026-10", count: 3 },
-        { month: "2026-11", count: 2 },
-        { month: "2026-12", count: 3 },
-      ],
+      growth: ["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"].map((month, i) => {
+        total += monthly[i];
+        return { month, new: monthly[i], total };
+      }),
       needs_attention: on
-        .filter((h) => h.stage === "setting_up" && h.name.startsWith("Northgate"))
+        .filter(
+          (h) =>
+            h.stage === "setting_up" &&
+            h.last_active &&
+            Date.parse(h.last_active) < NOW - 5 * 86_400_000,
+        )
         .map(summary),
+      at_risk: on.filter((h) => h.health_label === "at_risk").map(summary),
       pending_signups: [
         {
           organisation_name: "Unity Maternity Home",
@@ -177,17 +467,21 @@ export const platformHandlers = [
           code_expired: true,
         },
       ],
+      regions: regions().slice(0, 6),
     });
   }),
 
   http.get("*/api/platform/hospitals/", ({ request }) => {
     const url = new URL(request.url);
     const status = url.searchParams.get("status");
+    const country = url.searchParams.get("country");
     const q = (url.searchParams.get("q") ?? "").toLowerCase();
     const rows = state.hospitals.filter((h) => {
       const bucket = !h.is_active ? "off" : h.stage === "live" ? "live" : "setup";
       return (
-        (!status || bucket === status) && (!q || `${h.name} ${h.city}`.toLowerCase().includes(q))
+        (!status || bucket === status) &&
+        (!country || h.country === country) &&
+        (!q || `${h.name} ${h.city} ${h.country_name}`.toLowerCase().includes(q))
       );
     });
     return HttpResponse.json(rows.map(summary));
@@ -202,11 +496,12 @@ export const platformHandlers = [
     ) {
       return error(400, "platform_error", "That email address already belongs to another account.");
     }
+    const country = COUNTRIES.find((c) => c.code === (body.country ?? "NG")) ?? COUNTRIES[0];
     const n = state.hospitals.length + 1;
     const created: Detail = {
       id: `5b1f0000-0000-4000-8000-${String(n).padStart(12, "0")}`,
       name: body.name,
-      slug: body.name.toLowerCase().replaceAll(" ", "-"),
+      slug: body.name.toLowerCase().replace(/[^a-z]+/g, ""),
       city: "",
       facility_type: "",
       is_active: true,
@@ -218,6 +513,16 @@ export const platformHandlers = [
       appointments_30d: 0,
       departments: 0,
       modules: [],
+      country: country.code,
+      country_name: country.name,
+      timezone: country.timezone,
+      currency: country.currency,
+      plan_name: "",
+      subscription_status: "",
+      renews_on: null,
+      health: 0,
+      health_label: "onboarding",
+      subscription: null,
       administrators: [
         {
           id: crypto.randomUUID(),
@@ -229,7 +534,7 @@ export const platformHandlers = [
       ],
     };
     state.hospitals.unshift(created);
-    record("provision", created);
+    record("organisation.provision", created.name, created.id);
     return HttpResponse.json(created, { status: 201 });
   }),
 
@@ -249,10 +554,36 @@ export const platformHandlers = [
         return error(400, "reason_required", "Say why, in a few words. It is kept on record.");
       }
       hospital.is_active = way === "on";
-      record(`switch_${way}`, hospital, reason.trim());
+      hospital.health_label = hospital.is_active ? "steady" : "off";
+      record(`organisation.switch_${way}`, hospital.name, hospital.id, reason.trim());
       return HttpResponse.json(hospital);
     }),
   ),
+
+  http.put("*/api/platform/hospitals/:id/subscription/", async ({ params, request }) => {
+    const hospital = find(String(params.id));
+    if (!hospital) return error(404, "not_found", "That hospital does not exist.");
+    const body = (await request.json()) as Schemas["SubscriptionInputRequest"];
+    const plan = state.plans.find((p) => p.id === body.plan && p.is_active);
+    if (!plan) return error(400, "platform_error", "Choose a plan that is on sale.");
+    hospital.subscription = {
+      plan: plan.id,
+      plan_name: plan.name,
+      status: body.status,
+      started_on: hospital.subscription?.started_on ?? date(0),
+      renews_on: body.renews_on ?? null,
+      monthly_price_minor: plan.monthly_price_minor,
+      currency: plan.currency,
+    };
+    hospital.plan_name = plan.name;
+    hospital.subscription_status = body.status;
+    hospital.renews_on = body.renews_on ?? null;
+    record("organisation.subscription", hospital.name, hospital.id, "", {
+      plan: plan.name,
+      status: body.status,
+    });
+    return HttpResponse.json(hospital);
+  }),
 
   http.post("*/api/platform/hospitals/:id/administrators/:user/resend-invite/", ({ params }) => {
     const hospital = find(String(params.id));
@@ -260,7 +591,9 @@ export const platformHandlers = [
     if (!hospital || !admin) return error(404, "not_found", "That administrator does not exist.");
     if (admin.last_login)
       return error(400, "platform_error", "This administrator has already signed in.");
-    record("resend_invite", hospital, "", { administrator: admin.email });
+    record("organisation.resend_invite", hospital.name, hospital.id, "", {
+      administrator: admin.email,
+    });
     return new HttpResponse(null, { status: 204 });
   }),
 
@@ -280,9 +613,157 @@ export const platformHandlers = [
       created_at: new Date().toISOString(),
     };
     (state.notes[hospital.id] ??= []).unshift(note);
-    record("note", hospital);
+    record("organisation.note", hospital.name, hospital.id);
     return HttpResponse.json(note, { status: 201 });
   }),
+
+  http.get("*/api/platform/regions/", () => HttpResponse.json(regions())),
+  http.get("*/api/platform/countries/", () => HttpResponse.json(COUNTRIES)),
+
+  http.get("*/api/platform/plans/", () => HttpResponse.json(plansWithCounts())),
+
+  http.post("*/api/platform/plans/", async ({ request }) => {
+    const body = (await request.json()) as Schemas["PlanRequest"];
+    if (state.plans.some((p) => p.code === body.code)) {
+      return error(400, "platform_error", "A plan with that code already exists.");
+    }
+    const plan: Plan = {
+      id: crypto.randomUUID(),
+      code: body.code,
+      name: body.name,
+      description: body.description ?? "",
+      monthly_price_minor: body.monthly_price_minor,
+      currency: body.currency.toUpperCase(),
+      included_staff: body.included_staff ?? null,
+      is_active: true,
+      hospitals: 0,
+    };
+    state.plans.push(plan);
+    record("plan.create", plan.name, plan.id);
+    return HttpResponse.json(plan, { status: 201 });
+  }),
+
+  http.patch("*/api/platform/plans/:id/", async ({ params, request }) => {
+    const plan = state.plans.find((p) => p.id === params.id);
+    if (!plan) return error(404, "not_found", "That plan does not exist.");
+    Object.assign(plan, await request.json());
+    record("plan.update", plan.name, plan.id);
+    return HttpResponse.json(plan);
+  }),
+
+  http.get("*/api/platform/renewals/", () =>
+    HttpResponse.json(
+      state.hospitals
+        .filter(
+          (h) => h.is_active && h.subscription?.renews_on && h.subscription.status !== "cancelled",
+        )
+        .filter(
+          (h) =>
+            Date.parse(h.subscription!.renews_on!) <= NOW + 30 * 86_400_000 &&
+            Date.parse(h.subscription!.renews_on!) >= NOW - 86_400_000,
+        )
+        .map((h) => ({
+          hospital_id: h.id,
+          hospital: h.name,
+          plan_name: h.subscription!.plan_name,
+          status: h.subscription!.status,
+          renews_on: h.subscription!.renews_on!,
+          monthly_price_minor: h.subscription!.monthly_price_minor,
+          currency: h.subscription!.currency,
+        }))
+        .sort((a, b) => a.renews_on.localeCompare(b.renews_on)),
+    ),
+  ),
+
+  http.get("*/api/platform/announcements/current/", () =>
+    HttpResponse.json(
+      state.notices
+        .filter((n) => n.live)
+        .map(({ id, title, body, severity }) => ({ id, title, body, severity })),
+    ),
+  ),
+
+  http.get("*/api/platform/announcements/", () => HttpResponse.json(state.notices)),
+
+  http.post("*/api/platform/announcements/", async ({ request }) => {
+    const body = (await request.json()) as Schemas["AnnouncementInputRequest"];
+    const starts = body.starts_at ?? new Date().toISOString();
+    if (body.ends_at && Date.parse(body.ends_at) <= Date.parse(starts)) {
+      return error(400, "platform_error", "The end must be after the start.");
+    }
+    const notice: Schemas["Announcement"] = {
+      id: crypto.randomUUID(),
+      title: body.title,
+      body: body.body,
+      severity: body.severity ?? "info",
+      country: body.country ?? "",
+      starts_at: starts,
+      ends_at: body.ends_at ?? null,
+      ended_at: null,
+      live: Date.parse(starts) <= Date.now(),
+    };
+    state.notices.unshift(notice);
+    record("announcement.publish", notice.title, notice.id);
+    return HttpResponse.json(notice, { status: 201 });
+  }),
+
+  http.post("*/api/platform/announcements/:id/end/", ({ params }) => {
+    const notice = state.notices.find((n) => n.id === params.id);
+    if (!notice) return error(404, "not_found", "That announcement does not exist.");
+    notice.ended_at = new Date().toISOString();
+    notice.live = false;
+    record("announcement.end", notice.title, notice.id);
+    return HttpResponse.json(notice);
+  }),
+
+  http.get("*/api/platform/health/", () =>
+    HttpResponse.json<Schemas["SystemHealth"]>({
+      status: "degraded",
+      checked_at: new Date().toISOString(),
+      checks: [
+        { name: "Database", status: "ok", detail: "Answering", ms: 4 },
+        { name: "Cache and queue", status: "ok", detail: "Answering", ms: 2 },
+        {
+          name: "Email delivery",
+          status: "degraded",
+          detail: "2 failed, 3 waiting, 148 in the last 24 hours",
+          ms: null,
+        },
+      ],
+    }),
+  ),
+
+  http.get("*/api/platform/team/", () =>
+    HttpResponse.json<Schemas["TeamMember"][]>([
+      {
+        id: "8a5e2f8c-0000-4000-8000-000000000001",
+        name: "Platform Owner",
+        username: "owner.platform",
+        email: "owner@example.test",
+        is_active: true,
+        last_login: day(0),
+        has_authenticator: true,
+      },
+      {
+        id: "8a5e2f8c-0000-4000-8000-000000000002",
+        name: "Support Lead",
+        username: "support.lead",
+        email: "support@example.test",
+        is_active: true,
+        last_login: day(2),
+        has_authenticator: true,
+      },
+      {
+        id: "8a5e2f8c-0000-4000-8000-000000000003",
+        name: "New Engineer",
+        username: "new.engineer",
+        email: "engineer@example.test",
+        is_active: true,
+        last_login: null,
+        has_authenticator: false,
+      },
+    ]),
+  ),
 
   http.get("*/api/platform/activity/", ({ request }) => {
     const hospital = new URL(request.url).searchParams.get("hospital");

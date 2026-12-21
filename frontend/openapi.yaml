@@ -6301,10 +6301,130 @@ paths:
                 items:
                   $ref: '#/components/schemas/Activity'
           description: ''
+  /api/platform/announcements/:
+    get:
+      operationId: platform_announcements_list
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Announcement'
+          description: ''
+    post:
+      operationId: platform_announcements_create
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AnnouncementInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AnnouncementInputRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+          description: ''
+  /api/platform/announcements/{id}/end/:
+    post:
+      operationId: platform_announcements_end_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+          description: ''
+  /api/platform/announcements/current/:
+    get:
+      operationId: platform_announcements_current_list
+      description: 'What a signed-in person at a hospital sees: the platform''s notices
+        for their country.'
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CurrentAnnouncement'
+          description: ''
+  /api/platform/countries/:
+    get:
+      operationId: platform_countries_list
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Country'
+          description: ''
+  /api/platform/health/:
+    get:
+      operationId: platform_health_retrieve
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemHealth'
+          description: ''
   /api/platform/hospitals/:
     get:
       operationId: platform_hospitals_list
       parameters:
+      - in: query
+        name: country
+        schema:
+          type: string
       - in: query
         name: q
         schema:
@@ -6460,6 +6580,40 @@ paths:
               schema:
                 $ref: '#/components/schemas/Note'
           description: ''
+  /api/platform/hospitals/{id}/subscription/:
+    put:
+      operationId: platform_hospitals_subscription_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubscriptionInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SubscriptionInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SubscriptionInputRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HospitalDetail'
+          description: ''
   /api/platform/hospitals/{id}/switch-off/:
     post:
       operationId: platform_hospitals_switch_off_create
@@ -6540,6 +6694,133 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Overview'
+          description: ''
+  /api/platform/plans/:
+    get:
+      operationId: platform_plans_list
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Plan'
+          description: ''
+    post:
+      operationId: platform_plans_create
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PlanRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PlanRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+          description: ''
+  /api/platform/plans/{id}/:
+    patch:
+      operationId: platform_plans_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPlanUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPlanUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPlanUpdateRequest'
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+          description: ''
+  /api/platform/regions/:
+    get:
+      operationId: platform_regions_list
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Region'
+          description: ''
+  /api/platform/renewals/:
+    get:
+      operationId: platform_renewals_list
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Renewal'
+          description: ''
+  /api/platform/team/:
+    get:
+      operationId: platform_team_list
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TeamMember'
           description: ''
   /api/portal/accounts/:
     get:
@@ -8724,6 +9005,96 @@ components:
         * `mild` - Mild
         * `moderate` - Moderate
         * `severe` - Severe
+    Announcement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 120
+        body:
+          type: string
+          maxLength: 600
+        severity:
+          $ref: '#/components/schemas/AnnouncementSeverityEnum'
+        country:
+          type: string
+          maxLength: 2
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+          nullable: true
+        ended_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        live:
+          type: boolean
+          readOnly: true
+      required:
+      - body
+      - ended_at
+      - id
+      - live
+      - starts_at
+      - title
+    AnnouncementInputRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        body:
+          type: string
+          minLength: 1
+          maxLength: 600
+        severity:
+          allOf:
+          - $ref: '#/components/schemas/AnnouncementInputSeverityEnum'
+          default: info
+        country:
+          type: string
+          default: ''
+          maxLength: 2
+        starts_at:
+          type: string
+          format: date-time
+          nullable: true
+        ends_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - body
+      - title
+    AnnouncementInputSeverityEnum:
+      enum:
+      - info
+      - maintenance
+      - warning
+      type: string
+      description: |-
+        * `info` - info
+        * `maintenance` - maintenance
+        * `warning` - warning
+    AnnouncementSeverityEnum:
+      enum:
+      - info
+      - maintenance
+      - warning
+      type: string
+      description: |-
+        * `info` - Information
+        * `maintenance` - Planned maintenance
+        * `warning` - Important
     AnswersRequest:
       type: object
       description: Any subset of the answers, saved as the person moves between steps.
@@ -10050,6 +10421,22 @@ components:
       required:
       - flag
       - reason
+    Country:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        currency:
+          type: string
+        timezone:
+          type: string
+      required:
+      - code
+      - currency
+      - name
+      - timezone
     CoverageRequest:
       type: object
       properties:
@@ -10102,6 +10489,23 @@ components:
           type: string
       required:
       - csrf_token
+    CurrentAnnouncement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        body:
+          type: string
+        severity:
+          type: string
+      required:
+      - body
+      - id
+      - severity
+      - title
     Dashboard:
       type: object
       description: Each card is null when the user's role does not see its data tenant-wide.
@@ -11091,6 +11495,50 @@ components:
       description: |-
         * `daily` - daily
         * `weekly` - weekly
+    Growth:
+      type: object
+      properties:
+        month:
+          type: string
+        new:
+          type: integer
+        total:
+          type: integer
+      required:
+      - month
+      - new
+      - total
+    HealthCheck:
+      type: object
+      properties:
+        name:
+          type: string
+        status:
+          type: string
+        detail:
+          type: string
+        ms:
+          type: integer
+          nullable: true
+      required:
+      - detail
+      - ms
+      - name
+      - status
+    HealthLabelEnum:
+      enum:
+      - healthy
+      - steady
+      - at_risk
+      - onboarding
+      - 'off'
+      type: string
+      description: |-
+        * `healthy` - healthy
+        * `steady` - steady
+        * `at_risk` - at_risk
+        * `onboarding` - onboarding
+        * `off` - off
     Hospital:
       type: object
       properties:
@@ -11128,21 +11576,50 @@ components:
           type: array
           items:
             type: string
+        country:
+          type: string
+        country_name:
+          type: string
+        timezone:
+          type: string
+        currency:
+          type: string
+        plan_name:
+          type: string
+        subscription_status:
+          type: string
+        renews_on:
+          type: string
+          format: date
+          nullable: true
+        health:
+          type: integer
+        health_label:
+          $ref: '#/components/schemas/HealthLabelEnum'
       required:
       - appointments_30d
       - city
+      - country
+      - country_name
       - created_at
+      - currency
       - departments
       - facility_type
+      - health
+      - health_label
       - id
       - is_active
       - last_active
       - modules
       - name
       - patients
+      - plan_name
+      - renews_on
       - slug
       - staff
       - stage
+      - subscription_status
+      - timezone
     HospitalDetail:
       type: object
       properties:
@@ -11180,26 +11657,60 @@ components:
           type: array
           items:
             type: string
+        country:
+          type: string
+        country_name:
+          type: string
+        timezone:
+          type: string
+        currency:
+          type: string
+        plan_name:
+          type: string
+        subscription_status:
+          type: string
+        renews_on:
+          type: string
+          format: date
+          nullable: true
+        health:
+          type: integer
+        health_label:
+          $ref: '#/components/schemas/HealthLabelEnum'
         administrators:
           type: array
           items:
             $ref: '#/components/schemas/Administrator'
+        subscription:
+          allOf:
+          - $ref: '#/components/schemas/Subscription'
+          nullable: true
       required:
       - administrators
       - appointments_30d
       - city
+      - country
+      - country_name
       - created_at
+      - currency
       - departments
       - facility_type
+      - health
+      - health_label
       - id
       - is_active
       - last_active
       - modules
       - name
       - patients
+      - plan_name
+      - renews_on
       - slug
       - staff
       - stage
+      - subscription
+      - subscription_status
+      - timezone
     Icd10Code:
       type: object
       properties:
@@ -12452,6 +12963,16 @@ components:
         * `patient_portal` - patient_portal
         * `inventory` - inventory
         * `hr` - hr
+    Money:
+      type: object
+      properties:
+        currency:
+          type: string
+        minor:
+          type: integer
+      required:
+      - currency
+      - minor
     Movement:
       type: object
       properties:
@@ -12943,15 +13464,21 @@ components:
       properties:
         totals:
           $ref: '#/components/schemas/Totals'
+        revenue:
+          $ref: '#/components/schemas/Revenue'
         stages:
           type: array
           items:
             $ref: '#/components/schemas/StageCount'
-        signups:
+        growth:
           type: array
           items:
-            $ref: '#/components/schemas/SignupMonth'
+            $ref: '#/components/schemas/Growth'
         needs_attention:
+          type: array
+          items:
+            $ref: '#/components/schemas/Hospital'
+        at_risk:
           type: array
           items:
             $ref: '#/components/schemas/Hospital'
@@ -12959,10 +13486,17 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PendingSignup'
+        regions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Region'
       required:
+      - at_risk
+      - growth
       - needs_attention
       - pending_signups
-      - signups
+      - regions
+      - revenue
       - stages
       - totals
     PaginatedAccountList:
@@ -14442,6 +14976,25 @@ components:
           type: string
           minLength: 1
           maxLength: 2
+    PatchedPlanUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type: string
+          maxLength: 300
+        monthly_price_minor:
+          type: integer
+          minimum: 0
+        included_staff:
+          type: integer
+          minimum: 1
+          nullable: true
+        is_active:
+          type: boolean
     PatchedPrescriptionRequest:
       type: object
       properties:
@@ -15328,6 +15881,80 @@ components:
       required:
       - lines
       - vendor
+    Plan:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 40
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          maxLength: 80
+        description:
+          type: string
+          default: ''
+          maxLength: 300
+        monthly_price_minor:
+          type: integer
+          minimum: 0
+        currency:
+          type: string
+          pattern: ^[A-Za-z]{3}$
+        included_staff:
+          type: integer
+          minimum: 1
+          nullable: true
+        is_active:
+          type: boolean
+          readOnly: true
+        hospitals:
+          type: integer
+          readOnly: true
+      required:
+      - code
+      - currency
+      - hospitals
+      - id
+      - is_active
+      - monthly_price_minor
+      - name
+    PlanRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type: string
+          default: ''
+          maxLength: 300
+        monthly_price_minor:
+          type: integer
+          minimum: 0
+        currency:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z]{3}$
+        included_staff:
+          type: integer
+          minimum: 1
+          nullable: true
+      required:
+      - code
+      - currency
+      - monthly_price_minor
+      - name
     PortalAccount:
       type: object
       description: What staff see of a patient's portal access.
@@ -16049,6 +16676,11 @@ components:
           type: string
           minLength: 1
           maxLength: 80
+        country:
+          type: string
+          minLength: 1
+          default: NG
+          maxLength: 2
       required:
       - admin_email
       - admin_first_name
@@ -16248,6 +16880,40 @@ components:
       required:
       - count
       - frequency
+    Region:
+      type: object
+      properties:
+        country:
+          type: string
+        name:
+          type: string
+        currency:
+          type: string
+        timezone:
+          type: string
+        hospitals:
+          type: integer
+        live:
+          type: integer
+        switched_off:
+          type: integer
+        staff:
+          type: integer
+        patients:
+          type: integer
+        appointments_30d:
+          type: integer
+      required:
+      - appointments_30d
+      - country
+      - currency
+      - hospitals
+      - live
+      - name
+      - patients
+      - staff
+      - switched_off
+      - timezone
     RegistrationAllergy:
       type: object
       description: An allergy recorded while registering, saved with the patient in
@@ -16326,6 +16992,33 @@ components:
       required:
       - channels
       - last_reminder_at
+    Renewal:
+      type: object
+      properties:
+        hospital_id:
+          type: string
+          format: uuid
+        hospital:
+          type: string
+        plan_name:
+          type: string
+        status:
+          type: string
+        renews_on:
+          type: string
+          format: date
+        monthly_price_minor:
+          type: integer
+        currency:
+          type: string
+      required:
+      - currency
+      - hospital
+      - hospital_id
+      - monthly_price_minor
+      - plan_name
+      - renews_on
+      - status
     ReplyRequest:
       type: object
       properties:
@@ -16484,6 +17177,32 @@ components:
         * `normal` - Normal
         * `abnormal` - Abnormal
         * `critical` - Critical
+    Revenue:
+      type: object
+      properties:
+        mrr:
+          type: array
+          items:
+            $ref: '#/components/schemas/Money'
+        past_due_value:
+          type: array
+          items:
+            $ref: '#/components/schemas/Money'
+        active:
+          type: integer
+        trialing:
+          type: integer
+        past_due:
+          type: integer
+        without_plan:
+          type: integer
+      required:
+      - active
+      - mrr
+      - past_due
+      - past_due_value
+      - trialing
+      - without_plan
     RevenueCategoryEnum:
       enum:
       - pharmacy
@@ -16715,16 +17434,6 @@ components:
       - signed
       - signing_key_id
       - valid
-    SignupMonth:
-      type: object
-      properties:
-        month:
-          type: string
-        count:
-          type: integer
-      required:
-      - count
-      - month
     SignupRequest:
       type: object
       properties:
@@ -17243,6 +17952,52 @@ components:
           type: string
           default: ''
           maxLength: 64
+    Subscription:
+      type: object
+      properties:
+        plan:
+          type: string
+          format: uuid
+        plan_name:
+          type: string
+        status:
+          type: string
+        started_on:
+          type: string
+          format: date
+        renews_on:
+          type: string
+          format: date
+          nullable: true
+        monthly_price_minor:
+          type: integer
+        currency:
+          type: string
+      required:
+      - currency
+      - monthly_price_minor
+      - plan
+      - plan_name
+      - renews_on
+      - started_on
+      - status
+    SubscriptionInputRequest:
+      type: object
+      properties:
+        plan:
+          type: string
+          format: uuid
+        status:
+          type: string
+          minLength: 1
+          maxLength: 12
+        renews_on:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - plan
+      - status
     Summary:
       type: object
       description: |-
@@ -17275,6 +18030,50 @@ components:
           type: string
           default: ''
           maxLength: 500
+    SystemHealth:
+      type: object
+      properties:
+        status:
+          type: string
+        checked_at:
+          type: string
+          format: date-time
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/HealthCheck'
+      required:
+      - checked_at
+      - checks
+      - status
+    TeamMember:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        username:
+          type: string
+        email:
+          type: string
+        is_active:
+          type: boolean
+        last_login:
+          type: string
+          format: date-time
+          nullable: true
+        has_authenticator:
+          type: boolean
+      required:
+      - email
+      - has_authenticator
+      - id
+      - is_active
+      - last_login
+      - name
+      - username
     Thread:
       type: object
       properties:
@@ -17353,8 +18152,11 @@ components:
           type: integer
         pending_signups:
           type: integer
+        countries:
+          type: integer
       required:
       - appointments_30d
+      - countries
       - hospitals
       - live
       - patients

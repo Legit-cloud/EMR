@@ -11,6 +11,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { PageContainer } from "@/components/layout/page-container";
 import type { Facility } from "@/components/layout/sidebar";
 import { Loading } from "@/components/legacy-ui";
+import { PlatformNotices } from "@/components/platform/notice-banner";
 import { api, setSignedOutHandler } from "@/lib/api";
 import { useOnboarding } from "@/lib/onboarding";
 import { SessionContext } from "@/lib/session";
@@ -147,7 +148,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         }}
         onSignOut={() => signOut()}
       >
-        <PageContainer>{children}</PageContainer>
+        <PageContainer>
+          <PlatformNotices enabled />
+          {children}
+        </PageContainer>
       </AppShell>
       <ApprovalDialog />
       <StepUpDialog />

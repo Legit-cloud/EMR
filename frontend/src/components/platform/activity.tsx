@@ -5,11 +5,16 @@ import { Loading } from "@/components/ui/skeleton";
 import { formatDate, useActivity } from "@/lib/platform";
 
 const WORDS: Record<string, string> = {
-  switch_off: "switched off",
-  switch_on: "switched on",
-  provision: "added",
-  resend_invite: "resent an invitation to",
-  note: "added a note on",
+  "organisation.switch_off": "switched off",
+  "organisation.switch_on": "switched on",
+  "organisation.provision": "added",
+  "organisation.resend_invite": "resent an invitation to",
+  "organisation.note": "added a note on",
+  "organisation.subscription": "changed the subscription of",
+  "plan.create": "created the plan",
+  "plan.update": "changed the plan",
+  "announcement.publish": "published the announcement",
+  "announcement.end": "ended the announcement",
 };
 
 /** Actions taken from the console, newest first, each with who did it and why. */

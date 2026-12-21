@@ -171,6 +171,8 @@ Super admin (platform), Tenant admin, Clinical director, Doctor, Nurse, Pharmaci
 
 **Platform console** (decided 2026-12-21, ADR 0032): the platform team runs customers from `/platform`, which only a super admin (no organisation, authenticator code satisfied, step-up for changes) can open. It shows counts and identities per hospital, never patient records. The team can switch a hospital off or on (a reason is required), add a hospital by hand, resend an administrator's invitation and keep internal notes. Every action is written to the platform audit chain with its reason. The hospital app has no audit screen; recording continues.
 
+**Global platform** (decided 2026-12-21, ADR 0033): each hospital has a country, time zone and currency; the console adds regions, plans and subscriptions (prices are set by the platform team, none built in; revenue is per currency and never summed across currencies), a health score, announcements shown to hospital staff, system health and a team list.
+
 **Tenant admin oversight** (decided 2026-10-19, widened 2026-10-21): the tenant admin views everything in the tenant, read-only (patients, appointments and queue, billing and ledger, formulary and stock, audit log, break-glass reviews, and clinical content: encounters, vitals, diagnoses, notes, allergies, attachments, prescriptions). It cannot create, change or remove clinical records, and cannot break glass. See `docs/adr/0010-tenant-admin-oversight-and-patient-break-glass.md`.
 
 ## 8. Quality bar and definition of done
