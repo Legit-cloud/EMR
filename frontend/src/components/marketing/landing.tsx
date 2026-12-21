@@ -17,17 +17,17 @@ import {
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "framer-motion";
-import Link from "next/link";
 
-import { LogoMark, PRODUCT_NAME } from "@/components/layout/logo";
 import { IconTile } from "@/components/ui/icon-tile";
 import { LinkButton } from "@/components/ui/link-button";
 import { StatusPill } from "@/components/ui/status-pill";
 import { APPOINTMENT_STATUS, type Tone } from "@/lib/status-map";
 
+import { CtaBand } from "./cta-band";
 import { Faq } from "./faq";
 import { Footer } from "./footer";
 import { Reveal, Stagger, StaggerItem } from "./motion";
+import { CONTAINER, SiteHeader } from "./site-header";
 
 type Feature = { icon: Icon; tone: Tone; title: string; body: string };
 
@@ -158,10 +158,6 @@ const SAFEGUARDS: { icon: Icon; title: string; body: string }[] = [
   },
 ];
 
-const CONTAINER = "mx-auto w-full max-w-[1152px] px-6";
-const NAV_LINK =
-  "text-body text-ink-600 hover:text-ink-900 rounded-tag px-2 py-1 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600";
-
 function SectionHeading({
   eyebrow,
   title,
@@ -268,36 +264,7 @@ export function Landing() {
         Skip to content
       </a>
 
-      <header className="bg-surface/90 border-line sticky top-0 z-40 border-b backdrop-blur">
-        <div className={`${CONTAINER} flex h-16 items-center justify-between gap-4`}>
-          <Link href="/" className="flex items-center gap-2" aria-label={`${PRODUCT_NAME} home`}>
-            <LogoMark />
-            <span className="text-page-title text-ink-900">{PRODUCT_NAME}</span>
-          </Link>
-          <nav aria-label="Page sections" className="hidden items-center gap-2 md:flex">
-            <a className={NAV_LINK} href="#features">
-              Features
-            </a>
-            <a className={NAV_LINK} href="#how">
-              How it works
-            </a>
-            <a className={NAV_LINK} href="#security">
-              Security
-            </a>
-            <a className={NAV_LINK} href="#faq">
-              FAQ
-            </a>
-          </nav>
-          <div className="flex items-center gap-2">
-            <LinkButton href="/login" variant="neutral">
-              Sign in
-            </LinkButton>
-            <LinkButton href="/signup" className="hidden sm:inline-flex">
-              Get started
-            </LinkButton>
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main id="main">
         <section
@@ -455,6 +422,11 @@ export function Landing() {
               title="Your patients' trust, protected by design"
               intro="Health data is the most sensitive data you hold. The system treats it that way from the first sign-in."
             />
+            <Reveal>
+              <LinkButton href="/security" variant="outline">
+                Read the full security and data protection details
+              </LinkButton>
+            </Reveal>
             <Stagger as="ul" className="grid gap-8 sm:grid-cols-2">
               {SAFEGUARDS.map((s) => (
                 <StaggerItem as="li" key={s.title} className="flex gap-4">
@@ -473,24 +445,7 @@ export function Landing() {
 
         <Faq />
 
-        <section className={`${CONTAINER} py-16 lg:py-24`}>
-          <Reveal>
-            <div className="rounded-modal flex flex-col items-start gap-6 bg-linear-to-br from-blue-600 to-blue-700 px-8 py-14 md:flex-row md:items-center md:justify-between md:px-14">
-              <div className="max-w-[560px]">
-                <h2 className="text-display text-surface md:text-[36px] md:leading-[44px]">
-                  See what a connected hospital feels like.
-                </h2>
-                <p className="text-body-regular text-surface mt-3">
-                  Open an account for your hospital or clinic, invite your staff and register your
-                  first patient today.
-                </p>
-              </div>
-              <LinkButton href="/signup" variant="neutral">
-                Get started
-              </LinkButton>
-            </div>
-          </Reveal>
-        </section>
+        <CtaBand />
       </main>
 
       <Footer />
