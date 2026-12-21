@@ -12,6 +12,11 @@ class Tenant(TimestampedModel):
     # NULL rather than "" so that many tenants can have no domain under the unique rule.
     domain = models.CharField(max_length=253, unique=True, null=True, blank=True)  # noqa: DJ001
     is_active = models.BooleanField(default=True)
+    # Where the organisation is: ISO country, IANA time zone and ISO currency. They steer
+    # reporting and, later, residency and regional settings.
+    country = models.CharField(max_length=2, default="NG")
+    timezone = models.CharField(max_length=64, default="Africa/Lagos")
+    currency = models.CharField(max_length=3, default="NGN")
 
     class Meta:
         ordering = ["name"]

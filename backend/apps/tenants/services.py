@@ -18,9 +18,17 @@ def _unique_slug(name: str) -> str:
 
 
 @transaction.atomic
-def create_organisation(*, name: str) -> tuple[Tenant, Facility]:
+def create_organisation(
+    *, name: str, country: str = "NG", timezone: str = "Africa/Lagos", currency: str = "NGN"
+) -> tuple[Tenant, Facility]:
     """A new customer with its first facility (named after the organisation until renamed)."""
-    tenant = Tenant.objects.create(name=name.strip(), slug=_unique_slug(name))
+    tenant = Tenant.objects.create(
+        name=name.strip(),
+        slug=_unique_slug(name),
+        country=country,
+        timezone=timezone,
+        currency=currency,
+    )
     with tenant_context(tenant.id):
         facility = Facility.objects.create(name=name.strip(), code="main")
     return tenant, facility

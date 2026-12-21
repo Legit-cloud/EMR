@@ -200,3 +200,22 @@ def tenant_administrators(tenant_id) -> list[dict]:
         }
         for u in rows
     ]
+
+
+def platform_staff() -> list[dict]:
+    """The platform team: super admins, who belong to no organisation."""
+    from .models import User
+
+    rows = User.objects.filter(is_superuser=True, tenant__isnull=True).order_by("date_joined")
+    return [
+        {
+            "id": u.pk,
+            "name": f"{u.first_name} {u.last_name}".strip() or u.username,
+            "username": u.username,
+            "email": u.email,
+            "is_active": u.is_active,
+            "last_login": u.last_login,
+            "has_authenticator": confirmed_device(u) is not None,
+        }
+        for u in rows
+    ]

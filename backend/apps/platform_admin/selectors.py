@@ -1,24 +1,27 @@
 """What the platform console shows. Counts and identities only: never a patient, a chart, an
 invoice or a message. Cross-organisation reads go through each module's selectors."""
 
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import timedelta
 
+from django.db import connection
 from django.utils import timezone
 
 from apps.accounts import selectors as accounts
 from apps.audit import selectors as audit
+from apps.notifications import selectors as notifications
 from apps.onboarding import selectors as onboarding
 from apps.patients import selectors as patients
 from apps.scheduling import selectors as scheduling
 from apps.tenants import selectors as tenants
 
-from .models import SupportNote
+from .countries import COUNTRIES, country_name
+from .models import Announcement, Plan, Subscription, SubscriptionStatus, SupportNote
 
 STALLED_AFTER_DAYS = 5
 
 
-def _stage(row: dict, setup: dict | None, last_login) -> str:
+def _stage(setup: dict | None, last_login) -> str:
     """live (setup finished or set up outside the questions), setting_up, or not_started
     (an administrator who has never signed in)."""
     if last_login is None:
@@ -28,51 +31,108 @@ def _stage(row: dict, setup: dict | None, last_login) -> str:
     return "live"
 
 
+def health_score(row: dict, now) -> int:
+    """0 to 100, from four things anyone can explain to a customer: how recently they were
+    active, how many staff use it, how many appointments they ran, and whether setup finished.
+    A switched-off hospital scores 0."""
+    if not row["is_active"]:
+        return 0
+    last = row["last_active"]
+    days = (now - last).days if last else None
+    recency = (
+        0
+        if days is None
+        else 40
+        if days <= 2
+        else 30
+        if days <= 7
+        else 15
+        if days <= 14
+        else 5
+        if days <= 30
+        else 0
+    )
+    people = 20 if row["staff"] >= 5 else 10 if row["staff"] >= 2 else 0
+    visits = row["appointments_30d"]
+    usage = 25 if visits >= 100 else 15 if visits >= 20 else 8 if visits >= 1 else 0
+    setup = {"live": 15, "setting_up": 7}.get(row["stage"], 0)
+    return recency + people + usage + setup
+
+
+def health_label(row: dict) -> str:
+    """onboarding (not live yet), off, healthy (70+), steady (40 to 69) or at_risk (below 40)."""
+    if not row["is_active"]:
+        return "off"
+    if row["stage"] != "live":
+        return "onboarding"
+    score = row["health"]
+    return "healthy" if score >= 70 else "steady" if score >= 40 else "at_risk"
+
+
+def _subscriptions() -> dict:
+    rows = Subscription.objects.select_related("plan")
+    return {s.tenant_id: s for s in rows}
+
+
 def _rows() -> list[dict]:
-    since = timezone.now() - timedelta(days=30)
+    now = timezone.now()
+    since = now - timedelta(days=30)
     staff = accounts.staff_counts()
     sign_ins = accounts.last_sign_ins()
     patient_n = patients.patient_counts()
     visits = scheduling.appointment_counts(since)
     departments = tenants.department_counts()
     setup = onboarding.setup_status()
+    subs = _subscriptions()
     rows = []
     for org in tenants.organisations():
         tid = org["id"]
         profile = setup.get(tid)
         last = sign_ins.get(tid)
-        rows.append(
-            {
-                **org,
-                "stage": _stage(org, profile, last),
-                "city": (profile or {}).get("city", ""),
-                "facility_type": (profile or {}).get("facility_type", ""),
-                "modules": (profile or {}).get("modules", []),
-                "staff": staff.get(tid, 0),
-                "patients": patient_n.get(tid, 0),
-                "appointments_30d": visits.get(tid, 0),
-                "departments": departments.get(tid, 0),
-                "last_active": last,
-            }
-        )
+        sub = subs.get(tid)
+        row = {
+            **org,
+            "country_name": country_name(org["country"]),
+            "stage": _stage(profile, last),
+            "city": (profile or {}).get("city", ""),
+            "facility_type": (profile or {}).get("facility_type", ""),
+            "modules": (profile or {}).get("modules", []),
+            "staff": staff.get(tid, 0),
+            "patients": patient_n.get(tid, 0),
+            "appointments_30d": visits.get(tid, 0),
+            "departments": departments.get(tid, 0),
+            "last_active": last,
+            "plan_name": sub.plan.name if sub else "",
+            "subscription_status": sub.status if sub else "",
+            "renews_on": sub.renews_on if sub else None,
+            "monthly_price_minor": sub.plan.monthly_price_minor if sub else 0,
+            "plan_currency": sub.plan.currency if sub else "",
+        }
+        row["health"] = health_score(row, now)
+        row["health_label"] = health_label(row)
+        rows.append(row)
     return rows
 
 
-def _status(row: dict) -> str:
-    return (
-        "live"
-        if row["is_active"] and row["stage"] == "live"
-        else ("off" if not row["is_active"] else "setup")
-    )
+def _bucket(row: dict) -> str:
+    if not row["is_active"]:
+        return "off"
+    return "live" if row["stage"] == "live" else "setup"
 
 
-def hospital_list(*, status: str = "", query: str = "") -> list[dict]:
+def hospital_list(*, status: str = "", query: str = "", country: str = "") -> list[dict]:
     rows = _rows()
     if status in {"live", "setup", "off"}:
-        rows = [r for r in rows if _status(r) == status]
+        rows = [r for r in rows if _bucket(r) == status]
+    if country:
+        rows = [r for r in rows if r["country"] == country.upper()]
     q = query.strip().lower()
     if q:
-        rows = [r for r in rows if q in r["name"].lower() or q in r["city"].lower()]
+        rows = [
+            r
+            for r in rows
+            if q in r["name"].lower() or q in r["city"].lower() or q in r["country_name"].lower()
+        ]
     return rows
 
 
@@ -81,6 +141,20 @@ def hospital_detail(tenant_id) -> dict | None:
     if row is None:
         return None
     row["administrators"] = accounts.tenant_administrators(tenant_id)
+    sub = Subscription.objects.select_related("plan").filter(tenant_id=tenant_id).first()
+    row["subscription"] = (
+        {
+            "plan": sub.plan_id,
+            "plan_name": sub.plan.name,
+            "status": sub.status,
+            "started_on": sub.started_on,
+            "renews_on": sub.renews_on,
+            "monthly_price_minor": sub.plan.monthly_price_minor,
+            "currency": sub.plan.currency,
+        }
+        if sub
+        else None
+    )
     return row
 
 
@@ -92,35 +166,64 @@ def activity(tenant_id=None) -> list:
     return audit.platform_actions(tenant_id=tenant_id)
 
 
+# -- the overview ----------------------------------------------------------------------------
+
+
+def _months(now, count=6) -> list:
+    months, cursor = [], now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    for _ in range(count):
+        months.append(cursor)
+        cursor = (cursor - timedelta(days=1)).replace(day=1)
+    return list(reversed(months))
+
+
+def revenue(rows: list[dict] | None = None) -> dict:
+    """Monthly recurring revenue per currency (active subscriptions only; trials do not count),
+    plus the money at risk from past-due accounts. Currencies are never added together."""
+    rows = rows if rows is not None else _rows()
+    mrr, at_risk = defaultdict(int), defaultdict(int)
+    counts = Counter()
+    for r in rows:
+        status = r["subscription_status"]
+        if not status or not r["is_active"]:
+            continue
+        counts[status] += 1
+        if status == SubscriptionStatus.ACTIVE:
+            mrr[r["plan_currency"]] += r["monthly_price_minor"]
+        elif status == SubscriptionStatus.PAST_DUE:
+            at_risk[r["plan_currency"]] += r["monthly_price_minor"]
+    return {
+        "mrr": [{"currency": c, "minor": v} for c, v in sorted(mrr.items())],
+        "past_due_value": [{"currency": c, "minor": v} for c, v in sorted(at_risk.items())],
+        "active": counts[SubscriptionStatus.ACTIVE],
+        "trialing": counts[SubscriptionStatus.TRIALING],
+        "past_due": counts[SubscriptionStatus.PAST_DUE],
+        "without_plan": sum(1 for r in rows if r["is_active"] and not r["subscription_status"]),
+    }
+
+
 def overview() -> dict:
     rows = _rows()
+    now = timezone.now()
     on = [r for r in rows if r["is_active"]]
-    today = timezone.now()
     stalled = [
         r
         for r in on
         if r["stage"] != "live"
-        and (today - (r["last_active"] or r["created_at"])).days >= STALLED_AFTER_DAYS
+        and (now - (r["last_active"] or r["created_at"])).days >= STALLED_AFTER_DAYS
     ]
     stages = Counter(r["stage"] for r in on)
-    # New hospitals per month over the last six months, oldest first.
-    months = []
-    cursor = today.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    for _ in range(6):
-        months.append(cursor)
-        cursor = (cursor - timedelta(days=1)).replace(day=1)
-    months.reverse()
-    signups = [
-        {
-            "month": m.strftime("%Y-%m"),
-            "count": sum(
-                1
-                for r in rows
-                if (r["created_at"].year, r["created_at"].month) == (m.year, m.month)
-            ),
-        }
-        for m in months
-    ]
+    months = _months(now)
+    new_by_month = Counter((r["created_at"].year, r["created_at"].month) for r in rows)
+    running = sum(
+        n for (y, m), n in new_by_month.items() if (y, m) < (months[0].year, months[0].month)
+    )
+    growth = []
+    for m in months:
+        n = new_by_month.get((m.year, m.month), 0)
+        running += n
+        growth.append({"month": m.strftime("%Y-%m"), "new": n, "total": running})
+    at_risk = sorted((r for r in on if r["health_label"] == "at_risk"), key=lambda r: r["health"])
     return {
         "totals": {
             "hospitals": len(rows),
@@ -131,11 +234,178 @@ def overview() -> dict:
             "patients": sum(r["patients"] for r in on),
             "appointments_30d": sum(r["appointments_30d"] for r in on),
             "pending_signups": len(onboarding.pending_signups()),
+            "countries": len({r["country"] for r in on}),
         },
+        "revenue": revenue(rows),
         "stages": [
             {"stage": s, "count": stages.get(s, 0)} for s in ("not_started", "setting_up", "live")
         ],
-        "signups": signups,
+        "growth": growth,
         "needs_attention": stalled,
+        "at_risk": at_risk[:8],
         "pending_signups": onboarding.pending_signups()[:10],
+        "regions": regions()[:6],
     }
+
+
+def regions() -> list[dict]:
+    """One row per country: hospitals, people and activity, biggest first."""
+    rows = _rows()
+    out = {}
+    for r in rows:
+        c = out.setdefault(
+            r["country"],
+            {
+                "country": r["country"],
+                "name": r["country_name"],
+                "currency": COUNTRIES.get(r["country"], ("", r["currency"], ""))[1],
+                "timezone": r["timezone"],
+                "hospitals": 0,
+                "live": 0,
+                "switched_off": 0,
+                "staff": 0,
+                "patients": 0,
+                "appointments_30d": 0,
+            },
+        )
+        c["hospitals"] += 1
+        c["live"] += 1 if r["is_active"] and r["stage"] == "live" else 0
+        c["switched_off"] += 0 if r["is_active"] else 1
+        if r["is_active"]:
+            c["staff"] += r["staff"]
+            c["patients"] += r["patients"]
+            c["appointments_30d"] += r["appointments_30d"]
+    return sorted(out.values(), key=lambda c: (-c["hospitals"], c["name"]))
+
+
+# -- plans, announcements, health, team ------------------------------------------------------
+
+
+def plans() -> list[dict]:
+    counts = Counter(
+        Subscription.objects.filter(tenant__is_active=True).values_list("plan_id", flat=True)
+    )
+    return [
+        {
+            "id": p.pk,
+            "code": p.code,
+            "name": p.name,
+            "description": p.description,
+            "monthly_price_minor": p.monthly_price_minor,
+            "currency": p.currency,
+            "included_staff": p.included_staff,
+            "is_active": p.is_active,
+            "hospitals": counts.get(p.pk, 0),
+        }
+        for p in Plan.objects.all()
+    ]
+
+
+def renewals(days: int = 30) -> list[dict]:
+    """Subscriptions renewing in the next ``days`` days, soonest first."""
+    today = timezone.now().date()
+    limit = today + timedelta(days=days)
+    rows = (
+        Subscription.objects.select_related("plan", "tenant")
+        .filter(renews_on__range=(today, limit), tenant__is_active=True)
+        .exclude(status=SubscriptionStatus.CANCELLED)
+        .order_by("renews_on")
+    )
+    return [
+        {
+            "hospital_id": s.tenant_id,
+            "hospital": s.tenant.name,
+            "plan_name": s.plan.name,
+            "status": s.status,
+            "renews_on": s.renews_on,
+            "monthly_price_minor": s.plan.monthly_price_minor,
+            "currency": s.plan.currency,
+        }
+        for s in rows
+    ]
+
+
+def announcements() -> list[Announcement]:
+    return list(Announcement.objects.all()[:100])
+
+
+def is_live(a: Announcement, now=None) -> bool:
+    now = now or timezone.now()
+    return a.ended_at is None and a.starts_at <= now and (a.ends_at is None or a.ends_at > now)
+
+
+def announcements_for(*, country: str) -> list[Announcement]:
+    """What a signed-in person at a hospital in ``country`` sees now."""
+    now = timezone.now()
+    return [
+        a
+        for a in Announcement.objects.filter(starts_at__lte=now, ended_at__isnull=True)
+        if is_live(a, now) and a.country in ("", country)
+    ]
+
+
+def system_health() -> dict:
+    """Is the platform itself well? The database, the cache, and whether email is leaving."""
+    import time
+
+    from django.core.cache import cache
+
+    checks = []
+    started = time.perf_counter()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+        checks.append(
+            {
+                "name": "Database",
+                "status": "ok",
+                "detail": "Answering",
+                "ms": round((time.perf_counter() - started) * 1000),
+            }
+        )
+    except Exception:  # noqa: BLE001 - any failure is a failed check, never a crash
+        checks.append({"name": "Database", "status": "down", "detail": "Not answering", "ms": None})
+    started = time.perf_counter()
+    try:
+        cache.set("platform:health", "1", 5)
+        ok = cache.get("platform:health") == "1"
+        checks.append(
+            {
+                "name": "Cache and queue",
+                "status": "ok" if ok else "down",
+                "detail": "Answering" if ok else "Not answering",
+                "ms": round((time.perf_counter() - started) * 1000),
+            }
+        )
+    except Exception:  # noqa: BLE001
+        checks.append(
+            {"name": "Cache and queue", "status": "down", "detail": "Not answering", "ms": None}
+        )
+    sent = notifications.delivery_health(since=timezone.now() - timedelta(hours=24))
+    total = sum(sent.values())
+    failed = sent.get("failed", 0)
+    waiting = sent.get("queued", 0)
+    if total == 0:
+        status, detail = "ok", "No email in the last 24 hours"
+    elif failed / total > 0.2:
+        status, detail = "down", f"{failed} of {total} emails failed in the last 24 hours"
+    elif failed or waiting > 20:
+        status, detail = (
+            "degraded",
+            f"{failed} failed, {waiting} waiting, {total} in the last 24 hours",
+        )
+    else:
+        status, detail = "ok", f"{total} sent in the last 24 hours"
+    checks.append({"name": "Email delivery", "status": status, "detail": detail, "ms": None})
+    worst = (
+        "down"
+        if any(c["status"] == "down" for c in checks)
+        else "degraded"
+        if any(c["status"] == "degraded" for c in checks)
+        else "ok"
+    )
+    return {"status": worst, "checked_at": timezone.now(), "checks": checks}
+
+
+def team() -> list[dict]:
+    return accounts.platform_staff()

@@ -5,9 +5,13 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.core.api.permissions import PlatformAdminPermission
+from apps.core.api.mixins import TenantScopedAPIMixin
+from apps.core.api.permissions import PlatformAdminPermission, TenantUserPermission
+from apps.core.tenancy import get_current_tenant_id
+from apps.tenants import selectors as tenant_selectors
 
 from .. import selectors, services
+from ..countries import COUNTRIES
 from . import serializers as s
 
 
@@ -26,12 +30,15 @@ class HospitalListView(PlatformView):
         parameters=[
             OpenApiParameter("status", OpenApiTypes.STR, enum=["live", "setup", "off"]),
             OpenApiParameter("q", OpenApiTypes.STR),
+            OpenApiParameter("country", OpenApiTypes.STR),
         ],
         responses=s.HospitalSerializer(many=True),
     )
     def get(self, request):
         rows = selectors.hospital_list(
-            status=request.query_params.get("status", ""), query=request.query_params.get("q", "")
+            status=request.query_params.get("status", ""),
+            query=request.query_params.get("q", ""),
+            country=request.query_params.get("country", ""),
         )
         return Response(s.HospitalSerializer(rows, many=True).data)
 
@@ -101,3 +108,105 @@ class ActivityView(PlatformView):
         hospital = request.query_params.get("hospital")
         rows = selectors.activity(tenant_id=hospital or None)
         return Response(s.ActivitySerializer(rows, many=True).data)
+
+
+class SubscriptionView(PlatformView):
+    @extend_schema(request=s.SubscriptionInputSerializer, responses=s.HospitalDetailSerializer)
+    def put(self, request, pk: uuid.UUID):
+        data = s.SubscriptionInputSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        v = data.validated_data
+        services.set_subscription(
+            request, tenant_id=pk, plan_id=v["plan"], status=v["status"], renews_on=v["renews_on"]
+        )
+        return Response(s.HospitalDetailSerializer(selectors.hospital_detail(pk)).data)
+
+
+class RegionsView(PlatformView):
+    @extend_schema(responses=s.RegionSerializer(many=True))
+    def get(self, request):
+        return Response(s.RegionSerializer(selectors.regions(), many=True).data)
+
+
+class CountriesView(PlatformView):
+    @extend_schema(responses=s.CountrySerializer(many=True))
+    def get(self, request):
+        rows = [
+            {"code": code, "name": name, "currency": cur, "timezone": tz}
+            for code, (name, cur, tz) in COUNTRIES.items()
+        ]
+        return Response(s.CountrySerializer(rows, many=True).data)
+
+
+class PlanListView(PlatformView):
+    @extend_schema(responses=s.PlanSerializer(many=True))
+    def get(self, request):
+        return Response(s.PlanSerializer(selectors.plans(), many=True).data)
+
+    @extend_schema(request=s.PlanSerializer, responses={201: s.PlanSerializer})
+    def post(self, request):
+        data = s.PlanSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        plan = services.create_plan(request, **data.validated_data)
+        row = next(p for p in selectors.plans() if p["id"] == plan.pk)
+        return Response(s.PlanSerializer(row).data, status=201)
+
+
+class PlanDetailView(PlatformView):
+    @extend_schema(request=s.PlanUpdateSerializer, responses=s.PlanSerializer)
+    def patch(self, request, pk: uuid.UUID):
+        data = s.PlanUpdateSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.update_plan(request, plan_id=pk, **data.validated_data)
+        row = next(p for p in selectors.plans() if p["id"] == pk)
+        return Response(s.PlanSerializer(row).data)
+
+
+class RenewalsView(PlatformView):
+    @extend_schema(responses=s.RenewalSerializer(many=True))
+    def get(self, request):
+        return Response(s.RenewalSerializer(selectors.renewals(), many=True).data)
+
+
+class AnnouncementListView(PlatformView):
+    @extend_schema(responses=s.AnnouncementSerializer(many=True))
+    def get(self, request):
+        return Response(s.AnnouncementSerializer(selectors.announcements(), many=True).data)
+
+    @extend_schema(request=s.AnnouncementInputSerializer, responses={201: s.AnnouncementSerializer})
+    def post(self, request):
+        data = s.AnnouncementInputSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        notice = services.publish_announcement(request, **data.validated_data)
+        return Response(s.AnnouncementSerializer(notice).data, status=201)
+
+
+class AnnouncementEndView(PlatformView):
+    @extend_schema(request=None, responses=s.AnnouncementSerializer)
+    def post(self, request, pk: uuid.UUID):
+        notice = services.end_announcement(request, announcement_id=pk)
+        return Response(s.AnnouncementSerializer(notice).data)
+
+
+class CurrentAnnouncementsView(TenantScopedAPIMixin, APIView):
+    """What a signed-in person at a hospital sees: the platform's notices for their country."""
+
+    permission_classes = [TenantUserPermission]
+
+    @extend_schema(responses=s.CurrentAnnouncementSerializer(many=True))
+    def get(self, request):
+        tenant = tenant_selectors.organisation(get_current_tenant_id())
+        rows = selectors.announcements_for(country=tenant["country"] if tenant else "")
+        return Response(s.CurrentAnnouncementSerializer(rows, many=True).data)
+
+
+class HealthView(PlatformView):
+    @extend_schema(responses=s.SystemHealthSerializer)
+    def get(self, request):
+        return Response(s.SystemHealthSerializer(selectors.system_health()).data)
+
+
+class TeamView(PlatformView):
+    @extend_schema(responses=s.TeamMemberSerializer(many=True))
+    def get(self, request):
+        return Response(s.TeamMemberSerializer(selectors.team(), many=True).data)

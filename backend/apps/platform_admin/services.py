@@ -2,6 +2,7 @@
 platform audit chain (tenant-less) with the person's reason."""
 
 from django.db import transaction
+from django.utils import timezone
 
 from apps.accounts import services as accounts
 from apps.audit import services as audit
@@ -10,7 +11,14 @@ from apps.onboarding import services as onboarding
 from apps.tenants import selectors as tenant_selectors
 from apps.tenants import services as tenants
 
-from .models import SupportNote
+from .countries import COUNTRIES, defaults_for
+from .models import (
+    Announcement,
+    Plan,
+    Subscription,
+    SubscriptionStatus,
+    SupportNote,
+)
 
 RESOURCE = "platform.organisation"
 
@@ -91,7 +99,15 @@ def switch_on(request, *, tenant_id, reason: str) -> dict:
 
 
 @transaction.atomic
-def provision(request, *, name: str, admin_email: str, admin_first_name: str, admin_last_name: str):
+def provision(
+    request,
+    *,
+    name: str,
+    admin_email: str,
+    admin_first_name: str,
+    admin_last_name: str,
+    country: str = "NG",
+):
     """Set a hospital up by hand (enterprise or custom deals): the organisation, its first
     administrator and the setup questions. The administrator is emailed a link to choose a
     password."""
@@ -100,7 +116,12 @@ def provision(request, *, name: str, admin_email: str, admin_first_name: str, ad
         raise PlatformError("A hospital name is required.")
     if accounts.email_in_use(admin_email):
         raise PlatformError("That email address already belongs to another account.")
-    tenant, _facility = tenants.create_organisation(name=name)
+    if country not in COUNTRIES:
+        raise PlatformError("Choose a country from the list.")
+    currency, tz = defaults_for(country)
+    tenant, _facility = tenants.create_organisation(
+        name=name, country=country, timezone=tz, currency=currency
+    )
     accounts.invite_first_administrator(
         tenant_id=tenant.id,
         email=admin_email,
@@ -112,7 +133,7 @@ def provision(request, *, name: str, admin_email: str, admin_first_name: str, ad
         request,
         tenant_id=tenant.id,
         what="provision",
-        details={"name": name, "administrator": admin_email.strip().lower()},
+        details={"name": name, "country": country, "administrator": admin_email.strip().lower()},
     )
     return tenant
 
@@ -136,3 +157,140 @@ def add_note(request, *, tenant_id, body: str) -> SupportNote:
     note = SupportNote.objects.create(tenant_id=tenant_id, author=request.user, body=body)
     _record(request, tenant_id=tenant_id, what="note", details={"note": str(note.pk)})
     return note
+
+
+# -- plans, subscriptions and announcements ---------------------------------------------------
+
+
+def _record_other(request, *, what: str, object_id, details=None) -> None:
+    audit.record(
+        action=audit.AuditAction.UPDATE,
+        request=request,
+        tenant_id=None,
+        resource=f"platform.{what}",
+        object_id=object_id,
+        details=details or {},
+    )
+
+
+def _clean_price(minor) -> int:
+    if minor is None or int(minor) < 0:
+        raise PlatformError("Enter a price of zero or more.")
+    return int(minor)
+
+
+@transaction.atomic
+def create_plan(
+    request, *, code, name, monthly_price_minor, currency, description="", included_staff=None
+) -> Plan:
+    code = code.strip().lower()
+    if Plan.objects.filter(code=code).exists():
+        raise PlatformError("A plan with that code already exists.")
+    plan = Plan.objects.create(
+        code=code,
+        name=name.strip(),
+        description=description.strip(),
+        monthly_price_minor=_clean_price(monthly_price_minor),
+        currency=currency.upper(),
+        included_staff=included_staff,
+    )
+    _record_other(
+        request, what="plan.create", object_id=plan.pk, details={"name": plan.name, "code": code}
+    )
+    return plan
+
+
+@transaction.atomic
+def update_plan(request, *, plan_id, **fields) -> Plan:
+    plan = Plan.objects.filter(pk=plan_id).first()
+    if plan is None:
+        raise HospitalNotFound("That plan does not exist.")
+    changed = {}
+    for key in ("name", "description", "included_staff", "is_active"):
+        if key in fields and fields[key] != getattr(plan, key):
+            changed[key] = fields[key]
+    if "monthly_price_minor" in fields:
+        price = _clean_price(fields["monthly_price_minor"])
+        if price != plan.monthly_price_minor:
+            changed["monthly_price_minor"] = price
+    for key, value in changed.items():
+        setattr(plan, key, value)
+    plan.save()
+    _record_other(
+        request,
+        what="plan.update",
+        object_id=plan.pk,
+        details={"name": plan.name, "changed": sorted(changed)},
+    )
+    return plan
+
+
+@transaction.atomic
+def set_subscription(request, *, tenant_id, plan_id, status: str, renews_on=None) -> Subscription:
+    row = _organisation(tenant_id)
+    plan = Plan.objects.filter(pk=plan_id, is_active=True).first()
+    if plan is None:
+        raise PlatformError("Choose a plan that is on sale.")
+    if status not in SubscriptionStatus.values:
+        raise PlatformError("Choose a valid status.")
+    sub, created = Subscription.objects.get_or_create(
+        tenant_id=tenant_id,
+        defaults={
+            "plan": plan,
+            "status": status,
+            "started_on": timezone.now().date(),
+            "renews_on": renews_on,
+        },
+    )
+    if not created:
+        sub.plan, sub.status, sub.renews_on = plan, status, renews_on
+        sub.save()
+    _record(
+        request,
+        tenant_id=tenant_id,
+        what="subscription",
+        details={"name": row["name"], "plan": plan.name, "status": status},
+    )
+    return sub
+
+
+@transaction.atomic
+def publish_announcement(
+    request, *, title, body, severity, country="", starts_at=None, ends_at=None
+) -> Announcement:
+    country = (country or "").upper()
+    if country and country not in COUNTRIES:
+        raise PlatformError("Choose a country from the list, or leave it for everyone.")
+    starts_at = starts_at or timezone.now()
+    if ends_at is not None and ends_at <= starts_at:
+        raise PlatformError("The end must be after the start.")
+    notice = Announcement.objects.create(
+        title=title.strip(),
+        body=body.strip(),
+        severity=severity,
+        country=country,
+        starts_at=starts_at,
+        ends_at=ends_at,
+        created_by=request.user,
+    )
+    _record_other(
+        request,
+        what="announcement.publish",
+        object_id=notice.pk,
+        details={"name": notice.title, "country": country or "all"},
+    )
+    return notice
+
+
+@transaction.atomic
+def end_announcement(request, *, announcement_id) -> Announcement:
+    notice = Announcement.objects.filter(pk=announcement_id).first()
+    if notice is None:
+        raise HospitalNotFound("That announcement does not exist.")
+    if notice.ended_at is None:
+        notice.ended_at = timezone.now()
+        notice.save(update_fields=["ended_at", "updated_at"])
+        _record_other(
+            request, what="announcement.end", object_id=notice.pk, details={"name": notice.title}
+        )
+    return notice

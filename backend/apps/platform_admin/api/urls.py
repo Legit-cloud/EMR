@@ -16,5 +16,28 @@ urlpatterns = [
         name="platform-resend-invite",
     ),
     path("hospitals/<uuid:pk>/notes/", views.NotesView.as_view(), name="platform-notes"),
+    path(
+        "hospitals/<uuid:pk>/subscription/",
+        views.SubscriptionView.as_view(),
+        name="platform-subscription",
+    ),
+    path("regions/", views.RegionsView.as_view(), name="platform-regions"),
+    path("countries/", views.CountriesView.as_view(), name="platform-countries"),
+    path("plans/", views.PlanListView.as_view(), name="platform-plans"),
+    path("plans/<uuid:pk>/", views.PlanDetailView.as_view(), name="platform-plan"),
+    path("renewals/", views.RenewalsView.as_view(), name="platform-renewals"),
+    path("announcements/", views.AnnouncementListView.as_view(), name="platform-announcements"),
+    path(
+        "announcements/current/",
+        views.CurrentAnnouncementsView.as_view(),
+        name="platform-announcements-current",
+    ),
+    path(
+        "announcements/<uuid:pk>/end/",
+        views.AnnouncementEndView.as_view(),
+        name="platform-announcement-end",
+    ),
+    path("health/", views.HealthView.as_view(), name="platform-health"),
+    path("team/", views.TeamView.as_view(), name="platform-team"),
     path("activity/", views.ActivityView.as_view(), name="platform-activity"),
 ]

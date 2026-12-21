@@ -240,7 +240,7 @@ def test_the_activity_list_shows_platform_actions_newest_first(platform, tenant_
         f"{BASE}hospitals/{tenant_a.id}/switch-on/", {"reason": "Paid in full"}, format="json"
     )
     rows = platform.get(f"{BASE}activity/").json()
-    assert [r["what"] for r in rows] == ["switch_on", "switch_off"]
+    assert [r["what"] for r in rows] == ["organisation.switch_on", "organisation.switch_off"]
     assert rows[0]["reason"] == "Paid in full"
     only_b = platform.get(f"{BASE}activity/?hospital={tenant_b.id}").json()
     assert only_b == []
