@@ -7,7 +7,7 @@ import { LinkButton } from "@/components/ui/link-button";
 import { cx } from "@/lib/cx";
 
 const LINK = cx(
-  "text-body-regular text-ink-300 hover:text-surface rounded-tag transition-colors duration-150",
+  "text-body-regular text-blue-100 hover:text-surface rounded-tag transition-colors duration-150",
   FOCUS_RING,
 );
 
@@ -50,14 +50,14 @@ const ASSURANCES = [
 /** The closing area of the landing page: a last call to action, the site map and the assurances. */
 export function Footer() {
   return (
-    <footer className="bg-ink-900 text-surface">
+    <footer className="bg-linear-to-br from-blue-600 to-blue-700 text-surface">
       <div className="mx-auto w-full max-w-[1152px] px-6 pt-16 pb-8">
-        <div className="border-surface/15 flex flex-col items-start justify-between gap-6 border-b pb-12 md:flex-row md:items-center">
+        <div className="border-surface/20 flex flex-col items-start justify-between gap-6 border-b pb-12 md:flex-row md:items-center">
           <div className="max-w-[560px]">
             <h2 className="text-display md:text-[32px] md:leading-[40px]">
               Give your team one system they will actually enjoy using.
             </h2>
-            <p className="text-body-regular text-ink-300 mt-2">
+            <p className="text-body-regular text-blue-100 mt-2">
               Open an account today and register your first patient in minutes.
             </p>
           </div>
@@ -73,17 +73,19 @@ export function Footer() {
               className={cx("flex w-fit items-center gap-2", FOCUS_RING)}
               aria-label={`${PRODUCT_NAME} home`}
             >
-              <LogoMark />
+              <span className="bg-surface rounded-control grid size-9 place-items-center">
+                <LogoMark size={24} />
+              </span>
               <span className="text-page-title">{PRODUCT_NAME}</span>
             </Link>
-            <p className="text-body-regular text-ink-300">
+            <p className="text-body-regular text-blue-100">
               The patient record and the running of your facility, together. Built for clinics and
               hospitals that want fewer errors, fewer missed charges and calmer days.
             </p>
           </div>
           {COLUMNS.map((c) => (
             <nav key={c.title} aria-label={c.title}>
-              <p className="text-label-caps text-ink-300 uppercase">{c.title}</p>
+              <p className="text-label-caps text-blue-100 uppercase">{c.title}</p>
               <ul className="mt-4 flex flex-col gap-3">
                 {c.links.map((l) => (
                   <li key={l.label}>
@@ -97,11 +99,11 @@ export function Footer() {
           ))}
         </div>
 
-        <div className="border-surface/15 text-small text-ink-300 flex flex-col gap-4 border-t pt-6 md:flex-row md:items-center md:justify-between">
+        <div className="border-surface/20 text-small text-blue-100 flex flex-col gap-4 border-t pt-6 md:flex-row md:items-center md:justify-between">
           <ul className="flex flex-wrap gap-x-6 gap-y-2">
             {ASSURANCES.map((a) => (
               <li key={a} className="flex items-center gap-1.5">
-                <CheckCircle aria-hidden size={16} weight="fill" className="text-green" />
+                <CheckCircle aria-hidden size={16} weight="fill" className="text-surface" />
                 {a}
               </li>
             ))}
