@@ -643,6 +643,43 @@ export const platformHandlers = [
     return HttpResponse.json(created, { status: 201 });
   }),
 
+  http.get("*/api/platform/hospitals/:id/sign-ins/", () =>
+    HttpResponse.json([
+      {
+        id: "7e1f0000-0000-4000-8000-000000000001",
+        occurred_at: day(0),
+        person: "bisi.finance",
+        succeeded: true,
+        ip_address: "41.58.10.7",
+        location: "Lagos, Lagos, NG",
+        user_agent: "Mozilla/5.0 (Windows NT 10.0) Firefox/130.0",
+      },
+      {
+        id: "7e1f0000-0000-4000-8000-000000000002",
+        occurred_at: day(1),
+        person: "bisi.finance",
+        succeeded: false,
+        ip_address: "102.89.2.4",
+        location: "",
+        user_agent: "",
+      },
+    ]),
+  ),
+
+  http.get("*/api/accounts/auth/sign-ins/", () =>
+    HttpResponse.json([
+      {
+        id: "7e1f0000-0000-4000-8000-000000000003",
+        occurred_at: day(0),
+        outcome: "allowed",
+        succeeded: true,
+        ip_address: "41.58.10.7",
+        location: "Abuja, FCT, NG",
+        user_agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X) Chrome/130.0 Safari/537.36",
+      },
+    ]),
+  ),
+
   http.get("*/api/platform/hospitals/:id/", ({ params }) => {
     const hospital = find(String(params.id));
     return hospital

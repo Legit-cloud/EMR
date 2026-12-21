@@ -15,6 +15,11 @@ urlpatterns = [
         views.ResendInviteView.as_view(),
         name="platform-resend-invite",
     ),
+    path(
+        "hospitals/<uuid:pk>/sign-ins/",
+        views.HospitalSignInsView.as_view(),
+        name="platform-sign-ins",
+    ),
     path("hospitals/<uuid:pk>/notes/", views.NotesView.as_view(), name="platform-notes"),
     path(
         "hospitals/<uuid:pk>/subscription/",

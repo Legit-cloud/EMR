@@ -200,3 +200,16 @@ class PatientBreakGlassSerializer(serializers.Serializer):
     hidden_records = serializers.BooleanField()
     can_break_glass = serializers.BooleanField()
     grant = BreakGlassGrantSerializer(allow_null=True)
+
+
+class SignInSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    occurred_at = serializers.DateTimeField()
+    outcome = serializers.CharField()
+    succeeded = serializers.SerializerMethodField()
+    ip_address = serializers.CharField(allow_null=True)
+    location = serializers.CharField(allow_blank=True)
+    user_agent = serializers.CharField(allow_blank=True)
+
+    def get_succeeded(self, obj) -> bool:
+        return obj.action == "login"

@@ -108,6 +108,12 @@ class NotesView(PlatformView):
         return Response(s.NoteSerializer(note).data, status=201)
 
 
+class HospitalSignInsView(PlatformView):
+    @extend_schema(responses=s.HospitalSignInSerializer(many=True))
+    def get(self, request, pk: uuid.UUID):
+        return Response(s.HospitalSignInSerializer(selectors.sign_ins(pk), many=True).data)
+
+
 class ActivityView(PlatformView):
     @extend_schema(
         parameters=[OpenApiParameter("hospital", OpenApiTypes.UUID)],

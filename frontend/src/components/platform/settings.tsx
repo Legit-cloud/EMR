@@ -21,6 +21,7 @@ import {
 } from "@/lib/platform";
 
 import { Initials, PageHeader } from "./parts";
+import { MySignIns } from "./sign-ins";
 import { TeamPanel } from "./team";
 
 type Values = {
@@ -265,7 +266,16 @@ export function SettingsScreen() {
             ),
           },
           { value: "account", label: "My account", content: <Account /> },
-          { value: "security", label: "Password and security", content: <PasswordForm /> },
+          {
+            value: "security",
+            label: "Password and security",
+            content: (
+              <div className="flex flex-col gap-5">
+                <PasswordForm />
+                <MySignIns />
+              </div>
+            ),
+          },
           { value: "team", label: "Team", content: <TeamPanel /> },
         ]}
       />

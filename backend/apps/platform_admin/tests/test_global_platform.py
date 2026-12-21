@@ -700,3 +700,61 @@ def test_the_support_address_reaches_the_hospital_app(platform, make_user, tenan
     )
     client = token_client(make_user("sup-n", tenant_a, [Role.NURSE]))
     assert client.get(BASE + "support/info/").json()["support_email"] == "help@example.test"
+
+
+# -- recent sign-ins ---------------------------------------------------------------------
+
+
+def _sign_in(user, tenant_id, ok=True, ip="41.58.10.7"):
+    from django.test import RequestFactory
+
+    from apps.audit import services as audit
+
+    request = RequestFactory().post("/x/", REMOTE_ADDR=ip, HTTP_USER_AGENT="Firefox/130 Windows")
+    return audit.record(
+        action=audit.AuditAction.LOGIN if ok else audit.AuditAction.LOGIN_FAILED,
+        request=request,
+        actor=user,
+        tenant_id=tenant_id,
+    )
+
+
+def test_dg_01_the_console_lists_a_hospitals_sign_ins_without_any_content(
+    platform, make_user, tenant_a, tenant_b
+):
+    alice = make_user("alice-si", tenant_a, [Role.DOCTOR])
+    bola = make_user("bola-si", tenant_b, [Role.DOCTOR])
+    _sign_in(alice, tenant_a.id)
+    _sign_in(alice, tenant_a.id, ok=False)
+    _sign_in(bola, tenant_b.id)
+    rows = platform.get(f"{BASE}hospitals/{tenant_a.id}/sign-ins/").json()
+    assert [r["person"] for r in rows] == ["alice-si", "alice-si"]
+    assert {r["succeeded"] for r in rows} == {True, False}
+    assert set(rows[0]) == {
+        "id",
+        "occurred_at",
+        "person",
+        "succeeded",
+        "ip_address",
+        "location",
+        "user_agent",
+    }
+
+
+def test_sec_02_only_the_platform_team_reads_a_hospitals_sign_ins(
+    make_user, tenant_a, token_client
+):
+    doctor = make_user("alice-si2", tenant_a, [Role.DOCTOR])
+    response = token_client(doctor).get(f"{BASE}hospitals/{tenant_a.id}/sign-ins/")
+    assert response.status_code == 403
+
+
+def test_sec_03_people_see_only_their_own_recent_sign_ins(make_user, tenant_a, token_client):
+    alice = make_user("alice-si3", tenant_a, [Role.DOCTOR])
+    carol = make_user("carol-si3", tenant_a, [Role.NURSE])
+    _sign_in(alice, tenant_a.id)
+    _sign_in(carol, tenant_a.id)
+    rows = token_client(alice).get("/api/accounts/auth/sign-ins/").json()
+    assert len(rows) == 1
+    assert rows[0]["location"] == ""
+    assert rows[0]["ip_address"] == "41.58.10.7"

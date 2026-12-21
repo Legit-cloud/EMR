@@ -106,6 +106,16 @@ class StepUpView(AuthThrottleMixin, APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+class SignInsView(APIView):
+    """Your own recent sign-ins: when, from where and on what device."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    @extend_schema(responses=s.SignInSerializer(many=True))
+    def get(self, request):
+        return Response(s.SignInSerializer(selectors.recent_sign_ins(request.user), many=True).data)
+
+
 class ChangePasswordView(AuthThrottleMixin, APIView):
     """Change your own password. Needs the current password and a fresh authenticator code."""
 

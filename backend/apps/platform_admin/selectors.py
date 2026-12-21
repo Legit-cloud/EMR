@@ -172,6 +172,11 @@ def notes(tenant_id) -> list[SupportNote]:
     return list(SupportNote.objects.filter(tenant_id=tenant_id).select_related("author")[:100])
 
 
+def sign_ins(tenant_id, limit: int = 30) -> list:
+    """Recent sign-ins at one hospital: who, when, where from and on what device."""
+    return audit.sign_ins(tenant_id=tenant_id, limit=limit)
+
+
 def activity(tenant_id=None) -> list:
     return audit.platform_actions(tenant_id=tenant_id)
 

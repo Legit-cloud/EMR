@@ -5,10 +5,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SupportScreen } from "@/components/support/support-screen";
 import { ToastProvider } from "@/components/ui/toast";
+import { deviceOf } from "@/lib/platform";
 import { resetPlatformMocks } from "@/mocks/platform";
 
 import { FlagsScreen } from "./flags";
 import { navFor } from "./nav";
+import { HospitalSignIns, MySignIns } from "./sign-ins";
 import { TeamScreen } from "./team";
 import { TicketsScreen } from "./tickets";
 
@@ -103,5 +105,26 @@ describe("role-aware menu", () => {
       expect(labels(role)).toContain("Support tickets");
     }
     expect(labels("owner")).toEqual(expect.arrayContaining(["Team", "Settings", "Feature flags"]));
+  });
+});
+
+describe("recent sign-ins", () => {
+  it("lists a hospital's sign-ins with place, device and failures", async () => {
+    wrap(<HospitalSignIns id="5b1f0000-0000-4000-8000-000000000001" />);
+    expect(await screen.findByText(/Lagos, Lagos, NG/)).toBeInTheDocument();
+    expect(screen.getByText("Firefox on Windows")).toBeInTheDocument();
+    expect(screen.getByText("Failed")).toBeInTheDocument();
+    expect(screen.getByText("Place not known")).toBeInTheDocument();
+  });
+
+  it("shows people their own recent sign-ins", async () => {
+    wrap(<MySignIns />);
+    expect(await screen.findByText(/Abuja, FCT, NG/)).toBeInTheDocument();
+    expect(screen.getByText("Chrome on macOS")).toBeInTheDocument();
+  });
+
+  it("names a device from its user-agent text", () => {
+    expect(deviceOf("")).toBe("Unknown device");
+    expect(deviceOf("Mozilla/5.0 (iPhone) Safari/604.1")).toBe("Safari on iOS");
   });
 });

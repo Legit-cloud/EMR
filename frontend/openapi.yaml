@@ -145,6 +145,24 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/accounts/auth/sign-ins/:
+    get:
+      operationId: accounts_auth_sign_ins_list
+      description: 'Your own recent sign-ins: when, from where and on what device.'
+      tags:
+      - accounts
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SignIn'
+          description: ''
   /api/accounts/auth/step-up/:
     post:
       operationId: accounts_auth_step_up_create
@@ -6768,6 +6786,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/Note'
           description: ''
+  /api/platform/hospitals/{id}/sign-ins/:
+    get:
+      operationId: platform_hospitals_sign_ins_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HospitalSignIn'
+          description: ''
   /api/platform/hospitals/{id}/subscription/:
     put:
       operationId: platform_hospitals_subscription_update
@@ -12425,6 +12467,35 @@ components:
       - subscription
       - subscription_status
       - timezone
+    HospitalSignIn:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        person:
+          type: string
+        succeeded:
+          type: boolean
+          readOnly: true
+        ip_address:
+          type: string
+          nullable: true
+        location:
+          type: string
+        user_agent:
+          type: string
+      required:
+      - id
+      - ip_address
+      - location
+      - occurred_at
+      - person
+      - succeeded
+      - user_agent
     Icd10Code:
       type: object
       properties:
@@ -18240,6 +18311,35 @@ components:
       - id
       - staff
       - started_at
+    SignIn:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        outcome:
+          type: string
+        succeeded:
+          type: boolean
+          readOnly: true
+        ip_address:
+          type: string
+          nullable: true
+        location:
+          type: string
+        user_agent:
+          type: string
+      required:
+      - id
+      - ip_address
+      - location
+      - occurred_at
+      - outcome
+      - succeeded
+      - user_agent
     SignatureCheck:
       type: object
       properties:

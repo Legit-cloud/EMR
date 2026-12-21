@@ -125,6 +125,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/auth/sign-ins/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Your own recent sign-ins: when, from where and on what device. */
+        get: operations["accounts_auth_sign_ins_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/auth/step-up/": {
         parameters: {
             query?: never;
@@ -3632,6 +3649,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/hospitals/{id}/sign-ins/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_hospitals_sign_ins_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/hospitals/{id}/subscription/": {
         parameters: {
             query?: never;
@@ -6365,6 +6398,17 @@ export interface components {
             administrators: components["schemas"]["Administrator"][];
             subscription: components["schemas"]["Subscription"] | null;
         };
+        HospitalSignIn: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            person: string;
+            readonly succeeded: boolean;
+            ip_address: string | null;
+            location: string;
+            user_agent: string;
+        };
         Icd10Code: {
             code: string;
             display: string;
@@ -8969,6 +9013,17 @@ export interface components {
             /** Format: date-time */
             readonly ended_at: string | null;
         };
+        SignIn: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            outcome: string;
+            readonly succeeded: boolean;
+            ip_address: string | null;
+            location: string;
+            user_agent: string;
+        };
         SignatureCheck: {
             signed: boolean;
             valid: boolean;
@@ -9647,6 +9702,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    accounts_auth_sign_ins_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignIn"][];
+                };
             };
         };
     };
@@ -14883,6 +14957,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Note"];
+                };
+            };
+        };
+    };
+    platform_hospitals_sign_ins_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HospitalSignIn"][];
                 };
             };
         };

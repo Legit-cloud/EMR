@@ -96,6 +96,19 @@ class ActivitySerializer(serializers.Serializer):
         return entry.resource.removeprefix("platform.")
 
 
+class HospitalSignInSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    occurred_at = serializers.DateTimeField()
+    person = serializers.CharField(source="actor_label")
+    succeeded = serializers.SerializerMethodField()
+    ip_address = serializers.CharField(allow_null=True)
+    location = serializers.CharField(allow_blank=True)
+    user_agent = serializers.CharField(allow_blank=True)
+
+    def get_succeeded(self, entry) -> bool:
+        return entry.action == "login"
+
+
 class StageCountSerializer(serializers.Serializer):
     stage = serializers.CharField()
     count = serializers.IntegerField()

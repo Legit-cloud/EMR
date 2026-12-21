@@ -36,6 +36,7 @@ import {
 
 import { ActivityList } from "./activity";
 import { CountryChip, HealthMeter, Initials, StatTile } from "./parts";
+import { HospitalSignIns } from "./sign-ins";
 import { statusOf } from "./status";
 import { SubscriptionDialog } from "./subscription-dialog";
 import { SwitchDialog } from "./switch-dialog";
@@ -311,6 +312,7 @@ export function HospitalDetail({ id }: { id: string }) {
             ),
           },
           { value: "notes", label: "Notes", content: <Notes id={id} /> },
+          { value: "sign-ins", label: "Sign-ins", content: <HospitalSignIns id={id} /> },
           {
             value: "activity",
             label: "Activity",

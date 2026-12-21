@@ -598,3 +598,51 @@ export function usePlatformRole(): PlatformRole | "" {
   });
   return (me.data?.platform_role as PlatformRole | undefined) ?? "";
 }
+
+// -- recent sign-ins ---------------------------------------------------------------------------
+
+export type SignIn = Schemas["SignIn"];
+export type HospitalSignIn = Schemas["HospitalSignIn"];
+
+export function useMySignIns() {
+  return useQuery({
+    queryKey: ["my-sign-ins"],
+    queryFn: () => unwrap(api.GET("/api/accounts/auth/sign-ins/")),
+  });
+}
+
+export function useHospitalSignIns(id: string) {
+  return useQuery({
+    queryKey: [...ROOT, "sign-ins", id],
+    queryFn: () =>
+      unwrap(api.GET("/api/platform/hospitals/{id}/sign-ins/", { params: { path: { id } } })),
+  });
+}
+
+/** A short device name from a browser's user-agent text, e.g. "Firefox on Windows". */
+export function deviceOf(userAgent: string): string {
+  if (!userAgent) return "Unknown device";
+  const browser = /Edg\//.test(userAgent)
+    ? "Edge"
+    : /OPR\/|Opera/.test(userAgent)
+      ? "Opera"
+      : /Firefox\//.test(userAgent)
+        ? "Firefox"
+        : /Chrome\//.test(userAgent)
+          ? "Chrome"
+          : /Safari\//.test(userAgent)
+            ? "Safari"
+            : "Browser";
+  const system = /Windows/.test(userAgent)
+    ? "Windows"
+    : /Android/.test(userAgent)
+      ? "Android"
+      : /iPhone|iPad|iOS/.test(userAgent)
+        ? "iOS"
+        : /Mac OS X|Macintosh/.test(userAgent)
+          ? "macOS"
+          : /Linux/.test(userAgent)
+            ? "Linux"
+            : "";
+  return system ? `${browser} on ${system}` : browser;
+}

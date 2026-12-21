@@ -202,6 +202,13 @@ def tenant_administrators(tenant_id) -> list[dict]:
     ]
 
 
+def recent_sign_ins(user, limit: int = 20) -> list:
+    """The signed-in person's own recent sign-ins, with where and on what device."""
+    from apps.audit import selectors as audit_selectors
+
+    return audit_selectors.sign_ins(actor_id=user.pk, limit=limit)
+
+
 PLATFORM_ROLES = ("owner", "support", "finance")
 
 
