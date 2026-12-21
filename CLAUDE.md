@@ -137,7 +137,7 @@ External adapters (outbound only): email · insurers/HMOs · labs/PACS · paymen
 - Licence numbers verified against the relevant medical council register; a **licence watcher** (Celery beat) flags expiring licences. Shift status: On-Duty, Off-Duty.
 
 ### Audit
-- Append-only, tamper-evident log of every PHI read, create, update and delete: who, what, when, from where, and reason for break-glass. No update or delete path exists, in code or in the database role.
+- Append-only, tamper-evident log of every PHI read, create, update and delete: who, what, when, from where (address and a place name such as "Lagos, NG", taken from the edge network's headers or a local GeoIP file, never a third-party lookup), and reason for break-glass. No update or delete path exists, in code or in the database role.
 
 ## 6. Security and compliance requirements (all mandatory)
 

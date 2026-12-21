@@ -100,12 +100,12 @@ def test_sec_03_verification_detects_a_removed_entry(tenant_a):
 
 def test_client_ip_ignores_forwarded_header_unless_trusted(settings):
     request = RequestFactory().get(
-        "/", REMOTE_ADDR="10.0.0.1", HTTP_X_FORWARDED_FOR="203.0.113.9, 10.0.0.1"
+        "/", REMOTE_ADDR="10.0.0.1", HTTP_X_FORWARDED_FOR="41.58.10.9, 10.0.0.1"
     )
     settings.AUDIT_TRUST_X_FORWARDED_FOR = False
     assert services.client_ip(request) == "10.0.0.1"
     settings.AUDIT_TRUST_X_FORWARDED_FOR = True
-    assert services.client_ip(request) == "203.0.113.9"
+    assert services.client_ip(request) == "41.58.10.9"
 
 
 def test_entry_records_who_where_and_how(user_a):
@@ -307,3 +307,45 @@ def test_sec_07_summary_and_export_cover_only_the_own_tenant(auditor, tenant_a, 
     entry(tenant_id=tenant_b.id, resource="theirs")
     assert b"theirs" not in auditor.get(f"{ENTRIES}export/").content
     assert auditor.get(ENTRIES, {"q": "theirs"}).json()["count"] == 0
+
+
+# -- where a request came from ---------------------------------------------------------
+
+
+def _request(ip="41.58.10.7", **headers):
+    request = RequestFactory().get("/x/", REMOTE_ADDR=ip, **headers)
+    return request
+
+
+def test_sec_03_entries_record_the_place_from_the_edge_headers(settings):
+    settings.AUDIT_TRUST_X_FORWARDED_FOR = True
+    request = _request(HTTP_CF_IPCOUNTRY="ng", HTTP_CF_IPCITY="Lagos", HTTP_CF_REGION="Lagos")
+    e = entry(request=request, resource="x")
+    assert e.ip_address == "41.58.10.7"
+    assert e.location == "Lagos, Lagos, NG"
+    assert services.verify_chain(None) == []
+
+
+def test_sec_03_edge_headers_are_ignored_when_the_proxy_is_not_trusted(settings):
+    settings.AUDIT_TRUST_X_FORWARDED_FOR = False
+    e = entry(request=_request(HTTP_CF_IPCOUNTRY="NG"), resource="x")
+    assert e.location == ""
+
+
+def test_sec_03_private_addresses_read_as_local_network():
+    assert entry(request=_request(ip="10.0.0.5"), resource="x").location == "Local network"
+    assert entry(request=_request(ip="127.0.0.1"), resource="x").location == "Local network"
+
+
+def test_sec_03_an_unknown_country_leaves_the_place_empty(settings):
+    settings.AUDIT_TRUST_X_FORWARDED_FOR = True
+    assert entry(request=_request(HTTP_CF_IPCOUNTRY="XX"), resource="x").location == ""
+
+
+def test_sec_03_entries_without_a_place_still_hash_as_before():
+    e = entry(request=_request(ip="41.58.10.9"), resource="x")
+    assert e.location == ""
+    from apps.audit.services import _HASHED_FIELDS
+
+    assert "location" not in _HASHED_FIELDS
+    assert services.verify_chain(None) == []

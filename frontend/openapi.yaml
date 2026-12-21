@@ -10268,6 +10268,9 @@ components:
           type: string
           readOnly: true
           nullable: true
+        location:
+          type: string
+          readOnly: true
         user_agent:
           type: string
           readOnly: true
@@ -10290,6 +10293,7 @@ components:
       - entry_hash
       - id
       - ip_address
+      - location
       - method
       - object_id
       - occurred_at

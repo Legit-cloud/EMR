@@ -296,6 +296,8 @@ PASSWORD_RESET_TIMEOUT = env.int("PASSWORD_RESET_TIMEOUT", default=60 * 60 * 24)
 AUDIT_CHAIN_SHARDS = env.int("AUDIT_CHAIN_SHARDS", default=16)
 # Trust the first X-Forwarded-For address for audit records only behind a trusted proxy.
 AUDIT_TRUST_X_FORWARDED_FOR = env.bool("AUDIT_TRUST_X_FORWARDED_FOR", default=False)
+# Optional local MaxMind-format city database for sign-in locations (nothing is looked up online).
+GEOIP_CITY_DB = env.str("GEOIP_CITY_DB", default="")
 
 CELERY_BROKER_URL = REDIS_URL
 CELERY_TASK_ACKS_LATE = True

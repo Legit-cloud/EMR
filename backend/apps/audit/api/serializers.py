@@ -18,6 +18,7 @@ class AuditEntrySerializer(serializers.ModelSerializer):
             "object_id",
             "reason",
             "ip_address",
+            "location",
             "user_agent",
             "method",
             "path",

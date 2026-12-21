@@ -5413,6 +5413,7 @@ export interface components {
             readonly object_id: string;
             readonly reason: string;
             readonly ip_address: string | null;
+            readonly location: string;
             readonly user_agent: string;
             readonly method: string;
             readonly path: string;

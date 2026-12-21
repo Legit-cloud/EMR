@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from apps.core.tenancy import get_current_tenant_id, get_current_user_id
 
+from . import location
 from .models import AuditAction, AuditEntry, AuditOutcome
 
 GENESIS_HASH = "0" * 64
@@ -50,6 +51,10 @@ def client_ip(request) -> str | None:
 
 def compute_hash(entry: AuditEntry) -> str:
     data = {name: getattr(entry, name) for name in _HASHED_FIELDS}
+    # Entries written before locations existed have none; leaving an empty one out keeps their
+    # stored hashes valid.
+    if entry.location:
+        data["location"] = entry.location
     canonical = json.dumps(data, cls=DjangoJSONEncoder, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode()).hexdigest()
 
@@ -104,6 +109,7 @@ def record(
     )
     if request is not None:
         entry.ip_address = client_ip(request)
+        entry.location = location.describe(request, entry.ip_address)
         entry.user_agent = request.META.get("HTTP_USER_AGENT", "")[:255]
         entry.method = request.method or ""
         entry.path = request.path[:500]

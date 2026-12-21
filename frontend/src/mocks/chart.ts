@@ -263,6 +263,7 @@ export const chartHandlers = [
             object_id: CHART_PATIENT,
             reason: "",
             ip_address: null,
+            location: "",
             user_agent: "",
             method: "GET",
             path: "",
