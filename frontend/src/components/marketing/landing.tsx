@@ -422,11 +422,6 @@ export function Landing() {
               title="Your patients' trust, protected by design"
               intro="Health data is the most sensitive data you hold. The system treats it that way from the first sign-in."
             />
-            <Reveal>
-              <LinkButton href="/data-protection" variant="outline">
-                Read our data protection statement
-              </LinkButton>
-            </Reveal>
             <Stagger as="ul" className="grid gap-8 sm:grid-cols-2">
               {SAFEGUARDS.map((s) => (
                 <StaggerItem as="li" key={s.title} className="flex gap-4">
