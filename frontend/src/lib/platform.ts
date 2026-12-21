@@ -241,6 +241,30 @@ export function useHealth() {
   });
 }
 
+export function useSettings() {
+  return useQuery({
+    queryKey: [...ROOT, "settings"],
+    queryFn: () => unwrap(api.GET("/api/platform/settings/")),
+  });
+}
+
+export function useSaveSettings() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (body: Schemas["PlatformSettingsRequest"]) =>
+      unwrap(api.PUT("/api/platform/settings/", { body })),
+    onSuccess: refresh,
+  });
+}
+
+/** Needs the current password and a fresh authenticator code, sent together. */
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (body: Schemas["ChangePasswordRequest"]) =>
+      unwrap(api.POST("/api/accounts/auth/change-password/", { body })),
+  });
+}
+
 export function useTeam() {
   return useQuery({
     queryKey: [...ROOT, "team"],

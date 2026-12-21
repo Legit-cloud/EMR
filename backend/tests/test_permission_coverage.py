@@ -15,6 +15,7 @@ PLATFORM = (
 NOT_POLICY_CHECKED = {
     "platform-overview": PLATFORM,
     "platform-hospitals": PLATFORM,
+    "platform-settings": PLATFORM,
     "platform-hospital": PLATFORM,
     "platform-switch-off": PLATFORM,
     "platform-switch-on": PLATFORM,
@@ -38,6 +39,7 @@ NOT_POLICY_CHECKED = {
     "auth-password-reset-confirm": "anonymous, needs a signed one-time token",
     "auth-logout": "acts only on the caller's own session or token",
     "auth-me": "returns only the caller's own profile",
+    "auth-change-password": "own account only; password and code; throttled",
     "auth-step-up": "acts only on the caller's own session or token; throttled",
     "break-glass-request": "TenantUserPermission plus business checks in the service",
     "break-glass-patient": "TenantUserPermission; reports only the caller's own access and grants",

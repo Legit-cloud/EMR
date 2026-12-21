@@ -21,6 +21,7 @@ urlpatterns = [
         views.SubscriptionView.as_view(),
         name="platform-subscription",
     ),
+    path("settings/", views.SettingsView.as_view(), name="platform-settings"),
     path("regions/", views.RegionsView.as_view(), name="platform-regions"),
     path("countries/", views.CountriesView.as_view(), name="platform-countries"),
     path("plans/", views.PlanListView.as_view(), name="platform-plans"),

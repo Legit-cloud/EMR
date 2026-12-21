@@ -19,6 +19,7 @@ from apps.audit import services as audit
 from apps.core.errors import DomainError
 from apps.core.tenancy import tenant_context
 from apps.notifications import services as notifications
+from apps.platform_admin import selectors as platform_selectors
 from apps.tenants import services as tenants
 
 from .models import OnboardingProfile, Signup
@@ -77,7 +78,7 @@ def start_signup(
 ) -> None:
     """Record the request and email a code. Answers the same whether or not the address is
     already registered, so the form cannot be used to find out who has an account."""
-    if not settings.SELF_SIGNUP_ENABLED:
+    if not settings.SELF_SIGNUP_ENABLED or not platform_selectors.self_signup_open():
         raise SignupClosed("Sign-up is not open. Ask us for an invitation.")
     if not accepted_terms:
         raise SignupError("Accept the terms and the privacy notice to continue.")

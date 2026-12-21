@@ -1,6 +1,8 @@
 """Actions the platform team takes on customer organisations. Each one is written to the
 platform audit chain (tenant-less) with the person's reason."""
 
+from datetime import timedelta
+
 from django.db import transaction
 from django.utils import timezone
 
@@ -11,10 +13,12 @@ from apps.onboarding import services as onboarding
 from apps.tenants import selectors as tenant_selectors
 from apps.tenants import services as tenants
 
+from . import selectors
 from .countries import COUNTRIES, defaults_for
 from .models import (
     Announcement,
     Plan,
+    PlatformSettings,
     Subscription,
     SubscriptionStatus,
     SupportNote,
@@ -233,6 +237,11 @@ def set_subscription(request, *, tenant_id, plan_id, status: str, renews_on=None
         raise PlatformError("Choose a plan that is on sale.")
     if status not in SubscriptionStatus.values:
         raise PlatformError("Choose a valid status.")
+    if status == SubscriptionStatus.TRIALING and renews_on is None:
+        # A trial with no end date runs for the number of days set in the platform settings.
+        renews_on = timezone.now().date() + timedelta(
+            days=selectors.platform_settings()["default_trial_days"]
+        )
     sub, created = Subscription.objects.get_or_create(
         tenant_id=tenant_id,
         defaults={
@@ -294,3 +303,39 @@ def end_announcement(request, *, announcement_id) -> Announcement:
             request, what="announcement.end", object_id=notice.pk, details={"name": notice.title}
         )
     return notice
+
+
+def update_settings(
+    request,
+    *,
+    support_email: str,
+    default_country: str,
+    default_trial_days: int,
+    self_signup_open: bool,
+) -> PlatformSettings:
+    if default_country not in COUNTRIES:
+        raise PlatformError("Choose a country from the list.")
+    if not 0 <= default_trial_days <= 90:
+        raise PlatformError("A trial runs from 0 to 90 days.")
+    row = PlatformSettings.objects.first() or PlatformSettings()
+    before = {
+        "support_email": row.support_email,
+        "default_country": row.default_country,
+        "default_trial_days": row.default_trial_days,
+        "self_signup_open": row.self_signup_open,
+    }
+    row.support_email = (support_email or "").strip().lower()
+    row.default_country = default_country
+    row.default_trial_days = default_trial_days
+    row.self_signup_open = self_signup_open
+    row.updated_by = request.user
+    row.save()
+    after = {
+        "support_email": row.support_email,
+        "default_country": row.default_country,
+        "default_trial_days": row.default_trial_days,
+        "self_signup_open": row.self_signup_open,
+    }
+    changed = sorted(k for k in after if after[k] != before[k])
+    _record_other(request, what="settings.update", object_id=row.pk, details={"changed": changed})
+    return row

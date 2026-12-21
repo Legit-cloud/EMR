@@ -210,3 +210,16 @@ class TeamView(PlatformView):
     @extend_schema(responses=s.TeamMemberSerializer(many=True))
     def get(self, request):
         return Response(s.TeamMemberSerializer(selectors.team(), many=True).data)
+
+
+class SettingsView(PlatformView):
+    @extend_schema(responses=s.PlatformSettingsSerializer)
+    def get(self, request):
+        return Response(s.PlatformSettingsSerializer(selectors.platform_settings()).data)
+
+    @extend_schema(request=s.PlatformSettingsSerializer, responses=s.PlatformSettingsSerializer)
+    def put(self, request):
+        data = s.PlatformSettingsSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.update_settings(request, **data.validated_data)
+        return Response(s.PlatformSettingsSerializer(selectors.platform_settings()).data)

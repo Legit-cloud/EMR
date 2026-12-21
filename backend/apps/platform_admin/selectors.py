@@ -16,7 +16,14 @@ from apps.scheduling import selectors as scheduling
 from apps.tenants import selectors as tenants
 
 from .countries import COUNTRIES, country_name
-from .models import Announcement, Plan, Subscription, SubscriptionStatus, SupportNote
+from .models import (
+    Announcement,
+    Plan,
+    PlatformSettings,
+    Subscription,
+    SubscriptionStatus,
+    SupportNote,
+)
 
 STALLED_AFTER_DAYS = 5
 
@@ -409,3 +416,19 @@ def system_health() -> dict:
 
 def team() -> list[dict]:
     return accounts.platform_staff()
+
+
+def platform_settings() -> dict:
+    """The current settings (defaults until someone saves them)."""
+    row = PlatformSettings.objects.first()
+    return {
+        "support_email": row.support_email if row else "",
+        "default_country": row.default_country if row else "NG",
+        "default_trial_days": row.default_trial_days if row else 14,
+        "self_signup_open": row.self_signup_open if row else True,
+        "updated_at": row.updated_at if row else None,
+    }
+
+
+def self_signup_open() -> bool:
+    return platform_settings()["self_signup_open"]

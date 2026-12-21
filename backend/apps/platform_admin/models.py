@@ -85,3 +85,18 @@ class Announcement(TimestampedModel):
 
     class Meta:
         ordering = ["-starts_at"]
+
+
+class PlatformSettings(TimestampedModel):
+    """The platform team's own settings. One row, created on first use."""
+
+    support_email = models.EmailField(blank=True)
+    default_country = models.CharField(max_length=2, default="NG")
+    default_trial_days = models.PositiveSmallIntegerField(default=14)
+    self_signup_open = models.BooleanField(default=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+
+    class Meta:
+        verbose_name_plural = "platform settings"

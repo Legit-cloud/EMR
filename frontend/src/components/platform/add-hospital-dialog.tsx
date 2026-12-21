@@ -10,7 +10,7 @@ import { Modal, ModalFooter } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { apiError, fieldErrors } from "@/lib/api";
-import { useCountries, useProvision } from "@/lib/platform";
+import { useCountries, useProvision, useSettings } from "@/lib/platform";
 
 const FORM_ID = "add-hospital-form";
 const EMPTY = {
@@ -18,7 +18,7 @@ const EMPTY = {
   admin_first_name: "",
   admin_last_name: "",
   admin_email: "",
-  country: "NG",
+  country: "",
 };
 
 /** Sets a hospital up by hand (enterprise and custom deals). The administrator is emailed. */
@@ -27,10 +27,12 @@ export function AddHospitalDialog({ open, onClose }: { open: boolean; onClose: (
   const toast = useToast();
   const provision = useProvision();
   const countries = useCountries();
+  const settings = useSettings();
   const [form, setForm] = useState(EMPTY);
   const [problem, setProblem] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
 
+  const country = form.country || settings.data?.default_country || "NG";
   const set = (key: keyof typeof EMPTY) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -39,7 +41,7 @@ export function AddHospitalDialog({ open, onClose }: { open: boolean; onClose: (
     setProblem(null);
     setFields({});
     try {
-      const created = await provision.mutateAsync(form);
+      const created = await provision.mutateAsync({ ...form, country });
       toast({
         title: `${created.name} added`,
         description: `An invitation was emailed to ${form.admin_email.trim().toLowerCase()}.`,
@@ -84,7 +86,7 @@ export function AddHospitalDialog({ open, onClose }: { open: boolean; onClose: (
         <Select
           label="Country"
           hint="Sets the currency and time zone."
-          value={form.country}
+          value={country}
           onValueChange={(country) => setForm((f) => ({ ...f, country }))}
           options={(countries.data ?? []).map((c) => ({
             value: c.code,

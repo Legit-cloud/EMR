@@ -31,3 +31,14 @@ something, and a view of whether the platform itself is healthy.
 Every change is written to the platform audit chain with who did it, as in ADR 0032. Staff
 roles below super admin, feature flags, support tickets and customer data export are not built
 and need their own decisions.
+
+## Settings and password (added the same day)
+
+- **Settings** (`/platform/settings`): support email, default country for new hospitals, default
+  trial length (used when a trial has no end date) and whether hospitals may sign themselves up
+  (when off, new sign-ups are refused; existing hospitals are untouched). Saving needs the
+  recent authenticator code (step-up) and is written to the platform audit chain with the names
+  of the fields that changed.
+- **Change password** (`POST /api/accounts/auth/change-password/`, for any signed-in user): needs
+  the current password and an authenticator code sent in the same request, so a borrowed session
+  cannot change it. Other tokens and sessions stop working; the current one stays. Audited.

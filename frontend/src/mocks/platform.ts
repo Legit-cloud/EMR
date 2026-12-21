@@ -9,6 +9,7 @@ import type { Schemas } from "@/lib/api";
 type Hospital = Schemas["Hospital"];
 type Detail = Schemas["HospitalDetail"];
 type Plan = Schemas["Plan"];
+type Settings = Schemas["PlatformSettings"];
 type Writable<T> = { -readonly [K in keyof T]: T[K] };
 
 const error = (status: number, code: string, message: string) =>
@@ -238,6 +239,7 @@ type State = {
   plans: Plan[];
   notes: Record<string, Schemas["Note"][]>;
   actions: Schemas["Activity"][];
+  settings: Settings;
   notices: Writable<Schemas["Announcement"]>[];
 };
 
@@ -305,6 +307,13 @@ function seed(): State {
   return {
     hospitals,
     plans,
+    settings: {
+      support_email: "support@example.test",
+      default_country: "NG",
+      default_trial_days: 14,
+      self_signup_open: true,
+      updated_at: null,
+    },
     notes: {},
     actions: [],
     notices: [
@@ -732,6 +741,50 @@ export const platformHandlers = [
       ],
     }),
   ),
+
+  http.get("*/api/platform/settings/", () => HttpResponse.json(state.settings)),
+
+  http.put("*/api/platform/settings/", async ({ request }) => {
+    const body = (await request.json()) as Omit<Settings, "updated_at">;
+    if (!COUNTRIES.some((c) => c.code === body.default_country)) {
+      return error(400, "platform_error", "Choose a country from the list.");
+    }
+    if (body.default_trial_days < 0 || body.default_trial_days > 90) {
+      return error(400, "platform_error", "A trial runs from 0 to 90 days.");
+    }
+    state.settings = {
+      ...body,
+      support_email: body.support_email.trim().toLowerCase(),
+      updated_at: new Date().toISOString(),
+    };
+    record("settings.update", "Platform settings", "settings");
+    return HttpResponse.json(state.settings);
+  }),
+
+  http.post("*/api/accounts/auth/change-password/", async ({ request }) => {
+    const b = (await request.json()) as {
+      current_password: string;
+      new_password: string;
+      otp_token: string;
+    };
+    if (b.otp_token !== "123456") {
+      return error(400, "invalid_step_up", "That code is not valid. Check the app and try again.");
+    }
+    if (b.current_password !== "synthetic-password-1") {
+      return error(400, "wrong_password", "Your current password is not right.");
+    }
+    if (b.new_password.length < 12) {
+      return error(
+        400,
+        "domain_error",
+        "This password is too short. It must contain at least 12 characters.",
+      );
+    }
+    if (b.new_password === b.current_password) {
+      return error(400, "domain_error", "Choose a password you have not used just now.");
+    }
+    return new HttpResponse(null, { status: 204 });
+  }),
 
   http.get("*/api/platform/team/", () =>
     HttpResponse.json<Schemas["TeamMember"][]>([

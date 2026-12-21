@@ -7,6 +7,7 @@ import {
   Pulse,
   Receipt,
   UsersThree,
+  GearSix,
   GlobeHemisphereWest,
 } from "@phosphor-icons/react";
 
@@ -38,6 +39,7 @@ export const NAV: NavGroup[] = [
     items: [
       { label: "Team", href: "/platform/team", icon: UsersThree },
       { label: "Activity", href: "/platform/activity", icon: ClockCounterClockwise },
+      { label: "Settings", href: "/platform/settings", icon: GearSix },
     ],
   },
 ];

@@ -316,6 +316,49 @@ def request_password_reset(request, email: str) -> None:
     )
 
 
+class WrongPassword(DomainError):
+    code = "wrong_password"
+    status_code = 400
+
+
+def change_password(request, *, current_password: str, new_password: str, otp_token: str) -> None:
+    """Change the signed-in user's own password.
+
+    Needs the current password and a fresh authenticator code sent with this request, so a
+    borrowed session cannot change it. The user stays signed in here; every other bearer token
+    and browser session stops working.
+    """
+    user = request.user
+    code = _clean_code(otp_token)
+    device = django_otp.match_token(user, code) if code else None
+    if device is None:
+        _refuse_code(request, user, reason="invalid_password_change_code")
+        raise InvalidStepUp("That code is not valid. Check the app and try again.")
+    if not user.check_password(current_password):
+        audit.record(
+            action=audit.AuditAction.LOGIN_FAILED,
+            request=request,
+            actor=user,
+            details={"reason": "wrong_current_password"},
+        )
+        raise WrongPassword("Your current password is not right.")
+    if current_password == new_password:
+        raise DomainError("Choose a password you have not used just now.")
+    validate_password(new_password, user)
+    with transaction.atomic():
+        user.set_password(new_password)
+        user.save(update_fields=["password"])
+        others = ApiToken.objects.filter(user=user, revoked_at__isnull=True)
+        if isinstance(request.auth, ApiToken):
+            others = others.exclude(pk=request.auth.pk)
+        others.update(revoked_at=timezone.now())
+        audit.record(action=audit.AuditAction.PASSWORD_CHANGE, request=request, actor=user)
+    if not isinstance(request.auth, ApiToken):
+        from django.contrib.auth import update_session_auth_hash
+
+        update_session_auth_hash(request, user)
+
+
 def reset_password(request, *, uid: str, token: str, new_password: str) -> User:
     try:
         user = User.objects.get(pk=force_str(urlsafe_base64_decode(uid)), is_active=True)

@@ -3,6 +3,31 @@ info:
   title: EMR API
   version: 0.1.0
 paths:
+  /api/accounts/auth/change-password/:
+    post:
+      operationId: accounts_auth_change_password_create
+      description: Change your own password. Needs the current password and a fresh
+        authenticator code.
+      tags:
+      - accounts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/accounts/auth/csrf/:
     get:
       operationId: accounts_auth_csrf_retrieve
@@ -6805,6 +6830,47 @@ paths:
                 items:
                   $ref: '#/components/schemas/Renewal'
           description: ''
+  /api/platform/settings/:
+    get:
+      operationId: platform_settings_retrieve
+      tags:
+      - platform
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformSettings'
+          description: ''
+    put:
+      operationId: platform_settings_update
+      tags:
+      - platform
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlatformSettingsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PlatformSettingsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PlatformSettingsRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformSettings'
+          description: ''
   /api/platform/team/:
     get:
       operationId: platform_team_list
@@ -8746,6 +8812,7 @@ components:
       - mfa_confirm
       - password_reset_request
       - password_reset
+      - password_change
       - break_glass
       - break_glass_review
       type: string
@@ -8762,6 +8829,7 @@ components:
         * `mfa_confirm` - MFA device confirmed
         * `password_reset_request` - Password reset requested
         * `password_reset` - Password reset
+        * `password_change` - Password changed
         * `break_glass` - Break-glass access
         * `break_glass_review` - Break-glass review
     Activity:
@@ -10059,6 +10127,25 @@ components:
           maxLength: 500
       required:
       - reason
+    ChangePasswordRequest:
+      type: object
+      properties:
+        current_password:
+          type: string
+          minLength: 1
+          maxLength: 128
+        new_password:
+          type: string
+          minLength: 1
+          maxLength: 128
+        otp_token:
+          type: string
+          minLength: 1
+          maxLength: 32
+      required:
+      - current_password
+      - new_password
+      - otp_token
     Claim:
       type: object
       properties:
@@ -15955,6 +16042,59 @@ components:
       - currency
       - monthly_price_minor
       - name
+    PlatformSettings:
+      type: object
+      properties:
+        support_email:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        default_country:
+          type: string
+          maxLength: 2
+        default_trial_days:
+          type: integer
+          maximum: 90
+          minimum: 0
+        self_signup_open:
+          type: boolean
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - default_country
+      - default_trial_days
+      - self_signup_open
+      - support_email
+      - updated_at
+    PlatformSettingsRequest:
+      type: object
+      properties:
+        support_email:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        default_country:
+          type: string
+          minLength: 1
+          maxLength: 2
+        default_trial_days:
+          type: integer
+          maximum: 90
+          minimum: 0
+        self_signup_open:
+          type: boolean
+      required:
+      - default_country
+      - default_trial_days
+      - self_signup_open
+      - support_email
     PortalAccount:
       type: object
       description: What staff see of a patient's portal access.

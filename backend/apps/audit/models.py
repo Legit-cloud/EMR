@@ -20,6 +20,7 @@ class AuditAction(models.TextChoices):
     MFA_CONFIRM = "mfa_confirm", "MFA device confirmed"
     PASSWORD_RESET_REQUEST = "password_reset_request", "Password reset requested"
     PASSWORD_RESET = "password_reset", "Password reset"
+    PASSWORD_CHANGE = "password_change", "Password changed"
     BREAK_GLASS = "break_glass", "Break-glass access"
     BREAK_GLASS_REVIEW = "break_glass_review", "Break-glass review"
 

@@ -267,3 +267,11 @@ class CountrySerializer(serializers.Serializer):
     name = serializers.CharField()
     currency = serializers.CharField()
     timezone = serializers.CharField()
+
+
+class PlatformSettingsSerializer(serializers.Serializer):
+    support_email = serializers.EmailField(allow_blank=True)
+    default_country = serializers.CharField(max_length=2)
+    default_trial_days = serializers.IntegerField(min_value=0, max_value=90)
+    self_signup_open = serializers.BooleanField()
+    updated_at = serializers.DateTimeField(read_only=True, allow_null=True)

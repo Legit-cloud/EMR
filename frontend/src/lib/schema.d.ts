@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/accounts/auth/change-password/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Change your own password. Needs the current password and a fresh authenticator code. */
+        post: operations["accounts_auth_change_password_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/auth/csrf/": {
         parameters: {
             query?: never;
@@ -3652,6 +3669,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform_settings_retrieve"];
+        put: operations["platform_settings_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/team/": {
         parameters: {
             query?: never;
@@ -4711,11 +4744,12 @@ export interface components {
          *     * `mfa_confirm` - MFA device confirmed
          *     * `password_reset_request` - Password reset requested
          *     * `password_reset` - Password reset
+         *     * `password_change` - Password changed
          *     * `break_glass` - Break-glass access
          *     * `break_glass_review` - Break-glass review
          * @enum {string}
          */
-        ActionEnum: "read" | "create" | "update" | "delete" | "access" | "login" | "login_failed" | "logout" | "mfa_enrol" | "mfa_confirm" | "password_reset_request" | "password_reset" | "break_glass" | "break_glass_review";
+        ActionEnum: "read" | "create" | "update" | "delete" | "access" | "login" | "login_failed" | "logout" | "mfa_enrol" | "mfa_confirm" | "password_reset_request" | "password_reset" | "password_change" | "break_glass" | "break_glass_review";
         Activity: {
             /** Format: uuid */
             id: string;
@@ -5265,6 +5299,11 @@ export interface components {
         };
         CancelRequest: {
             reason: string;
+        };
+        ChangePasswordRequest: {
+            current_password: string;
+            new_password: string;
+            otp_token: string;
         };
         Claim: {
             /** Format: uuid */
@@ -7989,6 +8028,20 @@ export interface components {
             currency: string;
             included_staff?: number | null;
         };
+        PlatformSettings: {
+            support_email: string;
+            default_country: string;
+            default_trial_days: number;
+            self_signup_open: boolean;
+            /** Format: date-time */
+            readonly updated_at: string | null;
+        };
+        PlatformSettingsRequest: {
+            support_email: string;
+            default_country: string;
+            default_trial_days: number;
+            self_signup_open: boolean;
+        };
         /** @description What staff see of a patient's portal access. */
         PortalAccount: {
             /** Format: uuid */
@@ -9043,6 +9096,30 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    accounts_auth_change_password_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChangePasswordRequest"];
+                "multipart/form-data": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     accounts_auth_csrf_retrieve: {
         parameters: {
             query?: never;
@@ -14473,6 +14550,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Renewal"][];
+                };
+            };
+        };
+    };
+    platform_settings_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformSettings"];
+                };
+            };
+        };
+    };
+    platform_settings_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformSettingsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PlatformSettingsRequest"];
+                "multipart/form-data": components["schemas"]["PlatformSettingsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformSettings"];
                 };
             };
         };

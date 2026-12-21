@@ -318,3 +318,102 @@ def test_the_team_lists_platform_staff_only(platform, owner, make_user, tenant_a
     team = platform.get(f"{BASE}team/").json()
     assert [m["username"] for m in team] == ["platform.owner"]
     assert team[0]["has_authenticator"] is False
+
+
+# -- settings -------------------------------------------------------------------------------
+
+
+def test_sec_02_settings_are_for_the_super_admin_only(make_user, tenant_a, token_client):
+    client = token_client(make_user("admin", tenant_a, [Role.TENANT_ADMIN]))
+    assert client.get(BASE + "settings/").status_code == 403
+
+
+def test_settings_default_then_save_and_are_audited(platform):
+    first = platform.get(BASE + "settings/").json()
+    assert first["default_trial_days"] == 14 and first["self_signup_open"] is True
+    saved = platform.put(
+        BASE + "settings/",
+        {
+            "support_email": "Help@Example.test",
+            "default_country": "GH",
+            "default_trial_days": 30,
+            "self_signup_open": False,
+        },
+        format="json",
+    )
+    assert saved.status_code == 200
+    assert saved.json()["support_email"] == "help@example.test"
+    entry = AuditEntry.objects.filter(resource="platform.settings.update").first()
+    assert entry is not None and "default_trial_days" in entry.details["changed"]
+
+
+def test_sec_02_changing_settings_needs_a_recently_confirmed_code(owner, token_client):
+    client = token_client(owner, fresh=False)
+    response = client.put(
+        BASE + "settings/",
+        {
+            "support_email": "",
+            "default_country": "NG",
+            "default_trial_days": 14,
+            "self_signup_open": True,
+        },
+        format="json",
+    )
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "step_up_required"
+
+
+def test_an_unknown_country_or_a_long_trial_is_refused(platform):
+    bad = {
+        "support_email": "",
+        "default_country": "XX",
+        "default_trial_days": 14,
+        "self_signup_open": True,
+    }
+    assert platform.put(BASE + "settings/", bad, format="json").status_code == 400
+    bad = {**bad, "default_country": "NG", "default_trial_days": 400}
+    assert platform.put(BASE + "settings/", bad, format="json").status_code == 400
+
+
+def test_closing_sign_up_stops_new_sign_ups(platform, api_client):
+    platform.put(
+        BASE + "settings/",
+        {
+            "support_email": "",
+            "default_country": "NG",
+            "default_trial_days": 14,
+            "self_signup_open": False,
+        },
+        format="json",
+    )
+    response = api_client.post(
+        "/api/onboarding/signup/",
+        {
+            "email": "new@example.test",
+            "first_name": "A",
+            "last_name": "B",
+            "organisation_name": "Closed Clinic",
+            "password": "x-synthetic-pass-1",
+            "accepted_terms": True,
+        },
+        format="json",
+    )
+    assert response.status_code == 403
+
+
+def test_a_trial_with_no_end_date_runs_for_the_default_number_of_days(platform, tenant_a):
+    platform.put(
+        BASE + "settings/",
+        {
+            "support_email": "",
+            "default_country": "NG",
+            "default_trial_days": 20,
+            "self_signup_open": True,
+        },
+        format="json",
+    )
+    plan = make_plan(platform).json()["id"]
+    response = subscribe(platform, tenant_a, plan, status="trialing")
+    assert response.status_code == 200
+    expected = (timezone.now() + timedelta(days=20)).date().isoformat()
+    assert response.json()["subscription"]["renews_on"] == expected

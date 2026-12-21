@@ -27,6 +27,12 @@ class StepUpSerializer(serializers.Serializer):
     otp_token = serializers.CharField(max_length=32)
 
 
+class ChangePasswordSerializer(serializers.Serializer):
+    current_password = serializers.CharField(max_length=128, trim_whitespace=False)
+    new_password = serializers.CharField(max_length=128, trim_whitespace=False)
+    otp_token = serializers.CharField(max_length=32)
+
+
 class PasswordResetRequestSerializer(serializers.Serializer):
     email = serializers.EmailField()
 

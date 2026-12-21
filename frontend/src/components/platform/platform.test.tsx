@@ -17,6 +17,7 @@ import { PlatformNotices } from "./notice-banner";
 import { PlatformOverview } from "./overview";
 import { PlansScreen } from "./plans";
 import { RegionsScreen } from "./regions";
+import { SettingsScreen } from "./settings";
 import { SystemHealthScreen } from "./system-health";
 import { TeamScreen } from "./team";
 
@@ -296,5 +297,61 @@ describe("hospital notices", () => {
     expect(await screen.findByText("Planned maintenance on Sunday")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Dismiss Planned/ }));
     expect(screen.queryByText("Planned maintenance on Sunday")).not.toBeInTheDocument();
+  });
+});
+
+describe("platform settings and password", () => {
+  it("saves settings and refuses a trial that is too long", async () => {
+    const user = userEvent.setup();
+    wrap(<SettingsScreen />);
+    const days = await screen.findByLabelText(/Trial length/);
+    await user.clear(days);
+    await user.type(days, "400");
+    await user.click(screen.getByRole("button", { name: "Save settings" }));
+    expect(await screen.findByText(/0 to 90 whole days/)).toBeInTheDocument();
+    await user.clear(days);
+    await user.type(days, "30");
+    await user.click(screen.getByRole("button", { name: "Save settings" }));
+    expect(await screen.findByText("Settings saved")).toBeInTheDocument();
+  });
+
+  async function fill(user: ReturnType<typeof userEvent.setup>, v: Record<string, string>) {
+    await user.type(await screen.findByLabelText("Current password"), v.current);
+    await user.type(screen.getByLabelText("New password"), v.next);
+    await user.type(screen.getByLabelText("Repeat the new password"), v.again);
+    await user.type(screen.getByLabelText("Authenticator code"), v.code);
+    await user.click(screen.getByRole("button", { name: "Change password" }));
+  }
+  const GOOD = "a-new-synthetic-pass-7";
+
+  it("will not change the password without a good authenticator code", async () => {
+    const user = userEvent.setup();
+    wrap(<SettingsScreen />);
+    await fill(user, { current: "synthetic-password-1", next: GOOD, again: GOOD, code: "000000" });
+    expect(await screen.findByText(/That code is not valid/)).toBeInTheDocument();
+    expect(screen.queryByText("Password changed")).not.toBeInTheDocument();
+  });
+
+  it("checks the repeat locally, then changes the password with the code", async () => {
+    const user = userEvent.setup();
+    wrap(<SettingsScreen />);
+    await fill(user, {
+      current: "synthetic-password-1",
+      next: GOOD,
+      again: "different",
+      code: "123456",
+    });
+    expect(await screen.findByText(/do not match/)).toBeInTheDocument();
+    await user.clear(screen.getByLabelText("Repeat the new password"));
+    await user.type(screen.getByLabelText("Repeat the new password"), GOOD);
+    await user.click(screen.getByRole("button", { name: "Change password" }));
+    expect(await screen.findByText("Password changed")).toBeInTheDocument();
+  });
+
+  it("says when the current password is wrong", async () => {
+    const user = userEvent.setup();
+    wrap(<SettingsScreen />);
+    await fill(user, { current: "nope", next: GOOD, again: GOOD, code: "123456" });
+    expect(await screen.findByText("Your current password is not right.")).toBeInTheDocument();
   });
 });
