@@ -51,4 +51,11 @@ describe("Landing page", () => {
     expect(second).toHaveAttribute("aria-expanded", "true");
     expect(first).toHaveAttribute("aria-expanded", "false");
   });
+
+  it("links to the data protection statement from the footer and not the header", () => {
+    const { container } = render(<Landing />);
+    const link = (root: Element) => root.querySelector('a[href="/data-protection"]');
+    expect(link(container.querySelector("header")!)).toBeNull();
+    expect(link(container.querySelector("footer")!)).not.toBeNull();
+  });
 });

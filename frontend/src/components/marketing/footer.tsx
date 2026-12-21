@@ -16,7 +16,6 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
     links: [
       { label: "Features", href: "/#features" },
       { label: "How it works", href: "/#how" },
-      { label: "Data protection", href: "/data-protection" },
       { label: "Questions", href: "/#faq" },
     ],
   },
@@ -93,9 +92,17 @@ export function Footer() {
               </li>
             ))}
           </ul>
-          <p>
-            &copy; {new Date().getFullYear()} {PRODUCT_NAME}. All rights reserved.
-          </p>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <Link
+              href="/data-protection"
+              className={cx("text-surface font-semibold hover:underline rounded-tag", FOCUS_RING)}
+            >
+              Data protection and privacy
+            </Link>
+            <p>
+              &copy; {new Date().getFullYear()} {PRODUCT_NAME}. All rights reserved.
+            </p>
+          </div>
         </div>
       </div>
     </footer>
